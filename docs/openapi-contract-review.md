@@ -51,3 +51,35 @@
 类型化导出固定为 OpenAPI 3.0.3。转换器仅在真实 Schema 位置转换 TypeBox 的 `const`、null、全字符串键 Record 等表示；无法安全表达的形状失败。运行时 Schema 不被转换器修改。标准校验器禁用网络和文件引用解析，普通 example/default JSON 中的 `$ref` 不得被当成引用执行。
 
 兼容回归包含实际本地路由与固定历史函数的离线对照，以及 SDK/管理台的请求与响应负例。它们不代表已完成真实数据库、GoTrue 签发、生产身份、跨语言 SDK 或部署验收。TypeScript 从任意对象收紧为递归 JSON 的源码兼容变化也不能被这份 HTTP 文档更正记录隐藏。
+
+## 已审查的契约增量
+
+逐节点审查过的契约变更会更新固定的完整类型化基线；审查只覆盖列出的节点，其它差异（新增操作、
+新增可选属性等 additive 变化）仍由 additive 政策放行，不写入基线。
+
+### tenant-config 新增 `sign_in` / `default_email_domain`
+
+- 触发变更：`89fcb38 feat(auth): support default login email domains`。
+- 变更性质：`TenantConfigSchema` 与 `TenantConfigInputSchema` 的联合体新增 `sign_in` 分支，
+  因此 `PUT /v1/tenant-config/{type}/{key}` 的 `type`/`key` 参数、请求体，以及 `GET`/`PUT`/
+  `DELETE` 响应和列表项的联合体分支数从 10→11 或 11→12。OpenAPI 版本仍为 3.0.3，
+  HTTP 协议版本、鉴权方式与已有分支的字段语义均未改变。
+- 本次只刷新固定完整类型化基线的下列 8 个节点：
+  - `/paths/~1v1~1tenant-config~1/get/responses/200/content/application~1json/schema/properties/items/items/anyOf`
+  - `/paths/~1v1~1tenant-config~1{type}~1{key}/get/responses/200/content/application~1json/schema/anyOf`
+  - `/paths/~1v1~1tenant-config~1{type}~1{key}/put/x-supauth-input-schema/anyOf`
+  - `/paths/~1v1~1tenant-config~1{type}~1{key}/put/requestBody/content/application~1json/schema/anyOf`
+  - `/paths/~1v1~1tenant-config~1{type}~1{key}/put/parameters/0/schema/anyOf`
+  - `/paths/~1v1~1tenant-config~1{type}~1{key}/put/parameters/1/schema/anyOf`
+  - `/paths/~1v1~1tenant-config~1{type}~1{key}/put/responses/200/content/application~1json/schema/anyOf`
+  - `/paths/~1v1~1tenant-config~1{type}~1{key}/delete/responses/200/content/application~1json/schema/anyOf`
+- 更正台账同步：更新 `reviewedSha256`，并按新基线重算 `PUT requestBody`、
+  `PUT parameters/0/schema`、`PUT parameters/1/schema` 三条更正的 `after` 摘要；`before` 与
+  `legacySha256` 保持不变，历史旧文档字节仍未改动。
+- 消费者：Admin Console 的 `DefaultLoginEmailDomainEditor` 写入该 type/key；SDK 与客户端按联合体
+  解析，原有分支的请求与响应形状不变，未知分支按旧行为被拒绝。
+- 证据：`packages/shared/src/sdk-models.ts`、`packages/shared/src/login-email-domain.ts`、
+  `packages/auth-server/src/routes/tenant-config.ts`、`tests/reviewed-openapi-files.test.ts`、
+  `packages/auth-server/src/__tests__/tenant-config.test.ts`，门禁 `bun run check:openapi-additive`。
+- 回滚：还原 `tests/fixtures/openapi-typed-baseline.json.gz` 与
+  `tests/fixtures/openapi-document-corrections.json` 的上一版即可，不影响运行时代码。

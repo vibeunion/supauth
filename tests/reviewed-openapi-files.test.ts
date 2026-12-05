@@ -40,3 +40,53 @@ describe('checked-in reviewed OpenAPI baseline', () => {
       .rejects.toThrow();
   });
 });
+
+describe('reviewed tenant-config contract change', () => {
+  const escape = (value: string) => value.replace(/~/g, '~0').replace(/\//g, '~1');
+  const configPath = escape('/v1/tenant-config/{type}/{key}');
+  const json = escape('application/json');
+
+  function schemaAt(pointer: string): unknown {
+    let value: unknown = reviewedDocument();
+    for (const part of pointer.split('/').slice(1)) {
+      const key = part.replace(/~1/g, '/').replace(/~0/g, '~');
+      if (value === null || typeof value !== 'object' || !Object.hasOwn(value, key)) {
+        throw new Error(`Missing reviewed OpenAPI node: ${pointer}`);
+      }
+      value = (value as Record<string, unknown>)[key];
+    }
+    return value;
+  }
+
+  function alternatives(pointer: string): unknown[] {
+    const node = schemaAt(pointer);
+    if (!Array.isArray(node)) throw new Error(`Reviewed OpenAPI union is missing: ${pointer}`);
+    return node;
+  }
+
+  test('records the sign_in default email domain type in every reviewed tenant-config parameter union', () => {
+    const typeUnion = alternatives(`/paths/${configPath}/put/parameters/0/schema/anyOf`);
+    expect(typeUnion).toHaveLength(11);
+    expect(typeUnion).toContainEqual({ type: 'string', enum: ['sign_in'] });
+    // key 参数是每个 type 分支各自的 string 域，联合体只体现分支数量。
+    const keyUnion = alternatives(`/paths/${configPath}/put/parameters/1/schema/anyOf`);
+    expect(keyUnion).toHaveLength(11);
+    expect(keyUnion.every((item) => JSON.stringify(item) === '{"type":"string"}')).toBe(true);
+  });
+
+  test('records the domain value shape once in the reviewed tenant-config input and output unions', () => {
+    const input = alternatives(`/paths/${configPath}/put/requestBody/content/${json}/schema/anyOf`);
+    const listed = alternatives(
+      `/paths/${escape('/v1/tenant-config/')}/get/responses/200/content/${json}/schema/properties/items/items/anyOf`,
+    );
+    const read = alternatives(`/paths/${configPath}/get/responses/200/content/${json}/schema/anyOf`);
+    const updated = alternatives(`/paths/${configPath}/put/responses/200/content/${json}/schema/anyOf`);
+    const deleted = alternatives(`/paths/${configPath}/delete/responses/200/content/${json}/schema/anyOf`);
+    expect(input).toHaveLength(11);
+    expect(input.filter((item) => JSON.stringify(item).includes('"required":["domain"]'))).toHaveLength(1);
+    for (const union of [listed, read, updated, deleted]) {
+      expect(union).toHaveLength(12);
+      expect(union.filter((item) => JSON.stringify(item).includes('"enum":["sign_in"]'))).toHaveLength(1);
+    }
+  });
+});

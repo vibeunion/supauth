@@ -155,10 +155,12 @@ describe('default login email domain config', () => {
     });
   }
 
-  async function resolve() {
+  async function resolve(): Promise<Record<string, unknown>> {
     const response = await app.handle(new Request('http://localhost/v1/public/sign-in-experience/resolve'));
     expect(response.status).toBe(200);
-    return response.json();
+    // SuperJSON 之外的响应体按 unknown 接收，避免 any 泄漏到断言绑定。
+    const body: unknown = await response.json();
+    return body as Record<string, unknown>;
   }
 
   test.each(['company.test', null])('stores the domain or clears it: %s', async (domain) => {

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "legacySha256": "c473ad0dda0c83d2f527a26fb4147c631537d286ac64ca883826494e42dbcc01",
-  "reviewedSha256": "d362639c0454d57aff3cb948652e6814fb93ad0c9abaf75726d2446e7e1236a7",
+  "reviewedSha256": "9e011ad799cdca5693386a2a447c393fc23bc6a4bf0bc3e66ce8549369ee40d7",
   "runtimeCommit": "7e753ed0b0dee57d39e19157b926cdd85c0ebc3f",
   "corrections": [
     {
@@ -859,7 +859,7 @@
       },
       "after": {
         "present": true,
-        "digest": "7ea85f00296e382c34306a0b66e7c06258ee1c083aa585ef53f9326e36ce7413"
+        "digest": "399f72da237b5a70bc938326dcb14e47089a39ee8583b5ca0bf7f46db194af93"
       },
       "reason": "The historical tenant config handler dereferences data.value. Empty object, enabled-only and explicit null reset/default forms remain supported; absent body was not an existing successful default.",
       "evidence": [
@@ -1111,7 +1111,7 @@
       },
       "after": {
         "present": true,
-        "digest": "f8e20851f3999effcae8c3f50c653e036e640386dfcf1fa8ee326ed368c751f3"
+        "digest": "4e9a62dc500c8c0ff957c8d8d340d62ee7a94bf7566f2323a1046b176725afed"
       },
       "reason": "The historical route allowedTypes already enforces these ten config kinds; the old unbounded string description omitted the existing domain check.",
       "evidence": [
@@ -1129,7 +1129,7 @@
       },
       "after": {
         "present": true,
-        "digest": "40e7cead04c1c22f0b71af00738537f9684dd20554499c545a95f894e1bae1ab"
+        "digest": "6d0dbfda205768324f3af2091ffab6d849b9e129d48393e8c52cb170a0cc5450"
       },
       "reason": "Each correlated config-input branch has the same unrestricted string key; repeated anyOf string branches do not exclude any old string key. Client URL segment guards remain separate.",
       "evidence": [
