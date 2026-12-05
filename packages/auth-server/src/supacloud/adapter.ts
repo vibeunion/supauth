@@ -2,175 +2,54 @@
 // All SupaCloud Management API calls go through this module.
 // P0-26: Supports per-request projectRef override for multi-project safety.
 
-import { createHash, createHmac, randomUUID } from 'node:crypto';
-import { currentAdminRequestContext, getCurrentRequestId } from '../auth/request-context.js';
-import { getConfig, validateBffSigningSecret } from '../config/index.js';
+import { getConfig } from '../config/index.js';
 import { runtimeEnv } from '../config/platform-env.js';
-import { capabilityUnavailable, isRecord } from '../utils/api-contract.js';
+import { capabilityUnavailable } from '../utils/api-contract.js';
 import { definedFields } from '../utils/defined-fields.js';
 import { decodeSchema, Type, JsonValueSchema } from '../../../shared/src/schema.js';
 import { StorageBucketSchema } from '../../../shared/src/admin-models.js';
 import { decodeUpstream } from '../utils/upstream-contract.js';
 import { ServerHookVerificationSchema } from '../../../shared/src/server-contracts.js';
+import {
+  DELEGATED_HEADER_NAMES,
+  adminProofActor,
+  auditProofActor,
+  bffProofHeaders,
+  type BffActorContext,
+  type SupaCloudAuditEvent,
+} from './bff-proof.js';
+import {
+  pathSegment,
+  storageBucketSegment,
+  storageObjectPath,
+  storageSignedUrl,
+  storageSignedUrlExpiry,
+} from './storage-paths.js';
+import {
+  RETRYABLE_METHODS,
+  RETRYABLE_STATUSES,
+  SUPABASE_RUNTIME_ROUTE_PROBES,
+  SupaCloudApiError,
+  TRANSIENT_MAX_ATTEMPTS,
+  auditDownloadResponse,
+  bffAuditExport,
+  isSupaCloudApiError,
+  parseRetryAfter,
+  queryString,
+  resolveProjectUrl,
+  retryDelayMs,
+  runtimeApiUrl,
+  runtimeAuthorizationRequest,
+  safeRuntimeAuthorizationUrl,
+  sleep,
+  storageFallbackUrl,
+  type ConnectorRuntimeKind,
+} from './transport.js';
 
-const DELEGATED_HEADER_NAMES = [
-  'x-request-id',
-  'x-supaoauth-actor-id',
-  'x-supaoauth-actor-type',
-  'x-supaoauth-actor-timestamp',
-  'x-supaoauth-body-sha256',
-  'x-supaoauth-actor-nonce',
-  'x-supaoauth-actor-signature',
-  'x-supaoauth-authorization-source',
-] as const;
-const REQUEST_ID_PATTERN = /^[A-Za-z0-9._:/+-]{1,200}$/;
-const ACTOR_ID_PATTERN = /^[A-Za-z0-9@._:+/-]{1,200}$/;
+export { SupaCloudApiError, isSupaCloudApiError, type ConnectorRuntimeKind };
+
 const StorageUploadReceiptSchema = Type.Object({ Key: Type.Optional(Type.String({ minLength: 1 })) });
 const StorageSignedReceiptSchema = Type.Object({ signedURL: Type.String({ minLength: 1 }) });
-type BffActorType = 'admin' | 'user' | 'system';
-
-interface BffActorContext {
-  requestId: string;
-  actorId: string;
-  actorType: BffActorType;
-  authorizationSource: string;
-}
-
-interface BffProofInput extends BffActorContext {
-  method: string;
-  outboundUrl: string;
-  body: BodyInit | null | undefined;
-}
-
-interface BffSignatureInput extends BffProofInput {
-  timestamp: string;
-  bodySha256: string;
-  nonce: string;
-}
-
-interface SupaCloudAuditEvent {
-  event_type: string;
-  actor_id?: string | null;
-  actor_type: BffActorType;
-  resource_type: string;
-  resource_id: string;
-  details?: Record<string, unknown>;
-}
-
-function canonicalBffProof(input: {
-  method: string;
-  url: URL;
-  timestamp: string;
-  requestId: string;
-  actorId: string;
-  actorType: string;
-  bodySha256: string;
-  nonce: string;
-}) {
-  return [
-    input.method.toUpperCase(),
-    `${input.url.pathname}${input.url.search}`,
-    input.timestamp,
-    input.requestId,
-    input.actorId,
-    input.actorType,
-    input.bodySha256,
-    input.nonce,
-  ].join('\n');
-}
-
-function requireBffSigningSecret(): string {
-  const config = getConfig();
-  const validationError = validateBffSigningSecret(config);
-  if (validationError) throw new Error(validationError);
-  return config.supaoauthBffSigningSecret;
-}
-
-function assertProofField(name: string, value: string, pattern: RegExp): void {
-  if (!pattern.test(value)) throw new Error(`Invalid ${name} for SupaCloud BFF proof`);
-}
-
-function proofBodySha256(body: BodyInit | null | undefined, method: string): string {
-  if (method.toUpperCase() === 'GET' || method.toUpperCase() === 'HEAD' || body == null) {
-    return createHash('sha256').update(Buffer.alloc(0)).digest('hex');
-  }
-  if (typeof body === 'string') return createHash('sha256').update(Buffer.from(body)).digest('hex');
-  if (body instanceof ArrayBuffer) return createHash('sha256').update(Buffer.from(body)).digest('hex');
-  if (ArrayBuffer.isView(body)) {
-    return createHash('sha256')
-      .update(Buffer.from(body.buffer, body.byteOffset, body.byteLength))
-      .digest('hex');
-  }
-  if (body instanceof URLSearchParams) {
-    return createHash('sha256').update(Buffer.from(body.toString())).digest('hex');
-  }
-  throw new TypeError('SupaCloud BFF proof requires a replayable non-stream body');
-}
-
-function bffProofSignature(input: BffSignatureInput): string {
-  const canonical = canonicalBffProof({
-    method: input.method,
-    url: new URL(input.outboundUrl),
-    timestamp: input.timestamp,
-    requestId: input.requestId,
-    actorId: input.actorId,
-    actorType: input.actorType,
-    bodySha256: input.bodySha256,
-    nonce: input.nonce,
-  });
-  return `v2=${createHmac('sha256', requireBffSigningSecret()).update(canonical).digest('hex')}`;
-}
-
-function bffProofHeaders(input: BffProofInput): Record<string, string> {
-  assertProofField('request ID', input.requestId, REQUEST_ID_PATTERN);
-  assertProofField('actor ID', input.actorId, ACTOR_ID_PATTERN);
-  const timestamp = String(Math.floor(Date.now() / 1000));
-  const bodySha256 = proofBodySha256(input.body, input.method);
-  const nonce = randomUUID();
-  return {
-    'x-request-id': input.requestId,
-    'x-supaoauth-actor-id': input.actorId,
-    'x-supaoauth-actor-type': input.actorType,
-    'x-supaoauth-actor-timestamp': timestamp,
-    'x-supaoauth-body-sha256': bodySha256,
-    'x-supaoauth-actor-nonce': nonce,
-    'x-supaoauth-actor-signature': bffProofSignature({
-      ...input,
-      timestamp,
-      bodySha256,
-      nonce,
-    }),
-    'x-supaoauth-authorization-source': input.authorizationSource,
-  };
-}
-
-function adminProofActor(): BffActorContext | undefined {
-  const context = currentAdminRequestContext();
-  if (!context) return undefined;
-  return {
-    requestId: context.requestId,
-    actorId: context.principal.id,
-    actorType: 'admin',
-    authorizationSource: context.principal.authorization_source,
-  };
-}
-
-function auditProofActor(event: SupaCloudAuditEvent): BffActorContext {
-  const adminActor = adminProofActor();
-  if (adminActor) return adminActor;
-  if (event.actor_type === 'admin') {
-    throw new Error('A trusted admin request context is required for admin audit events');
-  }
-  if (!event.actor_id?.trim()) {
-    throw new Error(`actorId is required for ${event.actor_type} audit events`);
-  }
-  return {
-    requestId: getCurrentRequestId() || randomUUID(),
-    actorId: event.actor_id,
-    actorType: event.actor_type,
-    authorizationSource: `supaoauth_audit_${event.actor_type}`,
-  };
-}
 
 export interface AdapterOptions {
   /** Override the default PROJECT_REF for this adapter instance */
@@ -191,8 +70,6 @@ export interface AdapterTargetInfo {
   storageProjectScoped: boolean;
 }
 
-export type ConnectorRuntimeKind = 'builtin_oauth' | 'custom_oidc' | 'saml';
-
 export interface ManagedWebhookEvent {
   id: string;
   type: string;
@@ -204,204 +81,6 @@ export interface ManagedWebhookEvent {
 interface OrganizationJitSettings {
   enabled: boolean;
   domains: string[];
-}
-
-type GatewayRouteProbe = {
-  name: string;
-  path: string;
-  acceptedStatuses: readonly number[];
-};
-
-const SUPABASE_RUNTIME_ROUTE_PROBES = [
-  { name: 'gotrue_health', path: '/auth/v1/health', acceptedStatuses: [200] },
-  { name: 'postgrest_root', path: '/rest/v1/', acceptedStatuses: [200, 401, 406] },
-  { name: 'storage_buckets', path: '/storage/v1/bucket', acceptedStatuses: [200, 401] },
-  { name: 'realtime_ws', path: '/realtime/v1/websocket', acceptedStatuses: [200, 400, 403, 426] },
-  { name: 'functions_root', path: '/functions/v1/', acceptedStatuses: [200, 401, 404] },
-] as const satisfies readonly GatewayRouteProbe[];
-
-export class SupaCloudApiError extends Error {
-  status: number;
-  body: string;
-  path: string;
-  /** 上游显式建议的重试等待时间（秒），用于下游 503 的 Retry-After。 */
-  retryAfterSeconds?: number;
-
-  constructor(status: number, body: string, path: string, retryAfterSeconds?: number) {
-    super(`SupaCloud ${status}: ${body}`);
-    this.name = 'SupaCloudApiError';
-    this.status = status;
-    this.body = body;
-    this.path = path;
-    if (retryAfterSeconds !== undefined) this.retryAfterSeconds = retryAfterSeconds;
-  }
-}
-
-/** 幂等且无请求体时才允许自动重放，避免重复写入。 */
-const RETRYABLE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-/** 5xx 只重试明确的网关/瞬时故障；500 也可能是确定性错误，故不重试。 */
-const RETRYABLE_STATUSES = new Set([502, 503, 504]);
-const TRANSIENT_MAX_ATTEMPTS = 2;
-const TRANSIENT_RETRY_BASE_MS = 200;
-const TRANSIENT_RETRY_MAX_MS = 2_000;
-
-function parseRetryAfter(header: string | null): number | undefined {
-  if (!header) return undefined;
-  const seconds = Number(header.trim());
-  if (Number.isFinite(seconds) && seconds >= 0) return seconds;
-  const at = Date.parse(header);
-  if (Number.isNaN(at)) return undefined;
-  return Math.max(0, (at - Date.now()) / 1000);
-}
-
-function retryDelayMs(attempt: number, retryAfterSeconds: number | undefined): number {
-  const suggested = retryAfterSeconds === undefined
-    ? TRANSIENT_RETRY_BASE_MS * attempt
-    : retryAfterSeconds * 1000;
-  return Math.min(Math.max(0, suggested), TRANSIENT_RETRY_MAX_MS);
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-export function isSupaCloudApiError(error: unknown, statuses?: number[]): error is SupaCloudApiError {
-  if (!(error instanceof SupaCloudApiError)) return false;
-  return statuses ? statuses.includes(error.status) : true;
-}
-
-function pathSegment(value: string) {
-  return encodeURIComponent(value);
-}
-
-const STORAGE_PATH_SEPARATOR = /[\\/]/u;
-const STORAGE_PATH_CONTROL = /[\u0000-\u001f\u007f]/u;
-const ENCODED_STORAGE_PATH_SEPARATOR = /%(?:25)*(?:2f|5c)/iu;
-const ENCODED_STORAGE_PATH_CONTROL = /%(?:25)*(?:0[0-9a-f]|1[0-9a-f]|7f)/iu;
-const ENCODED_STORAGE_DOT_SEGMENT = /^(?:\.|%(?:25)*2e){1,2}$/iu;
-const SUPABASE_STORAGE_BUCKET_ID = /^[\w!.*'() &$@=;:+,?-]{1,100}$/u;
-
-function storageBucketSegment(bucketId: string) {
-  if (bucketId === '.' || bucketId === '..' || !SUPABASE_STORAGE_BUCKET_ID.test(bucketId)) {
-    throw new TypeError('Storage bucket ID is invalid');
-  }
-  return pathSegment(bucketId);
-}
-
-function unsafeStorageObjectSegment(segment: string) {
-  if (!segment) return true;
-  const normalized = segment.normalize('NFKC');
-  if (normalized === '.' || normalized === '..'
-    || STORAGE_PATH_SEPARATOR.test(normalized)
-    || STORAGE_PATH_CONTROL.test(normalized)
-    || ENCODED_STORAGE_PATH_SEPARATOR.test(normalized)
-    || ENCODED_STORAGE_PATH_CONTROL.test(normalized)
-    || ENCODED_STORAGE_DOT_SEGMENT.test(normalized)) return true;
-
-  try {
-    const decoded = decodeURIComponent(segment).normalize('NFKC');
-    return decoded === '.' || decoded === '..'
-      || STORAGE_PATH_SEPARATOR.test(decoded)
-      || STORAGE_PATH_CONTROL.test(decoded);
-  } catch {
-    // Malformed percent text is encoded as a literal percent by pathSegment().
-    return false;
-  }
-}
-
-function storageObjectPath(bucketId: string, filePath: string) {
-  const fileSegments = filePath.split('/');
-  if (fileSegments.some(unsafeStorageObjectSegment)) {
-    throw new TypeError('Storage object path contains an unsafe segment');
-  }
-  return [storageBucketSegment(bucketId), ...fileSegments.map(pathSegment)].join('/');
-}
-
-function storageSignedUrlExpiry(expiresIn: number) {
-  if (!Number.isSafeInteger(expiresIn) || expiresIn <= 0) {
-    throw new TypeError('Storage signed URL expiry must be a positive safe integer');
-  }
-  return expiresIn;
-}
-
-function storageSignedUrl(value: unknown, storageUrl: string) {
-  if (typeof value !== 'string' || value !== value.trim() || !value
-    || STORAGE_PATH_CONTROL.test(value)
-    || (!value.startsWith('/') && !/^https?:\/\//i.test(value))
-    || value.startsWith('//')) {
-    throw new Error('Storage sign URL response did not contain a valid signedURL');
-  }
-  try {
-    const parsed = new URL(value, storageUrl);
-    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error();
-  } catch {
-    throw new Error('Storage sign URL response did not contain a valid signedURL');
-  }
-  return value;
-}
-
-function queryString(params: Record<string, unknown>) {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === null || value === '') continue;
-    query.set(key, value instanceof Date ? value.toISOString() : String(value));
-  }
-  const text = query.toString();
-  return text ? `?${text}` : '';
-}
-
-function runtimeAuthorizationRequest(
-  providerId: string,
-  runtimeKind: ConnectorRuntimeKind,
-  redirectTo?: string,
-): { path: string; init: RequestInit } {
-  if (runtimeKind === 'saml') {
-    return {
-      path: '/auth/v1/sso',
-      init: {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          provider_id: providerId,
-          ...(redirectTo ? { redirect_to: redirectTo } : {}),
-          skip_http_redirect: true,
-        }),
-      },
-    };
-  }
-  const query = new URLSearchParams({ provider: providerId, skip_http_redirect: 'true' });
-  if (redirectTo) query.set('redirect_to', redirectTo);
-  return { path: `/auth/v1/authorize?${query}`, init: { method: 'GET' } };
-}
-
-function runtimeApiUrl(baseUrl: string, requestPath: string) {
-  const runtimeUrl = new URL(baseUrl);
-  const parsedRequest = new URL(requestPath, 'http://runtime.invalid');
-  const basePath = runtimeUrl.pathname.replace(/\/+$/, '');
-  const normalizedPath = parsedRequest.pathname;
-  const appendedPath = basePath.endsWith('/auth/v1') && normalizedPath.startsWith('/auth/v1/')
-    ? normalizedPath.slice('/auth/v1'.length)
-    : normalizedPath;
-  runtimeUrl.pathname = `${basePath}${appendedPath}`.replace(/\/+/g, '/');
-  runtimeUrl.search = parsedRequest.search;
-  runtimeUrl.hash = '';
-  return runtimeUrl.toString();
-}
-
-function safeRuntimeAuthorizationUrl(response: Response, payload: unknown) {
-  const payloadUrl = payload && typeof payload === 'object' && 'url' in payload
-    ? payload.url
-    : null;
-  const candidate = response.headers.get('location') || payloadUrl;
-  if (typeof candidate !== 'string') throw new Error('Authentication runtime did not return an authorization URL');
-
-  const authorizationUrl = new URL(candidate);
-  if (!['http:', 'https:'].includes(authorizationUrl.protocol)
-    || authorizationUrl.username
-    || authorizationUrl.password) {
-    throw new Error('Authentication runtime returned an unsafe authorization URL');
-  }
-  return authorizationUrl.toString();
 }
 
 export class SupaCloudAdapter {
@@ -1493,78 +1172,4 @@ export function getSupaCloudAdapter(): SupaCloudAdapter {
 /** Create an adapter bound to a specific projectRef (for multi-project safety). */
 export function getSupaCloudAdapterForProject(projectRef: string, options?: Omit<AdapterOptions, 'projectRef'>): SupaCloudAdapter {
   return new SupaCloudAdapter({ ...options, projectRef });
-}
-
-function bffAuditExport(payload: unknown): unknown {
-  if (!isRecord(payload)) return payload;
-  const record = { ...payload };
-  if (!Object.hasOwn(record, 'download_url')) return record;
-  const exportId = typeof record["id"] === 'string' ? record["id"] : null;
-  record["download_url"] = exportId ? `/v1/audit/export/${pathSegment(exportId)}/download` : null;
-  return record;
-}
-
-function auditDownloadResponse(response: Response): Response {
-  const headers = new Headers();
-  for (const name of ['content-type', 'content-disposition', 'x-content-sha256', 'cache-control']) {
-    const value = response.headers.get(name);
-    if (value) headers.set(name, value);
-  }
-  return new Response(response.body, { status: response.status, headers });
-}
-
-function trimTrailingSlash(url: string): string {
-  return url.replace(/\/+$/, '');
-}
-
-function storageFallbackUrl(runtimeUrl: string): string {
-  return trimTrailingSlash(runtimeUrl).replace(/\/auth\/v1$/, '');
-}
-
-function resolveProjectUrl(input: {
-  explicitUrl?: string;
-  baseUrl: string;
-  template?: string;
-  defaultProjectRef: string;
-  targetProjectRef: string;
-}): { url: string; projectScoped: boolean } {
-  if (input.explicitUrl) {
-    return { url: trimTrailingSlash(input.explicitUrl), projectScoped: true };
-  }
-
-  if (input.template) {
-    return {
-      url: trimTrailingSlash(input.template.replaceAll('{projectRef}', input.targetProjectRef)),
-      projectScoped: true,
-    };
-  }
-
-  const baseUrl = trimTrailingSlash(input.baseUrl);
-  if (!input.targetProjectRef || input.targetProjectRef === input.defaultProjectRef) {
-    return { url: baseUrl, projectScoped: true };
-  }
-
-  if (!input.defaultProjectRef) {
-    return { url: baseUrl, projectScoped: false };
-  }
-
-  try {
-    const url = new URL(baseUrl);
-    if (url.hostname === input.defaultProjectRef || url.hostname.startsWith(`${input.defaultProjectRef}.`)) {
-      // hostname is {defaultRef} or {defaultRef}.*.host — replace only the leading segment
-      url.hostname = url.hostname.replace(input.defaultProjectRef, input.targetProjectRef);
-      return { url: trimTrailingSlash(url.toString()), projectScoped: true };
-    }
-  } catch {
-    // Fall through to conservative string replacement.
-  }
-
-  if (baseUrl.includes(input.defaultProjectRef)) {
-    return {
-      url: trimTrailingSlash(baseUrl.replace(input.defaultProjectRef, input.targetProjectRef)),
-      projectScoped: true,
-    };
-  }
-
-  return { url: baseUrl, projectScoped: false };
 }
