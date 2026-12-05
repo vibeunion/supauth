@@ -1,8 +1,36 @@
 <script lang="ts">
-  import type { RoleView, PermissionView, UserView, ApplicationView, OrganizationView, AssignmentView, ResourceLoadContext, Operation, KeyedOperation, CollectionPage, CollectionPayload, ValueEvent, TextValues } from "#lib/management-view-types.js";
+  import { CopyButton, DataTableShell } from "@svadmin/ui";
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import type { RoleView, PermissionView, UserView, ApplicationView, OrganizationView, AssignmentView, ResourceLoadContext, Operation, KeyedOperation, CollectionPage, CollectionPayload, ValueEvent } from "#lib/management-view-types.js";
   import { onDestroy, onMount, tick } from "svelte";
   import { resolve } from "#lib/sveltekit-paths.js";
   import { t } from "#lib/i18n.js";
+  import {
+    applicationId,
+    applicationLabel,
+    assignmentApplication,
+    assignmentAuditHref,
+    assignmentCreatedAt,
+    assignmentIdOf,
+    assignmentKey,
+    assignmentOrganization,
+    assignmentTarget,
+    confirmPermissionChange,
+    customPermissions,
+    findPermission,
+    formatCount,
+    formatText,
+    groupCoverage,
+    normalizeText,
+    organizationId,
+    organizationLabel,
+    permissionNames,
+    permissionsOf,
+    riskBadge,
+    roleRisk,
+    userId,
+    userLabel,
+  } from "#lib/roles-view-helpers.js";
   import RequestState from "#lib/components/RequestState.svelte";
   import {
     collectionPage,
@@ -57,6 +85,32 @@
   let search = $state("");
   let selectedGroup = $state("all");
   let permissionQuery = $state("");
+  let expandedGroups = $state<Record<string, boolean>>({});
+
+  function isCatalogGroupOpen(groupKey: string, index: number) {
+    if (permissionQuery.trim().length > 0 || selectedGroup !== "all") return true;
+    if (groupKey in expandedGroups) return Boolean(expandedGroups[groupKey]);
+    return index === 0;
+  }
+
+  function toggleCatalogGroup(groupKey: string, index: number) {
+    expandedGroups = {
+      ...expandedGroups,
+      [groupKey]: !isCatalogGroupOpen(groupKey, index),
+    };
+  }
+
+  function expandAllCatalogGroups() {
+    const next: Record<string, boolean> = {};
+    for (const entry of visibleCatalogGroups) next[entry.group] = true;
+    expandedGroups = { ...expandedGroups, ...next };
+  }
+
+  function collapseAllCatalogGroups() {
+    const next: Record<string, boolean> = {};
+    for (const entry of visibleCatalogGroups) next[entry.group] = false;
+    expandedGroups = { ...expandedGroups, ...next };
+  }
   let customPermission = $state({ name: "", description: "" });
   let cloneRole = $state({ name: "", description: "" });
   let showClone = $state(false);
@@ -109,16 +163,6 @@
   let assignmentLoadGeneration = 0;
   let assignmentsOwnerRoleId = $state<string | null>(null);
 
-  const riskPatterns = [
-    { pattern: /^security\.manage$/, weight: 4 },
-    { pattern: /^tenant_config\.manage$/, weight: 4 },
-    { pattern: /^operations\.manage$/, weight: 4 },
-    { pattern: /^organization\.manage$/, weight: 3 },
-    { pattern: /\.manage$/, weight: 2 },
-    { pattern: /\.write$/, weight: 1 },
-    { pattern: /admin/i, weight: 3 },
-  ];
-
   const roleTemplates = [
     {
       id: "admin",
@@ -168,24 +212,6 @@
     },
   ];
 
-  function permissionsOf(role: RoleView | null) {
-    return Array.isArray(role?.permissions) ? role.permissions : [];
-  }
-
-  function permissionNames(role: RoleView | null) {
-    return new Set(permissionsOf(role).map((p) => p.name));
-  }
-
-  function findPermission(role: RoleView, name: string) {
-    return permissionsOf(role).find((p) => p.name === name);
-  }
-
-  function normalizeText(value: unknown) {
-    return String(value || "")
-      .trim()
-      .toLowerCase();
-  }
-
   function roleMatches(role: RoleView, term: string) {
     if (!term) return true;
     const haystack = [role.name, role.description]
@@ -194,150 +220,10 @@
     return haystack.includes(term);
   }
 
-  function formatCount(template: string, count: number) {
-    return t(template).replace("{count}", String(count));
-  }
-
-  function formatText(template: string, values: TextValues) {
-    return Object.entries(values).reduce(
-      (text, [key, value]) => text.replaceAll(`{${key}}`, String(value)),
-      t(template),
-    );
-  }
-
-  function riskScore(role: RoleView | null) {
-    return permissionsOf(role).reduce((score, permission) => {
-      const name = permission.name || "";
-      const matched = riskPatterns.find((rule) => rule.pattern.test(name));
-      const customPenalty = permissionMeta(name)?.labelKey ? 0 : 1;
-      return score + (matched?.weight || 0) + customPenalty;
-    }, 0);
-  }
-
-  function roleRisk(role: RoleView | null) {
-    const score = riskScore(role);
-    return riskBadge(score >= 8 ? "high" : score >= 3 ? "medium" : "low");
-  }
-
-  function riskBadge(level: string) {
-    if (level === "high")
-      return {
-        level: "high",
-        label: t("roles.riskHigh"),
-        tone: "bg-red-50 text-red-700 border-red-200",
-      };
-    if (level === "medium")
-      return {
-        level: "medium",
-        label: t("roles.riskMedium"),
-        tone: "bg-amber-50 text-amber-700 border-amber-200",
-      };
-    return {
-      level: "low",
-      label: t("roles.riskLow"),
-      tone: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    };
-  }
-
-  function riskyPermissionNames(names: string[]) {
-    return names.filter((name) => {
-      if (!name) return false;
-      if (!permissionMeta(name)?.labelKey) return true;
-      return riskPatterns.some(
-        (rule) => rule.weight >= 3 && rule.pattern.test(name),
-      );
-    });
-  }
-
-  function confirmPermissionChange(action: string, names: string[]) {
-    const risky = riskyPermissionNames(names);
-    if (names.length <= 1 && risky.length === 0) return true;
-    const message =
-      risky.length > 0
-        ? formatText("roles.confirmRiskyChange", {
-            action,
-            count: names.length,
-            permissions: risky.join(", "),
-          })
-        : formatText("roles.confirmBulkChange", {
-            action,
-            count: names.length,
-          });
-    return confirm(message);
-  }
-
-  function groupCoverage(role: RoleView | null, group: string) {
-    const owned = permissionNames(role);
-    const items = PERMISSION_CATALOG.filter(
-      (permission) => permission.group === group,
-    );
-    const ownedCount = items.filter((permission) =>
-      owned.has(permission.name),
-    ).length;
-    return { group, items, ownedCount, total: items.length };
-  }
-
-  function customPermissions(role: RoleView | null) {
-    return permissionsOf(role).filter(
-      (permission) => !permissionMeta(permission.name)?.labelKey,
-    );
-  }
-
   function roleByName(name: string) {
     return roles.find(
       (role) => normalizeText(role.name) === normalizeText(name),
     );
-  }
-
-  function userId(user: UserView) {
-    return user?.id || user?.user_id || user?.userId || "";
-  }
-
-  function userLabel(user: UserView) {
-    const id = userId(user);
-    const name =
-      user?.name ||
-      user?.full_name ||
-      user?.user_metadata?.["name"] ||
-      user?.raw_user_meta_data?.["name"];
-    const email = user?.email || user?.phone || id;
-    return [name, email].filter(Boolean).join(" · ");
-  }
-
-  function applicationId(application: ApplicationView) {
-    return (
-      application?.client_id ||
-      application?.clientId ||
-      application?.application_id ||
-      application?.id ||
-      ""
-    );
-  }
-
-  function applicationLabel(application: ApplicationView) {
-    const id = applicationId(application);
-    return [
-      application?.name || application?.client_name || application?.clientName,
-      id,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  }
-
-  function organizationId(organization: OrganizationView) {
-    return (
-      organization?.id ||
-      organization?.organization_id ||
-      organization?.organizationId ||
-      ""
-    );
-  }
-
-  function organizationLabel(organization: OrganizationView) {
-    const id = organizationId(organization);
-    return [organization?.name || organization?.slug, id]
-      .filter(Boolean)
-      .join(" · ");
   }
 
   function chooseTarget(id: string) {
@@ -358,53 +244,6 @@
     assignmentForm = { ...assignmentForm, organizationId: id };
     organizationSearch = "";
     organizationTargetResultsVisible = false;
-  }
-
-  function assignmentIdOf(assignment: AssignmentView) {
-    return assignment?.id || assignment?.assignment_id || "";
-  }
-
-  function assignmentKey(assignment: AssignmentView) {
-    const target = assignmentTarget(assignment);
-    return (
-      assignmentIdOf(assignment) ||
-      `${target.type}:${target.id}:${assignmentApplication(assignment)}:${assignmentOrganization(assignment)}`
-    );
-  }
-
-  function assignmentTarget(assignment: AssignmentView) {
-    const userId = assignment?.user_id || assignment?.userId;
-    const applicationId =
-      assignment?.application_id || assignment?.applicationId;
-    if (userId) return { type: t("roles.targetUser"), id: userId };
-    if (applicationId)
-      return { type: t("roles.targetApplication"), id: applicationId };
-    return { type: t("roles.targetUnknown"), id: t("common.notAvailable") };
-  }
-
-  function assignmentOrganization(assignment: AssignmentView) {
-    return assignment?.organization_id || assignment?.organizationId || "-";
-  }
-
-  function assignmentApplication(assignment: AssignmentView) {
-    return (
-      assignment?.application_id ||
-      assignment?.applicationId ||
-      t("roles.projectWide")
-    );
-  }
-
-  function assignmentCreatedAt(assignment: AssignmentView) {
-    const value = assignment?.created_at || assignment?.createdAt;
-    return value ? new Date(value).toLocaleString() : "-";
-  }
-
-  function assignmentAuditHref(roleId: string) {
-    const params = new URLSearchParams({
-      resource_type: "role",
-      resource_id: roleId,
-    });
-    return `${resolve("/audit-logs")}?${params.toString()}`;
   }
 
   function currentPageLoadContext() {
@@ -1341,27 +1180,20 @@
   onDestroy(() => mutationTracker.invalidate());
 </script>
 
-<div class="space-y-6">
+<div class="space-y-5">
   <div
     class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"
   >
-    <div>
-      <p
-        class="text-sm font-semibold uppercase tracking-[0.18em] text-brand-600"
-      >
-        {t("roles.consoleEyebrow")}
-      </p>
-      <h2 class="mt-1 text-3xl font-bold text-surface-950">
-        {t("Roles & Permissions")}
-      </h2>
-      <p class="mt-2 max-w-3xl text-sm text-surface-500">
-        {t("roles.matureIntro")}
-      </p>
-    </div>
+    <ContentPageHeader
+      eyebrow={t("roles.consoleEyebrow")}
+      title={t("Roles & Permissions")}
+      description={t("roles.matureIntro")}
+      headingLevel="h2"
+    />
     <button
       onclick={() => (showCreate = !showCreate)}
       disabled={saving}
-      class="inline-flex items-center justify-center rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40"
+      class="inline-flex shrink-0 items-center justify-center rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40"
     >
       {showCreate ? t("Cancel") : `+ ${t("New Role")}`}
     </button>
@@ -1375,50 +1207,54 @@
     </div>
   {/if}
 
-  <div class="grid gap-3 md:grid-cols-4">
-    <div class="rounded-2xl border border-surface-200 bg-white p-4 shadow-sm">
+  <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+    <div class="rounded-2xl border border-surface-200 bg-white px-4 py-3 shadow-sm">
       <p class="text-xs font-medium uppercase tracking-wide text-surface-400">
         {t("roles.totalRoles")}
       </p>
-      <p class="mt-2 text-2xl font-bold text-surface-950">{totals.roles}</p>
+      <p class="mt-1 text-2xl font-bold text-surface-950">{totals.roles}</p>
     </div>
-    <div class="rounded-2xl border border-surface-200 bg-white p-4 shadow-sm">
+    <div class="rounded-2xl border border-surface-200 bg-white px-4 py-3 shadow-sm">
       <p class="text-xs font-medium uppercase tracking-wide text-surface-400">
         {t("roles.uniquePermissions")}
       </p>
-      <p class="mt-2 text-2xl font-bold text-surface-950">
+      <p class="mt-1 text-2xl font-bold text-surface-950">
         {totals.permissions}
       </p>
     </div>
-    <div class="rounded-2xl border border-surface-200 bg-white p-4 shadow-sm">
+    <div class="rounded-2xl border border-surface-200 bg-white px-4 py-3 shadow-sm">
       <p class="text-xs font-medium uppercase tracking-wide text-surface-400">
         {t("roles.highRiskRoles")}
       </p>
-      <p class="mt-2 text-2xl font-bold text-red-600">{totals.highRisk}</p>
+      <p class="mt-1 text-2xl font-bold text-red-600">{totals.highRisk}</p>
     </div>
-    <div class="rounded-2xl border border-surface-200 bg-white p-4 shadow-sm">
+    <div class="rounded-2xl border border-surface-200 bg-white px-4 py-3 shadow-sm">
       <p class="text-xs font-medium uppercase tracking-wide text-surface-400">
         {t("roles.customPermissions")}
       </p>
-      <p class="mt-2 text-2xl font-bold text-surface-950">
+      <p class="mt-1 text-2xl font-bold text-surface-950">
         {totals.customCount}
       </p>
     </div>
   </div>
 
-  <div class="rounded-2xl border border-surface-200 bg-white p-5 shadow-sm">
-    <div
-      class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between"
-    >
-      <div>
-        <h3 class="text-lg font-semibold text-surface-950">
+  <details class="group rounded-2xl border border-surface-200 bg-white p-4 shadow-sm">
+    <summary class="flex cursor-pointer list-none items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="text-sm font-semibold text-surface-950">
           {t("roles.roleTemplates")}
-        </h3>
-        <p class="mt-1 text-sm text-surface-500">
+        </span>
+        <span class="rounded-full bg-surface-100 px-2 py-0.5 text-xs font-medium text-surface-600">
+          {roleTemplates.length}
+        </span>
+        <span class="text-xs text-surface-500">
           {t("roles.roleTemplatesHint")}
-        </p>
+        </span>
       </div>
-    </div>
+      <span class="text-xs font-medium text-surface-500 transition-transform group-open:rotate-180">
+        ▾
+      </span>
+    </summary>
     <div class="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
       {#each roleTemplates as template (template.id)}
         {@const exists = Boolean(roleByName(template.name))}
@@ -1464,7 +1300,7 @@
         </div>
       {/each}
     </div>
-  </div>
+  </details>
 
   {#if showCreate}
     <div
@@ -1790,7 +1626,7 @@
                   {t("roles.coverageHint")}
                 </p>
               </div>
-              <div class="flex flex-col gap-2 sm:flex-row">
+              <div class="flex flex-wrap items-center gap-2">
                 <select
                   bind:value={selectedGroup}
                   class="rounded-xl border border-surface-300 bg-white px-3 py-2 text-sm"
@@ -1805,6 +1641,20 @@
                   class="rounded-xl border border-surface-300 px-3 py-2 text-sm"
                   placeholder={t("roles.searchPermissions")}
                 />
+                <button
+                  type="button"
+                  onclick={expandAllCatalogGroups}
+                  class="rounded-lg border border-surface-300 px-2.5 py-2 text-xs font-medium text-surface-600 hover:bg-surface-50"
+                >
+                  {t("roles.expandAllGroups")}
+                </button>
+                <button
+                  type="button"
+                  onclick={collapseAllCatalogGroups}
+                  class="rounded-lg border border-surface-300 px-2.5 py-2 text-xs font-medium text-surface-600 hover:bg-surface-50"
+                >
+                  {t("roles.collapseAllGroups")}
+                </button>
               </div>
             </div>
 
@@ -1832,25 +1682,36 @@
             </div>
           </div>
 
-          <div class="space-y-4">
-            {#each visibleCatalogGroups as group (group.group)}
+          <div class="space-y-3">
+            {#each visibleCatalogGroups as group, groupIndex (group.group)}
               {@const coverage = groupCoverage(selectedRole, group.group)}
+              {@const groupOpen = isCatalogGroupOpen(group.group, groupIndex)}
               <div
-                class="rounded-2xl border border-surface-200 bg-white p-5 shadow-sm"
+                class="rounded-2xl border border-surface-200 bg-white p-4 shadow-sm"
               >
                 <div
                   class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
                 >
-                  <div>
-                    <h4 class="text-base font-semibold text-surface-950">
-                      {group.label}
-                    </h4>
-                    <p class="text-sm text-surface-500">
-                      {coverage.ownedCount}/{coverage.total}
-                      {t("roles.permissionsGranted")}
-                    </p>
-                  </div>
-                  <div class="flex gap-2">
+                  <button
+                    type="button"
+                    aria-expanded={groupOpen}
+                    onclick={() => toggleCatalogGroup(group.group, groupIndex)}
+                    class="flex flex-1 items-center gap-3 text-left"
+                  >
+                    <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-surface-100 text-xs text-surface-600">
+                      {groupOpen ? "▾" : "▸"}
+                    </span>
+                    <div>
+                      <h4 class="text-base font-semibold text-surface-950">
+                        {group.label}
+                      </h4>
+                      <p class="text-xs text-surface-500">
+                        {coverage.ownedCount}/{coverage.total}
+                        {t("roles.permissionsGranted")}
+                      </p>
+                    </div>
+                  </button>
+                  <div class="flex shrink-0 gap-2">
                     <button
                       onclick={() =>
                         applyGroup(selectedRole, group.group, "grant")}
@@ -1870,41 +1731,43 @@
                   </div>
                 </div>
 
-                <div class="mt-4 grid gap-3 lg:grid-cols-2">
-                  {#each group.items as item (item.name)}
-                    {@const checked = owned.has(item.name)}
-                    <button
-                      onclick={() =>
-                        toggleCatalogPermission(selectedRole, item)}
-                      disabled={saving}
-                      class="rounded-xl border p-3 text-left transition {checked
-                        ? 'border-brand-300 bg-brand-50'
-                        : 'border-surface-200 bg-white hover:border-brand-200'} disabled:cursor-wait disabled:opacity-60"
-                    >
-                      <div class="flex items-start gap-3">
-                        <span
-                          class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border {checked
-                            ? 'border-brand-600 bg-brand-600 text-white'
-                            : 'border-surface-300 bg-white text-transparent'}"
-                          >✓</span
-                        >
-                        <span class="min-w-0">
-                          <span class="block font-semibold text-surface-900"
-                            >{t(item.labelKey)}</span
-                          >
-                          <code
-                            class="mt-1 inline-block rounded bg-surface-100 px-1.5 py-0.5 text-[11px] text-surface-500"
-                            >{item.name}</code
-                          >
+                {#if groupOpen}
+                  <div class="mt-4 grid gap-3 lg:grid-cols-2">
+                    {#each group.items as item (item.name)}
+                      {@const checked = owned.has(item.name)}
+                      <button
+                        onclick={() =>
+                          toggleCatalogPermission(selectedRole, item)}
+                        disabled={saving}
+                        class="rounded-xl border p-3 text-left transition {checked
+                          ? 'border-brand-300 bg-brand-50'
+                          : 'border-surface-200 bg-white hover:border-brand-200'} disabled:cursor-wait disabled:opacity-60"
+                      >
+                        <div class="flex items-start gap-3">
                           <span
-                            class="mt-2 block text-xs leading-5 text-surface-500"
-                            >{t(item.descKey)}</span
+                            class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border {checked
+                              ? 'border-brand-600 bg-brand-600 text-white'
+                              : 'border-surface-300 bg-white text-transparent'}"
+                            >✓</span
                           >
-                        </span>
-                      </div>
-                    </button>
-                  {/each}
-                </div>
+                          <span class="min-w-0">
+                            <span class="block font-semibold text-surface-900"
+                              >{t(item.labelKey)}</span
+                            >
+                            <code
+                              class="mt-1 inline-block rounded bg-surface-100 px-1.5 py-0.5 text-[11px] text-surface-500"
+                              >{item.name}</code
+                            >
+                            <span
+                              class="mt-2 block text-xs leading-5 text-surface-500"
+                              >{t(item.descKey)}</span
+                            >
+                          </span>
+                        </div>
+                      </button>
+                    {/each}
+                  </div>
+                {/if}
               </div>
             {/each}
           </div>
@@ -2183,8 +2046,10 @@
                   emptyTitle="roles.noAssignments"
                   onRetry={() => reloadRoleAssignments(selectedRole.id)}
                 >
-                <div
-                  class="overflow-hidden rounded-xl border border-surface-200"
+                <DataTableShell
+                  caption={t("roles.assignmentsTableCaption")}
+                  count={selectedRoleAssignments.length}
+                  stickyActions
                 >
                   <table class="w-full text-sm">
                     <thead
@@ -2217,12 +2082,17 @@
                           <td class="px-3 py-2 text-surface-700"
                             >{target.type}</td
                           >
-                          <td class="px-3 py-2"
-                            ><code
-                              class="rounded bg-surface-100 px-1.5 py-0.5 text-xs text-surface-600"
-                              >{target.id}</code
-                            ></td
-                          >
+                          <td class="px-3 py-2">
+                            <div class="flex items-center gap-1.5">
+                              <code
+                                class="rounded bg-surface-100 px-1.5 py-0.5 text-xs text-surface-600"
+                                >{target.id}</code
+                              >
+                              {#if target.id && target.id !== "-"}
+                                <CopyButton value={target.id} description={t("roles.targetId")} />
+                              {/if}
+                            </div>
+                          </td>
                           <td class="px-3 py-2 text-surface-500"
                             >{assignmentApplication(assignment)}</td
                           >
@@ -2250,18 +2120,23 @@
                       {/each}
                     </tbody>
                   </table>
-                </div>
+                </DataTableShell>
                 </RequestState>
               </div>
             </div>
 
-            <div
-              class="rounded-2xl border border-surface-200 bg-white p-5 shadow-sm"
+            <details
+              class="group self-start rounded-2xl border border-surface-200 bg-white p-5 shadow-sm"
             >
-              <h4 class="text-lg font-semibold text-surface-950">
-                {t("roles.revokeAssignment")}
-              </h4>
-              <p class="mt-1 text-sm text-surface-500">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-2">
+                <h4 class="text-base font-semibold text-surface-950">
+                  {t("roles.revokeAssignment")}
+                </h4>
+                <span class="text-xs font-medium text-surface-500 transition-transform group-open:rotate-180">
+                  ▾
+                </span>
+              </summary>
+              <p class="mt-2 text-sm text-surface-500">
                 {t("roles.revokeAssignmentHint")}
               </p>
               <fieldset
@@ -2290,16 +2165,26 @@
                   >{t("roles.revokeAssignment")}</button
                 >
               </fieldset>
-            </div>
+            </details>
           </div>
 
-          <div
-            class="rounded-2xl border border-surface-200 bg-white p-5 shadow-sm"
+          <details
+            class="group rounded-2xl border border-surface-200 bg-white p-5 shadow-sm"
           >
-            <h4 class="text-lg font-semibold text-surface-950">
-              {t("roles.customPermission")}
-            </h4>
-            <p class="mt-1 text-sm text-surface-500">{t("roles.customHint")}</p>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h4 class="text-base font-semibold text-surface-950">
+                  {t("roles.customPermission")}
+                </h4>
+                <span class="rounded-full bg-surface-100 px-2 py-0.5 text-xs font-medium text-surface-600">
+                  {customPermissions(selectedRole).length}
+                </span>
+              </div>
+              <span class="text-xs font-medium text-surface-500 transition-transform group-open:rotate-180">
+                ▾
+              </span>
+            </summary>
+            <p class="mt-2 text-sm text-surface-500">{t("roles.customHint")}</p>
             <fieldset
               disabled={saving}
               class="mt-4 grid gap-3 border-0 p-0 md:grid-cols-[1fr_2fr_auto] md:items-end"
@@ -2362,7 +2247,7 @@
                 {/each}
               </div>
             {/if}
-          </div>
+          </details>
         </section>
       {/if}
     </div>
