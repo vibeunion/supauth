@@ -54,8 +54,8 @@ export class BoundedExpiringMap<EntryState> {
     return true;
   }
 
-  delete(key: string): void {
-    this.entries.delete(key);
+  delete(key: string): boolean {
+    return this.entries.delete(key);
   }
 
   get trackedKeyCount(): number {
@@ -89,6 +89,7 @@ export class BoundedFixedWindowLimiter {
   }
 
   consume(key: string, limit: number): boolean {
+    if (!Number.isFinite(limit) || limit <= 0) return false;
     const current = this.entries.get(key);
     if (!current) return this.entries.set(key, { count: 1 }, this.windowMs);
     if (current.count >= limit) return false;
@@ -110,6 +111,10 @@ function normalizedIpHeaderValue(headerValue: string | undefined): string | null
   return new URL(`http://[${forwardedIpCandidate}]`).hostname.slice(1, -1);
 }
 
+/**
+ * 仅当上游可信反向代理会覆写或清洗客户端传入的 X-Forwarded-For / X-Real-IP 时，
+ * 才可启用 TRUST_PROXY_HEADERS=1；否则默认回落到共享客户端键以避免伪造绕过。
+ */
 export function resolveClientIp(
   headers: Record<string, string | undefined>,
   trustProxyHeaders: boolean,

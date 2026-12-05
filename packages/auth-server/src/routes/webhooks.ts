@@ -11,16 +11,111 @@ import { defineHttpOperation, defineHttpOperations } from '../http/operation.js'
 
 const adapter = getSupaCloudAdapter();
 const supportedWebhookEventSet = new Set<string>(SUPPORTED_WEBHOOK_EVENTS);
+const RAW_HTTPS_AUTHORITY = /^https:\/\/([^/?#]*)(?:[/?#]|$)/i;
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001f\u007f]/;
+const IPV4_ADDRESS_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+
+function isBlockedIpv4Octets(first: number, second: number): boolean {
+  return first === 0
+    || first === 10
+    || (first === 100 && second >= 64 && second <= 127)
+    || first === 127
+    || (first === 169 && second === 254)
+    || (first === 172 && second >= 16 && second <= 31)
+    || (first === 192 && second === 168)
+    || first >= 224;
+}
+
+function parseIpv6Segment(segment: string): number[] | null {
+  if (!segment) return [];
+  const parts = segment.split(':');
+  const groups: number[] = [];
+  for (let index = 0; index < parts.length; index += 1) {
+    const part = parts[index] ?? '';
+    if (part.includes('.')) {
+      if (index !== parts.length - 1) return null;
+      const ipv4 = IPV4_ADDRESS_PATTERN.exec(part);
+      if (!ipv4) return null;
+      const octets = ipv4.slice(1).map(Number);
+      if (octets.some(octet => !Number.isInteger(octet) || octet > 255)) return null;
+      groups.push(((octets[0] ?? 0) << 8) | (octets[1] ?? 0));
+      groups.push(((octets[2] ?? 0) << 8) | (octets[3] ?? 0));
+      continue;
+    }
+    if (!/^[0-9a-f]{1,4}$/i.test(part)) return null;
+    groups.push(Number.parseInt(part, 16));
+  }
+  return groups;
+}
+
+function parseIpv6Groups(address: string): number[] | null {
+  const doubleColonParts = address.split('::');
+  if (doubleColonParts.length > 2) return null;
+  if (doubleColonParts.length === 1) {
+    const groups = parseIpv6Segment(doubleColonParts[0] ?? '');
+    return groups && groups.length === 8 ? groups : null;
+  }
+  const left = parseIpv6Segment(doubleColonParts[0] ?? '');
+  const right = parseIpv6Segment(doubleColonParts[1] ?? '');
+  if (!left || !right) return null;
+  const missing = 8 - left.length - right.length;
+  if (missing < 1) return null;
+  return [...left, ...Array<number>(missing).fill(0), ...right];
+}
+
+function isBlockedWebhookHost(rawHostname: string): boolean {
+  const hostname = rawHostname.replace(/\.+$/, '').toLowerCase();
+  if (!hostname) return true;
+  if (
+    hostname === 'localhost'
+    || hostname.endsWith('.localhost')
+    || hostname.endsWith('.local')
+    || hostname.endsWith('.internal')
+  ) {
+    return true;
+  }
+  const ipv4 = IPV4_ADDRESS_PATTERN.exec(hostname);
+  if (ipv4) {
+    const octets = ipv4.slice(1).map(Number);
+    if (octets.some(octet => !Number.isInteger(octet) || octet > 255)) return true;
+    return isBlockedIpv4Octets(octets[0] ?? 0, octets[1] ?? 0);
+  }
+  if (!hostname.startsWith('[') || !hostname.endsWith(']')) return false;
+  const address = hostname.slice(1, -1);
+  if (address.includes('%')) return true;
+  const groups = parseIpv6Groups(address);
+  if (!groups) return true;
+  const [g0 = 0, g1 = 0, g2 = 0, g3 = 0, g4 = 0, g5 = 0, g6 = 0, g7 = 0] = groups;
+  const allZeroPrefix = g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0;
+  if (allZeroPrefix && g5 === 0 && g6 === 0 && (g7 === 0 || g7 === 1)) return true;
+  if ((g0 & 0xfe00) === 0xfc00) return true;
+  if ((g0 & 0xffc0) === 0xfe80) return true;
+  if ((g0 & 0xff00) === 0xff00) return true;
+  // WHATWG URL 将 [::ffff:127.0.0.1] 规范化为 [::ffff:7f00:1]；统一按 IPv4 规则校验。
+  if (allZeroPrefix && (g5 === 0xffff || g5 === 0)) {
+    return isBlockedIpv4Octets((g6 >> 8) & 0xff, g6 & 0xff);
+  }
+  return false;
+}
 
 function validateWebhookUrl(rawUrl: unknown): void {
   if (typeof rawUrl !== 'string') throw invalidWebhookUrl();
+  if (CONTROL_CHAR_PATTERN.test(rawUrl) || rawUrl.includes('\\') || rawUrl.includes('#')) {
+    throw invalidWebhookUrl();
+  }
+  const rawAuthority = RAW_HTTPS_AUTHORITY.exec(rawUrl)?.[1];
+  // 在 new URL() 吞掉空凭据（如 https://@host）前先检查原始 authority。
+  if (!rawAuthority || rawAuthority.includes('@')) throw invalidWebhookUrl();
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);
   } catch {
     throw invalidWebhookUrl();
   }
-  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw invalidWebhookUrl();
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.hash) {
+    throw invalidWebhookUrl();
+  }
+  if (isBlockedWebhookHost(parsed.hostname)) throw invalidWebhookUrl();
 }
 
 function validateOptionalWebhookUrl(webhook: Record<string, unknown>): void {
@@ -53,10 +148,6 @@ export const webhookRoutes = defineHttpOperations({ prefix: '/v1/webhooks' }, {
     detail: { summary: 'List webhooks', tags: ['Webhooks'] },
   })),
   postRoot: defineHttpOperation('POST', '/', async ({ body }) => {
-    const webhook = webhookInput(body);
-    validateWebhookUrl(webhook["url"]);
-    const validationError = unsupportedWebhookEventsResponse(webhook["events"]);
-    if (validationError) return validationError;
     const input = operationInput('createWebhook', { body }).body;
     const created = await adapter.createWebhook(input);
     const record = operationOutput('createWebhook', withoutSecrets(created));
@@ -86,10 +177,6 @@ export const webhookRoutes = defineHttpOperations({ prefix: '/v1/webhooks' }, {
     detail: { summary: 'List webhook delivery and diagnostic logs', tags: ['Webhooks'] },
   })),
   putByWebhookId: defineHttpOperation('PUT', '/:webhookId', async ({ params, body }) => {
-    const webhook = webhookInput(body);
-    validateOptionalWebhookUrl(webhook);
-    const validationError = webhook["events"] === undefined ? null : unsupportedWebhookEventsResponse(webhook["events"]);
-    if (validationError) return validationError;
     const input = operationInput('updateWebhook', { params, body }).body;
     const updated = await adapter.updateWebhook(params.webhookId, input);
     await audit('webhook.update', 'webhook', params.webhookId);

@@ -1,9 +1,11 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { Elysia } from 'elysia';
+import type { CompiledModule } from '@supacloud/elysia';
 import { ApiContractError } from '../utils/api-contract.js';
 import { observabilityMiddleware } from '../middleware/index.js';
 import { SupaCloudApiError } from '../supacloud/adapter.js';
 import { applyCorsHeaders } from '../http/cors.js';
+import { createSupAuthHttpApplication } from '../http-application.js';
 
 const expectedHeaders = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -147,5 +149,76 @@ describe('Function security response headers', () => {
         message: 'SupaCloud Management API is unavailable',
       },
     });
+  });
+
+  test('exposes response headers instead of echoing request header names in CORS', async () => {
+    const response = await app.handle(new Request('https://auth.example.test/ok', {
+      headers: {
+        Origin: 'https://client.example.test',
+        Authorization: 'Bearer secret-token',
+        'X-Custom-Probe': 'probe',
+      },
+    }));
+
+    expect(response.headers.get('access-control-allow-origin')).toBe('https://client.example.test');
+    expect(response.headers.get('access-control-expose-headers')).toBe('x-request-id, retry-after');
+  });
+
+  test('preserves upstream Retry-After headers in top-level errorMapper 503 responses', async () => {
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
+    const errorLog = spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const probeModule: CompiledModule = {
+        name: 'RetryAfterProbeModule',
+        createServices: () => ({ RetryAfterProbeController: {} }),
+        controllers: [{
+          path: '/v1',
+          serviceKey: 'RetryAfterProbeController',
+          scope: 'application',
+          routes: [
+            {
+              method: 'GET',
+              path: 'probe-503-suggested',
+              handler: 'probeSuggested',
+              invoker: () => {
+                throw new SupaCloudApiError(503, 'warming up', '/v1/test', 7);
+              },
+            },
+            {
+              method: 'GET',
+              path: 'probe-503-default',
+              handler: 'probeDefault',
+              invoker: () => {
+                throw new SupaCloudApiError(503, 'warming up', '/v1/test');
+              },
+            },
+          ],
+        }],
+        registerRoutes(register) {
+          for (const controller of this.controllers) {
+            for (const route of controller.routes) {
+              if (route.method !== 'GET') continue;
+              register(controller, route, `${controller.path}/${route.path}`);
+            }
+          }
+        },
+        commands: [],
+        jobs: [],
+      };
+      const httpApp = createSupAuthHttpApplication([probeModule], {
+        RetryAfterProbeModule: { RetryAfterProbeController: {} },
+      });
+
+      const suggested = await httpApp.handle(new Request('https://auth.example.test/v1/probe-503-suggested'));
+      const defaulted = await httpApp.handle(new Request('https://auth.example.test/v1/probe-503-default'));
+
+      expect(suggested.status).toBe(503);
+      expect(suggested.headers.get('retry-after')).toBe('7');
+      expect(defaulted.status).toBe(503);
+      expect(defaulted.headers.get('retry-after')).toBe('2');
+    } finally {
+      warn.mockRestore();
+      errorLog.mockRestore();
+    }
   });
 });

@@ -77,6 +77,15 @@ describe('client IP normalization and bounded fixed windows', () => {
     expect(states.set('after-expiry', { count: 1 }, 1_000)).toBe(true);
     expect(states.trackedKeyCount).toBe(1);
   });
+
+  it('fails closed when the rate-limit threshold is non-positive or NaN', () => {
+    const limiter = new BoundedFixedWindowLimiter({ windowMs: 1_000, now: () => 0 });
+
+    expect(limiter.consume('client-1', 0)).toBe(false);
+    expect(limiter.consume('client-1', -1)).toBe(false);
+    expect(limiter.consume('client-1', Number.NaN)).toBe(false);
+    expect(limiter.trackedKeyCount).toBe(0);
+  });
 });
 
 function configureProxyTrust(trusted: boolean): void {

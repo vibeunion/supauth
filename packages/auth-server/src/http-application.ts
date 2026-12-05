@@ -1,7 +1,7 @@
 import { Elysia } from 'elysia';
 import { createModulePlugin, type CompiledModule } from '@supacloud/elysia';
 import { enforceStartupConfig, getConfig } from './config/index.js';
-import { beginObservedRequest, mapObservedError, protectObservedResponse } from './middleware/index.js';
+import { apiErrorHeaders, beginObservedRequest, mapObservedError, protectObservedResponse } from './middleware/index.js';
 import { applyCorsHeaders, handleCorsPreflight } from './http/cors.js';
 import { buildSupAuthOpenApi, swaggerHtml } from './http/documentation.js';
 import { httpOperations } from './http/operations.js';
@@ -24,7 +24,10 @@ export function createSupAuthHttpApplication(
   const headAliases = new Map<string, string>();
   const errorMapper = (error: unknown, context: { request: Request }): Response => {
     const failure = mapObservedError(context.request, error);
-    return Response.json(failure.body, { status: failure.status });
+    return Response.json(failure.body, {
+      status: failure.status,
+      headers: apiErrorHeaders(error, failure.status),
+    });
   };
   application.onError(({ request, error }) => errorMapper(error, { request }));
 

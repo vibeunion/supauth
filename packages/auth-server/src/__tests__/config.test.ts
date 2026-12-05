@@ -303,4 +303,12 @@ describe('ServerConfig', () => {
     expect(config.projectRef).toBe('business-project');
     expect(config.oauthAuthorizationProjectRef).toBe('central-idp-project');
   });
+
+  it('trims whitespace and drops empty entries in CORS_ORIGINS', () => {
+    process.env["CORS_ORIGINS"] = ' https://a.example.test , https://b.example.test , ';
+
+    const config = loadConfig();
+
+    expect(config.corsOrigins).toEqual(['https://a.example.test', 'https://b.example.test']);
+  });
 });

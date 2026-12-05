@@ -4,6 +4,7 @@
 // Runtime security policy is read from supaoauth.security_config (DB-backed)
 // with a short TTL cache so that Admin UI changes take effect without restart.
 
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { Elysia } from 'elysia';
 import { runtimeEnv } from '../config/platform-env.js';
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
@@ -33,11 +34,13 @@ const ENV_SSO_JWKS_URI = runtimeEnv('ADMIN_SSO_JWKS_URI') || (ENV_SSO_ISSUER ? `
 const ENV_ALLOWED_EMAILS = parseCsv(runtimeEnv('ADMIN_SSO_ALLOWED_EMAILS')).map((email) => email.toLowerCase());
 const ENV_ALLOWED_DOMAINS = parseCsv(runtimeEnv('ADMIN_SSO_ALLOWED_DOMAINS')).map((domain) => domain.toLowerCase());
 const ENV_SSO_ACCESS_POLICY = { requireAal2: parseAdminSsoRequireAal2(runtimeEnv('ADMIN_SSO_REQUIRE_AAL2')) };
-const ENV_RATE_LIMIT_RPM = parseInt(runtimeEnv('ADMIN_RATE_LIMIT_RPM') || '300', 10);
-const ENV_MAX_LOGIN_ATTEMPTS = parseInt(runtimeEnv('ADMIN_MAX_LOGIN_ATTEMPTS') || '10', 10);
-const ENV_LOGIN_LOCKOUT_SEC = parseInt(runtimeEnv('ADMIN_LOGIN_LOCKOUT_SEC') || '900', 10);
+const ENV_RATE_LIMIT_RPM = positiveIntEnv('ADMIN_RATE_LIMIT_RPM', 300);
+const ENV_MAX_LOGIN_ATTEMPTS = positiveIntEnv('ADMIN_MAX_LOGIN_ATTEMPTS', 10);
+const ENV_LOGIN_LOCKOUT_SEC = positiveIntEnv('ADMIN_LOGIN_LOCKOUT_SEC', 900);
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
+const DEV_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const DEV_SESSION_CAPACITY = 1_000;
 const SECURITY_CONFIG_CACHE_MS = 10_000;
 const ADMIN_CLAIM_PROJECTION_LIMITS = { roles: 64, permissions: 256 } as const;
 const GOTRUE_LOGOUT_URL = resolveGoTrueLogoutUrl();
@@ -87,7 +90,7 @@ export function resolveSsoAllowlistConfigurationError(input: {
   return input.emails.length > 0 ? null : ADMIN_SSO_ALLOWLIST_ERROR_MESSAGE;
 }
 
-const sessions = new Map<string, AdminSession>();
+const sessions = new BoundedExpiringMap<AdminSession>({ maxEntries: DEV_SESSION_CAPACITY });
 const jwks = ENV_SSO_JWKS_URI ? createRemoteJWKSet(new URL(ENV_SSO_JWKS_URI)) : null;
 const rateLimits = new BoundedFixedWindowLimiter({ windowMs: RATE_LIMIT_WINDOW_MS });
 const loginAttempts = new BoundedExpiringMap<LoginAttemptState>();
@@ -143,6 +146,19 @@ async function effectiveSsoAllowlistConfigurationError(): Promise<string | null>
 function generateSessionToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function positiveIntEnv(name: string, fallback: number): number {
+  const raw = runtimeEnv(name);
+  if (!raw) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function tokensMatch(candidate: string, expected: string): boolean {
+  const candidateDigest = createHash('sha256').update(candidate).digest();
+  const expectedDigest = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(candidateDigest, expectedDigest);
 }
 
 function parseCsv(value?: string): string[] {
@@ -559,7 +575,7 @@ export const authRoutes = defineHttpOperations({ prefix: '/v1/auth' }, {
 
     const tokenOk = await tokenAuthAllowed();
     const adminToken = runtimeEnv('ADMIN_TOKEN') || '';
-    if (tokenOk && adminToken && token === adminToken) {
+    if (tokenOk && adminToken && typeof token === 'string' && tokensMatch(token, adminToken)) {
       const sessionToken = generateSessionToken();
       const session: AdminSession = {
         id: 'admin',
@@ -571,7 +587,9 @@ export const authRoutes = defineHttpOperations({ prefix: '/v1/auth' }, {
         permissions: ['*'],
         authorizationSource: 'development_token',
       };
-      sessions.set(sessionToken, session);
+      if (!sessions.set(sessionToken, session, DEV_SESSION_TTL_MS)) {
+        return new Response('Too Many Requests', { status: 429 });
+      }
       clearLoginFailures(ip);
       return { success: true, token: sessionToken };
     }

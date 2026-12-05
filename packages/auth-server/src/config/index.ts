@@ -88,7 +88,10 @@ export function loadConfig(): ServerConfig {
     trustProxyHeaders: booleanEnv('TRUST_PROXY_HEADERS'),
     runtimeMode: 'gotrue',
     databaseUrl: env('SUPACLOUD_DATABASE_URL', 'SUPABASE_DB_URL', 'DATABASE_URL'),
-    corsOrigins: (runtimeEnv('CORS_ORIGINS') || 'http://localhost:5173').split(','),
+    corsOrigins: (runtimeEnv('CORS_ORIGINS') || 'http://localhost:5173')
+      .split(',')
+      .map(origin => origin.trim())
+      .filter(Boolean),
     logLevel: logLevelEnv(),
   };
   return _config;

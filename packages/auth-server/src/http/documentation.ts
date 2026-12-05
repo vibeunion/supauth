@@ -107,10 +107,155 @@ export function buildSupAuthOpenApi(operations: Iterable<DocumentedOperation>) {
 export function swaggerHtml(): Response {
   return new Response(`<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SupaOAuth Management API</title></head>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SupaOAuth Management API</title>
+<style>
+  :root { color-scheme: light dark; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  body { margin: 0; padding: 2rem 1.25rem 4rem; max-width: 980px; margin-inline: auto; line-height: 1.5; background: #0b1020; color: #e2e8f0; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 1rem; border-bottom: 1px solid #1e293b; padding-bottom: 1rem; margin-bottom: 1.5rem; }
+  h1 { margin: 0; font-size: 1.5rem; }
+  .meta { color: #94a3b8; font-size: 0.9rem; }
+  a { color: #38bdf8; }
+  .toolbar { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 1.5rem; }
+  input[type="search"] { flex: 1; padding: 0.6rem 0.8rem; border-radius: 0.5rem; border: 1px solid #334155; background: #0f172a; color: inherit; font-size: 0.95rem; }
+  .tag-group { margin-bottom: 1.75rem; }
+  .tag-title { font-size: 1.1rem; margin: 0 0 0.75rem; color: #cbd5e1; border-left: 3px solid #38bdf8; padding-left: 0.6rem; }
+  .op { display: grid; grid-template-columns: 5.5rem 1fr; gap: 0.75rem; padding: 0.65rem 0.85rem; border: 1px solid #1e293b; border-radius: 0.5rem; background: #0f172a; margin-bottom: 0.5rem; align-items: baseline; }
+  .method { display: inline-block; text-align: center; font-weight: 700; font-size: 0.75rem; padding: 0.2rem 0.45rem; border-radius: 0.35rem; text-transform: uppercase; background: #1e293b; color: #e2e8f0; }
+  .method-get { background: #0c4a6e; color: #bae6fd; }
+  .method-post { background: #14532d; color: #bbf7d0; }
+  .method-put, .method-patch { background: #713f12; color: #fef08a; }
+  .method-delete { background: #7f1d1d; color: #fecaca; }
+  .path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9rem; word-break: break-all; }
+  .summary { color: #94a3b8; font-size: 0.875rem; margin-top: 0.2rem; }
+  .status { color: #94a3b8; }
+</style>
+</head>
 <body>
-<script id="api-reference" data-url="/swagger/json"></script>
-<script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+<header>
+  <div>
+    <h1 id="api-title">SupaOAuth Management API</h1>
+    <div id="api-desc" class="meta"></div>
+  </div>
+  <div class="meta">
+    <span id="api-version"></span>
+    · <a id="spec-link" href="/swagger/json">OpenAPI JSON</a>
+  </div>
+</header>
+<div class="toolbar">
+  <input id="filter" type="search" placeholder="Filter by path, method, tag, or summary..." autocomplete="off">
+  <span id="op-count" class="meta"></span>
+</div>
+<main id="ops" class="status">Loading OpenAPI specification...</main>
+<script>
+(() => {
+  const base = window.location.pathname.replace(/\\/+$/, '');
+  const specUrl = (base ? base : '/swagger') + '/json';
+  const specLink = document.getElementById('spec-link');
+  if (specLink) specLink.setAttribute('href', specUrl);
+  const opsEl = document.getElementById('ops');
+  const filterEl = document.getElementById('filter');
+  const countEl = document.getElementById('op-count');
+  const titleEl = document.getElementById('api-title');
+  const descEl = document.getElementById('api-desc');
+  const versionEl = document.getElementById('api-version');
+  let allOps = [];
+
+  function render(query) {
+    if (!opsEl) return;
+    opsEl.replaceChildren();
+    const needle = query.trim().toLowerCase();
+    const filtered = needle
+      ? allOps.filter((op) => op.searchText.includes(needle))
+      : allOps;
+    if (countEl) countEl.textContent = filtered.length + ' operations';
+    if (filtered.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'status';
+      empty.textContent = 'No matching operations.';
+      opsEl.appendChild(empty);
+      return;
+    }
+    const groups = new Map();
+    for (const op of filtered) {
+      const list = groups.get(op.tag) || [];
+      list.push(op);
+      groups.set(op.tag, list);
+    }
+    for (const [tag, items] of groups) {
+      const section = document.createElement('section');
+      section.className = 'tag-group';
+      const heading = document.createElement('h2');
+      heading.className = 'tag-title';
+      heading.textContent = tag;
+      section.appendChild(heading);
+      for (const item of items) {
+        const row = document.createElement('div');
+        row.className = 'op';
+        const badge = document.createElement('span');
+        badge.className = 'method method-' + item.method;
+        badge.textContent = item.method;
+        const body = document.createElement('div');
+        const pathLine = document.createElement('div');
+        pathLine.className = 'path';
+        pathLine.textContent = item.path;
+        body.appendChild(pathLine);
+        if (item.summary) {
+          const sum = document.createElement('div');
+          sum.className = 'summary';
+          sum.textContent = item.summary;
+          body.appendChild(sum);
+        }
+        row.appendChild(badge);
+        row.appendChild(body);
+        section.appendChild(row);
+      }
+      opsEl.appendChild(section);
+    }
+  }
+
+  fetch(specUrl)
+    .then((res) => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then((doc) => {
+      if (titleEl && doc.info && typeof doc.info.title === 'string') titleEl.textContent = doc.info.title;
+      if (versionEl && doc.info && typeof doc.info.version === 'string') versionEl.textContent = 'v' + doc.info.version;
+      if (descEl && doc.info && typeof doc.info.description === 'string') descEl.textContent = doc.info.description;
+      const paths = doc && typeof doc.paths === 'object' && doc.paths ? doc.paths : {};
+      const collected = [];
+      for (const [pathKey, methods] of Object.entries(paths)) {
+        if (!methods || typeof methods !== 'object') continue;
+        for (const [methodKey, op] of Object.entries(methods)) {
+          if (!op || typeof op !== 'object') continue;
+          const tag = Array.isArray(op.tags) && typeof op.tags[0] === 'string' ? op.tags[0] : 'General';
+          const summary = typeof op.summary === 'string' ? op.summary : '';
+          collected.push({
+            tag,
+            method: methodKey.toLowerCase(),
+            path: pathKey,
+            summary,
+            searchText: (tag + ' ' + methodKey + ' ' + pathKey + ' ' + summary).toLowerCase(),
+          });
+        }
+      }
+      allOps = collected;
+      render(filterEl && 'value' in filterEl ? String(filterEl.value) : '');
+    })
+    .catch((err) => {
+      if (opsEl) opsEl.textContent = 'Failed to load OpenAPI spec: ' + (err && err.message ? err.message : 'unknown error');
+    });
+
+  if (filterEl) {
+    filterEl.addEventListener('input', () => {
+      render('value' in filterEl ? String(filterEl.value) : '');
+    });
+  }
+})();
+</script>
 </body>
 </html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }

@@ -1,3 +1,5 @@
+const EXPOSED_RESPONSE_HEADERS = 'x-request-id, retry-after';
+
 function allowedOrigin(request: Request, origins: readonly string[]): string | undefined {
   const origin = request.headers.get('Origin');
   return origin !== null && origin !== '*' && origins.includes(origin) ? origin : undefined;
@@ -40,7 +42,7 @@ export function applyCorsHeaders(
   if (origin !== undefined) {
     headers.set('Access-Control-Allow-Origin', origin);
     headers.set('Access-Control-Allow-Credentials', 'true');
-    headers.set('Access-Control-Expose-Headers', requestHeaderNames);
+    headers.set('Access-Control-Expose-Headers', EXPOSED_RESPONSE_HEADERS);
     const method = preflight ? request.headers.get('Access-Control-Request-Method') : request.method;
     if (method && method !== '*') headers.set('Access-Control-Allow-Methods', method);
     const allowedHeaders = preflight

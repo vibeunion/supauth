@@ -361,6 +361,13 @@ describe('SupaCloud Management API facade routes', () => {
   it.each([
     ['POST', '/v1/webhooks', 'http://receiver.example.test/hook'],
     ['POST', '/v1/webhooks', 'https://user:secret@receiver.example.test/hook'],
+    ['POST', '/v1/webhooks', 'https://@receiver.example.test/hook'],
+    ['POST', '/v1/webhooks', 'https://localhost/hook'],
+    ['POST', '/v1/webhooks', 'https://127.0.0.1/hook'],
+    ['POST', '/v1/webhooks', 'https://169.254.169.254/latest/meta-data/'],
+    ['POST', '/v1/webhooks', 'https://[::1]/hook'],
+    ['POST', '/v1/webhooks', 'https://[::ffff:127.0.0.1]/hook'],
+    ['PUT', '/v1/webhooks/wh-one', 'https://10.0.0.1/hook'],
     ['PUT', '/v1/webhooks/wh-one', 'not-a-url'],
   ])('rejects insecure webhook URL on %s %s', async (method, path, url) => {
     const [{ webhookRoutes }, { observabilityMiddleware }] = await Promise.all([

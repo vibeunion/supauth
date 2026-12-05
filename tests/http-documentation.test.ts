@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { buildSupAuthOpenApi, type DocumentedOperation } from '../packages/auth-server/src/http/documentation.js';
+import { buildSupAuthOpenApi, swaggerHtml, type DocumentedOperation } from '../packages/auth-server/src/http/documentation.js';
 import { requireArray, requireDefined, requireRecord, parseJsonRecord } from '../scripts/tooling-values.js';
 
 function render(options: DocumentedOperation['options'] = {}) {
@@ -142,5 +142,16 @@ describe('Swagger 1.3.1 document compatibility', () => {
         expect(requireRecord(requireRecord(body['properties'])['token'])['minLength']).toBe(1);
       }
     }
+  });
+
+  test('swaggerHtml serves a self-contained CSP-compatible explorer without external CDN scripts', async () => {
+    const response = swaggerHtml();
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    const html = await response.text();
+    expect(html).not.toMatch(/https?:\/\//i);
+    expect(html).not.toContain('cdn.jsdelivr.net');
+    expect(html).toContain('fetch(specUrl)');
+    expect(html).toContain("'/json'");
   });
 });
