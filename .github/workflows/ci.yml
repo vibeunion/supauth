@@ -56,15 +56,19 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, supauth-live]
     timeout-minutes: 20
-    env:
-      PATH: /Users/zhd/.bun/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
-      GIT_SSH_COMMAND: ssh -F /dev/null -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/Users/zhd/.ssh/known_hosts
 
     steps:
-      - name: Use SSH for GitHub checkout
+      - name: Configure runner toolchain and verified GitHub SSH host keys
         run: |
-          mkdir -p ~/.ssh
-          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          printf '%s\n' "$HOME/.bun/bin" "/opt/homebrew/bin" "/usr/local/bin" >> "$GITHUB_PATH"
+          KNOWN_HOSTS="$RUNNER_TEMP/github_known_hosts"
+          cat > "$KNOWN_HOSTS" <<'EOF'
+          github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+          ssh.github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+          github.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=
+          github.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=
+          EOF
+          echo "GIT_SSH_COMMAND=ssh -F /dev/null -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KNOWN_HOSTS" >> "$GITHUB_ENV"
           git config --global url."git@github.com:".insteadOf "https://github.com/"
 
       - uses: actions/checkout@v6
@@ -99,7 +103,7 @@ jobs:
           SUPABASE_FULLSTACK_SECRET_KEY: ${{ secrets.LIVE_SUPABASE_FULLSTACK_SECRET_KEY || secrets.LIVE_SUPABASE_SECRET_KEY }}
           SUPABASE_FULLSTACK_SERVICE_ROLE_KEY: ${{ secrets.LIVE_SUPABASE_FULLSTACK_SERVICE_ROLE_KEY || secrets.LIVE_SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_TEST_EMAIL: ${{ secrets.LIVE_SUPABASE_TEST_EMAIL }}
-          SUPABASE_AUTH_COMPAT_VERSION: ${{ vars.LIVE_SUPABASE_AUTH_COMPAT_VERSION || 'v2.197.0' }}
+          SUPABASE_AUTH_COMPAT_VERSION: ${{ vars.LIVE_SUPABASE_AUTH_COMPAT_VERSION || 'v2.198.0' }}
         run: bun --use-system-ca run scripts/prepare-supabase-auth-compat-session.ts
 
       - name: Run strict Supabase Auth compatibility suite
@@ -123,7 +127,7 @@ jobs:
           SUPABASE_FULLSTACK_ANON_KEY: ${{ secrets.LIVE_SUPABASE_FULLSTACK_ANON_KEY }}
           SUPABASE_FULLSTACK_SECRET_KEY: ${{ secrets.LIVE_SUPABASE_FULLSTACK_SECRET_KEY }}
           SUPABASE_FULLSTACK_SERVICE_ROLE_KEY: ${{ secrets.LIVE_SUPABASE_FULLSTACK_SERVICE_ROLE_KEY }}
-          SUPABASE_AUTH_COMPAT_VERSION: ${{ vars.LIVE_SUPABASE_AUTH_COMPAT_VERSION || 'v2.197.0' }}
+          SUPABASE_AUTH_COMPAT_VERSION: ${{ vars.LIVE_SUPABASE_AUTH_COMPAT_VERSION || 'v2.198.0' }}
         run: |
           set -o pipefail
           bun run test:supabase-auth-compat 2>&1 | tee supabase-auth-compat.log

@@ -185,16 +185,23 @@ describe('live clock skew prerequisite', () => {
       ciWorkflow.indexOf('  package-auth-ui:'),
     );
     const liveJob = liveWorkflow.slice(liveWorkflow.indexOf('  live-compat:'));
-    const sshCommand = 'ssh -F /dev/null -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/Users/zhd/.ssh/known_hosts';
+    const sshEnvLine = 'echo "GIT_SSH_COMMAND=ssh -F /dev/null -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KNOWN_HOSTS" >> "$GITHUB_ENV"';
+    const knownHostsPath = 'KNOWN_HOSTS="$RUNNER_TEMP/github_known_hosts"';
+    const pinnedEd25519 = 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl';
 
-    expect(`${ciWorkflow}\n${liveWorkflow}`.split(`GIT_SSH_COMMAND: ${sshCommand}`)).toHaveLength(3);
+    expect(`${ciWorkflow}\n${liveWorkflow}`.split(sshEnvLine)).toHaveLength(3);
     for (const job of [compatJob, liveJob]) {
-      expect(job.split(`GIT_SSH_COMMAND: ${sshCommand}`)).toHaveLength(2);
-      expect(job).not.toMatch(/ProxyCommand|ProxyJump|7897|StrictHostKeyChecking=no/);
+      expect(job.split(sshEnvLine)).toHaveLength(2);
+      expect(job).not.toMatch(/ProxyCommand|ProxyJump|7897|StrictHostKeyChecking=no|\/Users\/zhd\/|ssh-keyscan/);
       expect(job).not.toContain('core.sshCommand');
       expect(job).not.toContain('ssh-key:');
-      expect(job.indexOf('ssh-keyscan github.com')).toBeLessThan(job.indexOf('- uses: actions/checkout@v6'));
-      expect(job.indexOf('insteadOf "https://github.com/"')).toBeLessThan(job.indexOf('- uses: actions/checkout@v6'));
+      expect(job).toContain(knownHostsPath);
+      expect(job).toContain(pinnedEd25519);
+      const checkoutIndex = job.indexOf('- uses: actions/checkout@v6');
+      expect(job.indexOf(knownHostsPath)).toBeLessThan(checkoutIndex);
+      expect(job.indexOf(pinnedEd25519)).toBeLessThan(checkoutIndex);
+      expect(job.indexOf(sshEnvLine)).toBeLessThan(checkoutIndex);
+      expect(job.indexOf('insteadOf "https://github.com/"')).toBeLessThan(checkoutIndex);
     }
     expect(ciWorkflow.slice(0, ciWorkflow.indexOf('  supabase-auth-compat:'))).not.toContain('GIT_SSH_COMMAND');
     expect(ciWorkflow.slice(ciWorkflow.indexOf('  package-auth-ui:'))).not.toContain('GIT_SSH_COMMAND');
