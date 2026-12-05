@@ -1626,7 +1626,7 @@
                   {t("roles.coverageHint")}
                 </p>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <select
                   bind:value={selectedGroup}
                   class="rounded-xl border border-surface-300 bg-white px-3 py-2 text-sm"
@@ -1641,20 +1641,6 @@
                   class="rounded-xl border border-surface-300 px-3 py-2 text-sm"
                   placeholder={t("roles.searchPermissions")}
                 />
-                <button
-                  type="button"
-                  onclick={expandAllCatalogGroups}
-                  class="rounded-lg border border-surface-300 px-2.5 py-2 text-xs font-medium text-surface-600 hover:bg-surface-50"
-                >
-                  {t("roles.expandAllGroups")}
-                </button>
-                <button
-                  type="button"
-                  onclick={collapseAllCatalogGroups}
-                  class="rounded-lg border border-surface-300 px-2.5 py-2 text-xs font-medium text-surface-600 hover:bg-surface-50"
-                >
-                  {t("roles.collapseAllGroups")}
-                </button>
               </div>
             </div>
 
@@ -1680,6 +1666,23 @@
                 </div>
               {/each}
             </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onclick={expandAllCatalogGroups}
+              class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-600 hover:bg-surface-50"
+            >
+              {t("roles.expandAllGroups")}
+            </button>
+            <button
+              type="button"
+              onclick={collapseAllCatalogGroups}
+              class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-600 hover:bg-surface-50"
+            >
+              {t("roles.collapseAllGroups")}
+            </button>
           </div>
 
           <div class="space-y-3">
