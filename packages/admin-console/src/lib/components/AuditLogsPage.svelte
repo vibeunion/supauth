@@ -1,9 +1,18 @@
 <script lang="ts">
+  import {
+    CopyButton,
+    DataTableShell,
+    DetailDrawer,
+    FilterToolbar,
+    StatusPill,
+    type StatusPillTone,
+  } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
   import { auditText, type AuditEntry } from "./audit-view.js";
   import { onMount } from "svelte";
   import { resolve } from "#lib/sveltekit-paths.js";
+  import { auditResourcePath } from "#lib/audit-resource.js";
   import AuditLogDetail from "#lib/components/AuditLogDetail.svelte";
   import {
     auditExportStatusLabelKey,
@@ -44,6 +53,33 @@
   let exportJob = $state<ExportJob | null>(null);
   let exporting = $state(false);
   let downloading = $state(false);
+  let advancedFiltersOpen = $state(false);
+
+  const activeFilterCount = $derived(
+    [
+      filter.resource_type,
+      filter.resource_id,
+      filter.actor_id,
+      filter.from,
+      filter.to,
+    ].filter((value) => Boolean(value.trim())).length,
+  );
+
+  function integrityTone(value: Integrity | null): StatusPillTone {
+    const key = value ? auditIntegrityStatusLabelKey(value) : "";
+    if (key.endsWith(".verified")) return "success";
+    if (key.endsWith(".mismatch")) return "danger";
+    if (key.endsWith(".reviewRequired")) return "warning";
+    return "neutral";
+  }
+
+  function exportTone(status: string | undefined | null): StatusPillTone {
+    if (status === "completed") return "success";
+    if (status === "failed") return "danger";
+    if (status === "expired") return "warning";
+    if (status === "processing" || status === "queued" || status === "pending") return "info";
+    return "neutral";
+  }
 
   function resourceId(entry: AuditEntry) {
     return auditText(entry, "resource_id", "resourceId") || "-";
@@ -213,83 +249,90 @@
       from: params.get("from") || "",
       to: params.get("to") || "",
     };
+    if (params.get("resource_id") || params.get("from") || params.get("to")) {
+      advancedFiltersOpen = true;
+    }
     loadPage(null);
     loadIntegrity();
   });
 </script>
 
-<div class="flex items-center justify-between mb-6">
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
   <ContentPageHeader title={t("Audit Logs")} headingLevel="h2" />
-  <div class="flex gap-2">
+  <div class="flex flex-wrap items-center gap-2">
     <button
       disabled={exporting}
       onclick={createExport}
-      class="rounded-lg border border-surface-300 px-3 py-1.5 text-sm font-medium text-surface-700 disabled:opacity-50"
+      class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-sm font-medium text-surface-700 hover:bg-surface-50 disabled:opacity-50"
       >{exporting ? t("Loading...") : t("audit.export")}</button
     >
     <button
       onclick={load}
-      class="px-3 py-1.5 text-sm bg-surface-100 text-surface-700 rounded-lg hover:bg-surface-200"
+      class="rounded-lg bg-surface-100 px-3 py-1.5 text-sm font-medium text-surface-700 hover:bg-surface-200"
       >{t("Refresh")}</button
     >
   </div>
 </div>
 
 {#if error}
-  <div class="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 mb-4">
+  <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
     {error}
   </div>
 {/if}
 
-<div class="mb-4 grid gap-3 md:grid-cols-2">
-  <section class="console-card p-4">
-    <p class="text-xs font-semibold uppercase tracking-wide text-surface-500">
-      {t("audit.integrity")}
-    </p>
+<div class="mb-4 grid gap-3 lg:grid-cols-2">
+  <section class="console-card flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+    <div class="flex min-w-0 flex-wrap items-center gap-2">
+      <span class="text-xs font-semibold uppercase tracking-wide text-surface-500">
+        {t("audit.integrity")}
+      </span>
+      {#if integrityError}
+        <StatusPill tone="danger" label={t("audit.integrityStatus.reviewRequired")} />
+      {:else if integrity}
+        <StatusPill tone={integrityTone(integrity)} label={t(auditIntegrityStatusLabelKey(integrity))} />
+        <span class="text-xs text-surface-500">
+          {t("audit.eventCount", { count: integrity.checkpoint?.event_count ?? 0 })}
+        </span>
+      {:else}
+        <span class="text-xs text-surface-400">{t("Loading...")}</span>
+      {/if}
+    </div>
     {#if integrityError}
-      <p class="mt-2 text-sm text-red-700">
-        {integrityError}
-      </p>
-    {:else if integrity}
-      <p class="mt-2 text-sm font-semibold text-surface-900">
-        {t(auditIntegrityStatusLabelKey(integrity))}
-      </p>
-      <p class="mt-1 font-mono text-xs text-surface-500">
+      <p class="w-full truncate text-xs text-red-700" title={integrityError}>{integrityError}</p>
+    {:else if integrity?.checkpoint}
+      <p class="max-w-full truncate font-mono text-[11px] text-surface-500" title={checkpointSummary(integrity.checkpoint)}>
         {checkpointSummary(integrity.checkpoint)}
       </p>
-      <p class="mt-1 text-xs text-surface-500">
-        {t("audit.eventCount", {
-          count: integrity.checkpoint?.event_count ?? 0,
-        })}
-      </p>
-    {:else}
-      <p class="mt-2 text-sm text-surface-500">{t("Loading...")}</p>
     {/if}
   </section>
-  <section class="console-card p-4">
-    <p class="text-xs font-semibold uppercase tracking-wide text-surface-500">
-      {t("audit.latestExport")}
-    </p>
-    <p class="mt-2 text-sm font-semibold text-surface-900">
-      {exportJob?.status
-        ? t(auditExportStatusLabelKey(exportJob.status))
-        : t("common.notAvailable")}
-    </p>
-    <p class="mt-1 font-mono text-xs text-surface-500">
-      {exportId(exportJob) || "-"}
-    </p>
+
+  <section class="console-card flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+    <div class="flex min-w-0 flex-wrap items-center gap-2">
+      <span class="text-xs font-semibold uppercase tracking-wide text-surface-500">
+        {t("audit.latestExport")}
+      </span>
+      <StatusPill
+        tone={exportTone(exportJob?.status)}
+        label={exportJob?.status ? t(auditExportStatusLabelKey(exportJob.status)) : t("common.notAvailable")}
+      />
+      {#if exportId(exportJob)}
+        <span class="max-w-[10rem] truncate font-mono text-[11px] text-surface-500" title={exportId(exportJob)}>
+          {exportId(exportJob)}
+        </span>
+      {/if}
+    </div>
     {#if exportJob}
-      <div class="mt-3 flex flex-wrap gap-2">
+      <div class="flex shrink-0 items-center gap-2">
         <button
           onclick={refreshExport}
-          class="rounded-lg border border-surface-300 px-2.5 py-1 text-xs font-semibold text-surface-600"
+          class="rounded-lg border border-surface-300 px-2.5 py-1 text-xs font-semibold text-surface-600 hover:bg-surface-50"
           >{t("Refresh")}</button
         >
         {#if exportCompleted(exportJob)}
           <button
             disabled={downloading}
             onclick={downloadExport}
-            class="rounded-lg border border-brand-300 px-2.5 py-1 text-xs font-semibold text-brand-700 disabled:opacity-50"
+            class="rounded-lg border border-brand-300 px-2.5 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50"
             >{downloading ? t("Loading...") : t("audit.download")}</button
           >
         {/if}
@@ -298,134 +341,164 @@
   </section>
 </div>
 
-<div class="grid gap-3 mb-4 sm:grid-cols-2 xl:grid-cols-6">
-  <input
-    bind:value={filter.event_type}
-    class="px-3 py-1.5 border border-surface-300 rounded-lg text-sm"
-    placeholder={t("audit.filter.eventType")}
-  />
-  <input
-    bind:value={filter.resource_type}
-    class="px-3 py-1.5 border border-surface-300 rounded-lg text-sm"
-    placeholder={t("audit.filter.resourceType")}
-  />
-  <input
-    bind:value={filter.resource_id}
-    class="px-3 py-1.5 border border-surface-300 rounded-lg text-sm"
-    placeholder={t("audit.filter.resourceId")}
-  />
-  <input
-    bind:value={filter.actor_id}
-    class="px-3 py-1.5 border border-surface-300 rounded-lg text-sm"
-    placeholder={t("audit.filter.actorId")}
-  />
-  <label class="rounded-lg border border-surface-300 bg-white px-3 py-1.5">
-    <span class="block text-[10px] font-medium text-surface-500">{t("From time")}</span>
-    <input
-      bind:value={filter.from}
-      type="datetime-local"
-      class="mt-0.5 w-full min-w-0 border-0 bg-transparent p-0 text-sm focus:outline-none"
-    />
-  </label>
-  <label class="rounded-lg border border-surface-300 bg-white px-3 py-1.5">
-    <span class="block text-[10px] font-medium text-surface-500">{t("To time")}</span>
-    <input
-      bind:value={filter.to}
-      type="datetime-local"
-      class="mt-0.5 w-full min-w-0 border-0 bg-transparent p-0 text-sm focus:outline-none"
-    />
-  </label>
-</div>
-<div class="flex gap-2 mb-4">
-  <button
-    onclick={applyFilters}
-    class="px-3 py-1.5 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700"
-    >{t("Apply")}</button
+<form
+  class="mb-4"
+  onsubmit={(event) => {
+    event.preventDefault();
+    applyFilters();
+  }}
+>
+  <FilterToolbar
+    bind:query={filter.event_type}
+    bind:advancedOpen={advancedFiltersOpen}
+    placeholder={t("audit.searchPlaceholder")}
+    clearLabel={t("audit.clearFilters")}
+    advancedLabel={t("audit.advancedFilters")}
+    {activeFilterCount}
   >
-  <button
-    onclick={resetFilters}
-    class="px-3 py-1.5 bg-surface-100 text-surface-700 rounded-lg text-sm font-medium hover:bg-surface-200"
-    >{t("Clear filters")}</button
-  >
-</div>
+    {#snippet filters()}
+      <input
+        bind:value={filter.resource_type}
+        class="h-9 rounded-lg border border-surface-300 bg-white px-3 text-sm text-surface-900 placeholder:text-surface-400"
+        placeholder={t("audit.filter.resourceType")}
+      />
+      <input
+        bind:value={filter.actor_id}
+        class="h-9 rounded-lg border border-surface-300 bg-white px-3 text-sm text-surface-900 placeholder:text-surface-400"
+        placeholder={t("audit.filter.actorId")}
+      />
+    {/snippet}
+
+    {#snippet actions()}
+      <button
+        type="submit"
+        class="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
+        >{t("Apply")}</button
+      >
+      <button
+        type="button"
+        onclick={resetFilters}
+        class="rounded-lg bg-surface-100 px-3 py-1.5 text-sm font-medium text-surface-700 hover:bg-surface-200"
+        >{t("Clear filters")}</button
+      >
+    {/snippet}
+
+    {#snippet advanced()}
+      <div class="grid gap-3 sm:grid-cols-3">
+        <label class="block">
+          <span class="mb-1 block text-xs font-medium text-surface-600">{t("audit.filter.resourceId")}</span>
+          <input
+            bind:value={filter.resource_id}
+            class="w-full rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-sm"
+            placeholder={t("audit.filter.resourceId")}
+          />
+        </label>
+        <label class="block">
+          <span class="mb-1 block text-xs font-medium text-surface-600">{t("From time")}</span>
+          <input
+            bind:value={filter.from}
+            type="datetime-local"
+            class="w-full rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-sm"
+          />
+        </label>
+        <label class="block">
+          <span class="mb-1 block text-xs font-medium text-surface-600">{t("To time")}</span>
+          <input
+            bind:value={filter.to}
+            type="datetime-local"
+            class="w-full rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-sm"
+          />
+        </label>
+      </div>
+    {/snippet}
+  </FilterToolbar>
+</form>
 
 {#if loading}
   <p class="text-surface-400">{t("Loading...")}</p>
 {:else if entries.length === 0}
-  <div
-    class="bg-surface-50 rounded-xl border border-surface-200 p-8 text-center"
-  >
+  <div class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center">
     <p class="text-surface-500">{t("No audit log entries")}</p>
   </div>
 {:else}
-  <div class="mb-2 flex items-center justify-between text-xs text-surface-500">
-    <span>{t("audit.eventCount", { count: total })}</span>
-    <span>{t("audit.pageNumber", { page: cursorHistory.length + 1 })}</span>
-  </div>
-  <div class="overflow-x-auto rounded-xl border border-surface-200 bg-white">
+  <DataTableShell caption={t("audit.tableCaption")} count={total} stickyActions>
+    {#snippet toolbar()}
+      <span class="text-xs text-surface-500">
+        {t("audit.pageNumber", { page: cursorHistory.length + 1 })}
+      </span>
+    {/snippet}
     <table class="min-w-[60rem] w-full text-sm">
-      <thead class="bg-surface-50 border-b border-surface-200">
+      <thead class="border-b border-surface-200 bg-surface-50">
         <tr>
-          <th class="text-left px-4 py-3 font-medium text-surface-600"
-            >{t("Time")}</th
-          >
-          <th class="text-left px-4 py-3 font-medium text-surface-600"
-            >{t("Event")}</th
-          >
-          <th class="text-left px-4 py-3 font-medium text-surface-600"
-            >{t("Actor")}</th
-          >
-          <th class="text-left px-4 py-3 font-medium text-surface-600"
-            >{t("Resource")}</th
-          >
-          <th class="text-left px-4 py-3 font-medium text-surface-600"
-            >{t("ID")}</th
-          >
-          <th class="min-w-[11rem] whitespace-nowrap text-right px-4 py-3 font-medium text-surface-600"
-            >{t("audit.action")}</th
-          >
+          <th class="px-4 py-3 text-left font-medium text-surface-600">{t("Time")}</th>
+          <th class="px-4 py-3 text-left font-medium text-surface-600">{t("Event")}</th>
+          <th class="px-4 py-3 text-left font-medium text-surface-600">{t("Actor")}</th>
+          <th class="px-4 py-3 text-left font-medium text-surface-600">{t("Resource")}</th>
+          <th class="px-4 py-3 text-left font-medium text-surface-600">{t("ID")}</th>
+          <th class="min-w-[11rem] whitespace-nowrap px-4 py-3 text-right font-medium text-surface-600">
+            {t("audit.action")}
+          </th>
         </tr>
       </thead>
       <tbody>
         {#each entries as entry (entryId(entry))}
-          <tr class="border-b border-surface-100">
-            <td class="px-4 py-3 text-surface-500 text-xs"
-              >{entryTime(entry)}</td
-            >
-            <td class="px-4 py-3"
-              ><span
-                class="px-2 py-0.5 bg-brand-50 text-brand-700 rounded text-xs font-medium"
-                >{auditText(entry, "event_type", "eventType") || "-"}</span
-              ></td
-            >
-            <td class="px-4 py-3 text-surface-600 text-xs"
-              >{auditText(entry, "actor_type", "actorType") || "-"}</td
-            >
-            <td class="px-4 py-3 text-surface-600 text-xs"
-              >{auditText(entry, "resource_type", "resourceType") || "-"}</td
-            >
-            <td class="max-w-[13rem] px-4 py-3 font-mono text-xs text-surface-500">
-              <span class="block truncate" title={resourceId(entry)}>{resourceId(entry)}</span>
+          {@const resourceHref = auditResourcePath(entry)}
+          {@const entryResourceId = resourceId(entry)}
+          <tr class="border-b border-surface-100 hover:bg-surface-50/70">
+            <td class="whitespace-nowrap px-4 py-3 text-xs text-surface-500">
+              {entryTime(entry)}
+            </td>
+            <td class="px-4 py-3">
+              <span class="rounded bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
+                {auditText(entry, "event_type", "eventType") || "-"}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-xs text-surface-600">
+              {auditText(entry, "actor_type", "actorType") || "-"}
+            </td>
+            <td class="px-4 py-3 text-xs text-surface-600">
+              {auditText(entry, "resource_type", "resourceType") || "-"}
+            </td>
+            <td class="max-w-[15rem] px-4 py-3 font-mono text-xs text-surface-500">
+              <div class="flex items-center gap-1.5">
+                {#if resourceHref}
+                  <a
+                    href={resolve(resourceHref)}
+                    class="truncate text-brand-700 hover:underline"
+                    title={entryResourceId}
+                  >
+                    {entryResourceId}
+                  </a>
+                {:else}
+                  <span class="truncate" title={entryResourceId}>{entryResourceId}</span>
+                {/if}
+                {#if entryResourceId !== "-"}
+                  <CopyButton
+                    value={entryResourceId}
+                    description={t("audit.filter.resourceId")}
+                  />
+                {/if}
+              </div>
             </td>
             <td class="min-w-[11rem] whitespace-nowrap px-4 py-3 text-right">
               <a
-                href={resolve(
-                  `/audit-logs/${encodeURIComponent(entryId(entry))}`,
-                )}
+                href={resolve(`/audit-logs/${encodeURIComponent(entryId(entry))}`)}
                 class="mr-2 inline-flex whitespace-nowrap rounded-lg border border-surface-300 px-2.5 py-1 text-xs font-semibold text-surface-600 hover:bg-surface-50"
-                >{t("audit.openDetail")}</a
               >
+                {t("audit.openDetail")}
+              </a>
               <button
                 onclick={() => openDetail(entry)}
                 class="inline-flex whitespace-nowrap rounded-lg border border-surface-300 px-2.5 py-1 text-xs font-semibold text-surface-600 hover:bg-surface-50"
-                >{t("View")}</button
               >
+                {t("View")}
+              </button>
             </td>
           </tr>
         {/each}
       </tbody>
     </table>
-  </div>
+  </DataTableShell>
   <div class="mt-4 flex justify-end gap-2">
     <button
       disabled={cursorHistory.length === 0 || loading}
@@ -442,39 +515,16 @@
   </div>
 {/if}
 
-{#if selectedEntry}
-  <div class="fixed inset-0 z-50 bg-surface-950/30 p-4" role="presentation">
-    <div
-      class="ml-auto flex h-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("audit.detailTitle")}
-      tabindex="-1"
-    >
-      <div
-        class="flex items-start justify-between gap-4 border-b border-surface-200 p-5"
-      >
-        <div>
-          <h3 class="text-lg font-semibold text-surface-950">
-            {t("audit.detailTitle")}
-          </h3>
-          <p class="mt-1 text-xs text-surface-500">
-            {entryTime(selectedEntry)}
-          </p>
-        </div>
-        <button
-          onclick={() => (selectedEntry = null)}
-          class="rounded-lg border border-surface-300 px-3 py-1.5 text-sm font-semibold text-surface-600 hover:bg-surface-50"
-          >{t("Close")}</button
-        >
-      </div>
-      <div class="flex-1 space-y-4 overflow-auto p-5">
-        {#if detailLoading}
-          <p class="text-sm text-surface-400">{t("Loading...")}</p>
-        {:else}
-          <AuditLogDetail entry={selectedEntry} />
-        {/if}
-      </div>
-    </div>
-  </div>
-{/if}
+<DetailDrawer
+  open={Boolean(selectedEntry)}
+  title={t("audit.detailTitle")}
+  description={selectedEntry ? entryTime(selectedEntry) : ""}
+  width="max-w-xl w-full sm:max-w-2xl"
+  onClose={() => (selectedEntry = null)}
+>
+  {#if detailLoading}
+    <p class="text-sm text-surface-400">{t("Loading...")}</p>
+  {:else if selectedEntry}
+    <AuditLogDetail entry={selectedEntry} />
+  {/if}
+</DetailDrawer>
