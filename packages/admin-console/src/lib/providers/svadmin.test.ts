@@ -8,7 +8,15 @@ type AccessControlProvider = {
 let registeredProvider: AccessControlProvider | undefined;
 
 mock.module('@svadmin/core', () => ({
-  createPermissionAccessControlProvider(snapshot: { permissions: readonly string[] }, options: unknown) {
+  createPermissionAccessControlProvider(
+    snapshot: { permissions: readonly string[] },
+    options: { catalog?: { permissions: readonly string[] } },
+  ) {
+    if (options.catalog) {
+      if (new Set(options.catalog.permissions).size !== options.catalog.permissions.length) {
+        throw new TypeError('Permission catalog contains duplicate permissions');
+      }
+    }
     const permissions = new Set(snapshot.permissions);
     return {
       options,
@@ -34,6 +42,7 @@ mock.module('@svadmin/core', () => ({
 const { getAccessControlProvider, resetAccessControlProvider } = await import('@svadmin/core');
 const {
   ADMIN_PERMISSION_APPLICATION_ID,
+  ADMIN_PERMISSION_CATALOG,
   ADMIN_PERMISSION_CATALOG_VERSION,
   createAdminPermissionSnapshot,
   registerAdminAccessControl,
@@ -85,6 +94,14 @@ describe('SVAdmin integration', () => {
     expect(snapshot.permissions).toContain('users:list');
     expect(snapshot.permissions).toContain('audit:export');
     expect(snapshot.permissions).not.toContain('*');
+  });
+
+  test('keeps ADMIN_PERMISSION_CATALOG deduplicated for overlapping read/write/manage grants', () => {
+    expect(new Set(ADMIN_PERMISSION_CATALOG.permissions).size).toBe(
+      ADMIN_PERMISSION_CATALOG.permissions.length,
+    );
+    expect(ADMIN_PERMISSION_CATALOG.permissions).toContain('users:list');
+    expect(ADMIN_PERMISSION_CATALOG.permissions).toContain('users:delete');
   });
 
   test('registers the permission projection without replacing backend authorization', async () => {

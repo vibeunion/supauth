@@ -27,11 +27,11 @@ function projectPermission(value: string): readonly string[] {
   return actions === undefined ? [canonical] : actions.map((entry) => `${resource}:${entry}`);
 }
 
-const ADMIN_PERMISSION_NAMES = Object.freeze(
-  PERMISSION_CATALOG.flatMap(({ name }) => projectPermission(name)),
-);
+const ADMIN_PERMISSION_NAMES = Object.freeze([
+  ...new Set(PERMISSION_CATALOG.flatMap(({ name }) => projectPermission(name))),
+]);
 
-const ADMIN_PERMISSION_CATALOG: PermissionCatalog = Object.freeze({
+export const ADMIN_PERMISSION_CATALOG: PermissionCatalog = Object.freeze({
   applicationId: ADMIN_PERMISSION_APPLICATION_ID,
   version: ADMIN_PERMISSION_CATALOG_VERSION,
   permissions: ADMIN_PERMISSION_NAMES,
