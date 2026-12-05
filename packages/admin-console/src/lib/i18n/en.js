@@ -1164,4 +1164,35 @@ export const en = {
   "Structured Login Content": "Structured Login Content",
   "Structured login content must be valid JSON.":
     "Structured login content must be valid JSON.",
+  "applications.subtitle":
+    "Manage OAuth & OIDC client applications, redirect URIs, and client secrets.",
+  "applications.searchPlaceholder":
+    "Search applications by name, Client ID, or redirect URI",
+  "applications.filterTypeAll": "All client types",
+  "applications.filterTypeConfidential": "Confidential clients",
+  "applications.filterTypePublic": "Public clients",
+  "applications.tableCaption": "OAuth applications list",
+  "applications.columnName": "Application",
+  "applications.columnType": "Type & Auth",
+  "applications.columnRedirects": "Redirect URIs",
+  "applications.columnActions": "Actions",
+  "applications.drawerDescription":
+    "Register a confidential or public OAuth/OIDC client application.",
+  "applications.auditLogs": "Audit logs",
+  "applications.noMatches": "No applications match your current filter.",
+  "users.tableCaption": "Users directory table",
+  "users.statusActive": "Active",
+  "users.statusSuspended": "Suspended",
+  "users.auditLogs": "Audit logs",
+  "users.manageRoles": "Roles",
+  "users.createDrawerDescription":
+    "Create an end-user identity with email verification options.",
+  "users.detailDrawerTitle": "User details",
+  "roles.expandAllGroups": "Expand all groups",
+  "roles.collapseAllGroups": "Collapse all groups",
+  "roles.assignmentsTableCaption": "Role assignments table",
+  "roles.auditLogs": "Audit logs",
+  "roles.summaryPermissions": "{count} permissions",
+  "roles.summaryAssignments": "{count} assignments",
+  "roles.templatesSummary": "Quick templates",
 };

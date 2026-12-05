@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import {
+    CopyButton,
+    DataTableShell,
+    DetailDrawer,
+    FeedbackNotice,
+    FilterToolbar,
+    StatusPill,
+  } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { ApplicationView, DurableMutationLocks, RotationState, ValueEvent, CollectionPayload } from "#lib/management-view-types.js";
   import { adminEndpoints, decodeSchema, type SdkEndpointInput } from "@supauth/shared";
@@ -45,6 +52,30 @@
   let loading = $state(true);
   let error = $state<string | null>(null);
   let showCreate = $state(false);
+  let applicationSearch = $state("");
+  let clientTypeFilter = $state<"all" | "confidential" | "public">("all");
+  const activeFilterCount = $derived(clientTypeFilter === "all" ? 0 : 1);
+  const filteredApplications = $derived(
+    applications.filter((app) => {
+      if (
+        clientTypeFilter !== "all" &&
+        (app.client_type || "confidential") !== clientTypeFilter
+      ) {
+        return false;
+      }
+      const term = applicationSearch.trim().toLowerCase();
+      if (!term) return true;
+      const haystack = [
+        app.client_name,
+        app.client_id,
+        ...(app.redirect_uris || []),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(term);
+    }),
+  );
   let newApp = $state<{ name: string; redirect_uris: string; type: string; token_endpoint_auth_method: "none" | "client_secret_basic" | "client_secret_post" }>({
     name: "",
     redirect_uris: "",
@@ -252,6 +283,8 @@
 
   function resetApplicationDraft() {
     showCreate = false;
+    applicationSearch = "";
+    clientTypeFilter = "all";
     newApp = {
       name: "",
       redirect_uris: "",
@@ -487,13 +520,17 @@
   });
 </script>
 
-<div class="flex items-center justify-between mb-6">
-  <ContentPageHeader title={t("Applications")} headingLevel="h2" />
+<div class="mb-5 flex flex-wrap items-start justify-between gap-4">
+  <ContentPageHeader
+    title={t("Applications")}
+    description={t("applications.subtitle")}
+    headingLevel="h2"
+  />
   <button
-    onclick={() => (showCreate = !showCreate)}
-    class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700"
+    onclick={() => (showCreate = true)}
+    class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
   >
-    {showCreate ? t("Cancel") : `+ ${t("New Application")}`}
+    {`+ ${t("New Application")}`}
   </button>
 </div>
 
@@ -523,88 +560,120 @@
   </div>
 {/if}
 
-{#if showCreate}
-  <div class="bg-white rounded-xl border border-surface-200 p-6 mb-6">
-    <h3 class="text-lg font-semibold text-surface-800 mb-4">
-      {t("New Application")}
-    </h3>
-    <fieldset class="space-y-4" disabled={creating}>
+<DetailDrawer
+  open={showCreate}
+  title={t("New Application")}
+  description={t("applications.drawerDescription")}
+  width="max-w-lg w-full"
+  onClose={() => (showCreate = false)}
+>
+  <fieldset class="space-y-4" disabled={creating}>
+    <div>
+      <label
+        for="app-name"
+        class="mb-1 block text-sm font-medium text-surface-700"
+        >{t("Name")}</label
+      >
+      <input
+        id="app-name"
+        bind:value={newApp.name}
+        class="w-full rounded-lg border border-surface-300 px-3 py-2 text-sm"
+        placeholder={t("My App")}
+      />
+    </div>
+    <div>
+      <label
+        for="app-type"
+        class="mb-1 block text-sm font-medium text-surface-700"
+        >{t("Type")}</label
+      >
+      <select
+        id="app-type"
+        value={newApp.type}
+        onchange={handleTypeChange}
+        class="w-full rounded-lg border border-surface-300 px-3 py-2 text-sm"
+      >
+        <option value="web">{t("Web (Confidential)")}</option>
+        <option value="spa">{t("SPA / Native (Public)")}</option>
+      </select>
+    </div>
+    {#if newApp.type !== "spa"}
       <div>
         <label
-          for="app-name"
-          class="block text-sm font-medium text-surface-700 mb-1"
-          >{t("Name")}</label
-        >
-        <input
-          id="app-name"
-          bind:value={newApp.name}
-          class="w-full px-3 py-2 border border-surface-300 rounded-lg text-sm"
-          placeholder={t("My App")}
-        />
-      </div>
-      <div>
-        <label
-          for="app-type"
-          class="block text-sm font-medium text-surface-700 mb-1"
-          >{t("Type")}</label
+          for="app-auth-method"
+          class="mb-1 block text-sm font-medium text-surface-700"
+          >{t("Token Endpoint Auth Method")}</label
         >
         <select
-          id="app-type"
-          value={newApp.type}
-          onchange={handleTypeChange}
-          class="px-3 py-2 border border-surface-300 rounded-lg text-sm"
+          id="app-auth-method"
+          bind:value={newApp.token_endpoint_auth_method}
+          class="w-full rounded-lg border border-surface-300 px-3 py-2 text-sm"
         >
-          <option value="web">{t("Web (Confidential)")}</option>
-          <option value="spa">{t("SPA / Native (Public)")}</option>
+          {#each CONFIDENTIAL_AUTH_METHODS as method (method)}
+            <option value={method}>{authMethodLabel(method)}</option>
+          {/each}
         </select>
+        <p class="mt-2 text-xs text-surface-500">
+          {t("Use")} <code>client_secret_post</code>
+          {t(
+            "for clients like Better Auth that send client credentials in the token request body.",
+          )}
+        </p>
       </div>
-      {#if newApp.type !== "spa"}
-        <div>
-          <label
-            for="app-auth-method"
-            class="block text-sm font-medium text-surface-700 mb-1"
-            >{t("Token Endpoint Auth Method")}</label
-          >
-          <select
-            id="app-auth-method"
-            bind:value={newApp.token_endpoint_auth_method}
-            class="px-3 py-2 border border-surface-300 rounded-lg text-sm"
-          >
-            {#each CONFIDENTIAL_AUTH_METHODS as method (method)}
-              <option value={method}>{authMethodLabel(method)}</option>
-            {/each}
-          </select>
-          <p class="mt-2 text-xs text-surface-500">
-            {t("Use")} <code>client_secret_post</code>
-            {t(
-              "for clients like Better Auth that send client credentials in the token request body.",
-            )}
-          </p>
-        </div>
-      {/if}
-      <div>
-        <label
-          for="app-redirects"
-          class="block text-sm font-medium text-surface-700 mb-1"
-          >{t("Redirect URIs (comma-separated)")}</label
-        >
-        <input
-          id="app-redirects"
-          bind:value={newApp.redirect_uris}
-          class="w-full px-3 py-2 border border-surface-300 rounded-lg text-sm"
-          placeholder="http://localhost:3000/auth/callback"
-        />
-      </div>
+    {/if}
+    <div>
+      <label
+        for="app-redirects"
+        class="mb-1 block text-sm font-medium text-surface-700"
+        >{t("Redirect URIs (comma-separated)")}</label
+      >
+      <input
+        id="app-redirects"
+        bind:value={newApp.redirect_uris}
+        class="w-full rounded-lg border border-surface-300 px-3 py-2 text-sm"
+        placeholder="http://localhost:3000/auth/callback"
+      />
+    </div>
+    <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+      <button
+        type="button"
+        onclick={() => (showCreate = false)}
+        class="rounded-lg border border-surface-300 px-4 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50"
+        >{t("Cancel")}</button
+      >
       <button
         disabled={creating ||
           !mutationStorageReady ||
           applicationMutationLocked("create", "new") ||
           !newApp.name.trim()}
         onclick={handleCreate}
-        class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+        class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
         >{creating ? t("Loading...") : t("Create")}</button
       >
-    </fieldset>
+    </div>
+  </fieldset>
+</DetailDrawer>
+
+{#if !loading && applications.length > 0}
+  <div class="mb-4">
+    <FilterToolbar
+      bind:query={applicationSearch}
+      placeholder={t("applications.searchPlaceholder")}
+      clearLabel={t("audit.clearFilters")}
+      {activeFilterCount}
+    >
+      {#snippet filters()}
+        <select
+          bind:value={clientTypeFilter}
+          aria-label={t("Type")}
+          class="h-9 rounded-lg border border-surface-300 bg-white px-3 text-sm text-surface-800"
+        >
+          <option value="all">{t("applications.filterTypeAll")}</option>
+          <option value="confidential">{t("applications.filterTypeConfidential")}</option>
+          <option value="public">{t("applications.filterTypePublic")}</option>
+        </select>
+      {/snippet}
+    </FilterToolbar>
   </div>
 {/if}
 
@@ -612,116 +681,182 @@
   <p class="text-surface-400">{t("Loading...")}</p>
 {:else if applications.length === 0}
   <div
-    class="bg-surface-50 rounded-xl border border-surface-200 p-8 text-center"
+    class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center"
   >
     <p class="text-surface-500">{t("No applications yet")}</p>
-    <p class="text-sm text-surface-400 mt-2">
+    <p class="mt-2 text-sm text-surface-400">
       {t('Click "New Application" to register your first app')}
     </p>
   </div>
-{:else}
-  <div class="space-y-3">
-    {#each applications as app (app.client_id)}
-      <div class="bg-white rounded-xl border border-surface-200 p-5">
-        <div class="flex items-start justify-between">
-          <div>
-            <a
-              href={resolve(
-                `/applications/${encodeURIComponent(app.client_id)}/settings`,
-              )}
-              class="font-semibold text-surface-900 hover:text-brand-600 transition-colors"
-              >{app.client_name || app.client_id}</a
-            >
-            <p class="text-sm font-mono text-surface-500 mt-1">
-              {t("Client ID")}: {app.client_id}
-            </p>
-          </div>
-          <div class="flex gap-2">
-            <a
-              href={resolve(
-                `/applications/${encodeURIComponent(app.client_id)}/settings`,
-              )}
-              class="text-sm text-brand-600 hover:text-brand-800">{t("View")}</a
-            >
-            {#if app.client_type !== "public"}
-              <button
-                onclick={() => handleRotateSecret(app.client_id)}
-                disabled={secretRotationState(app.client_id).pending ||
-                  applicationRowBlocked(app.client_id)}
-                class="text-sm text-brand-600 hover:text-brand-800 disabled:cursor-not-allowed disabled:text-surface-400"
-                >{secretRotationState(app.client_id).pending
-                  ? t("Loading...")
-                  : t("application.secret.rotate")}</button
-              >
-            {/if}
-            <button
-              onclick={() => handleDelete(app.client_id)}
-              disabled={secretRotationState(app.client_id).pending ||
-                applicationRowBlocked(app.client_id)}
-              class="text-sm text-red-500 hover:text-red-700 disabled:cursor-not-allowed disabled:text-surface-400"
-              >{t("Delete")}</button
-            >
-          </div>
-        </div>
-        {#if revealedSecrets[app.client_id]}
-          <OneTimeSecret secret={revealedSecrets[app.client_id] || ""} />
-        {/if}
-        {#if secretRotationState(app.client_id).outcomeUnknown}
-          <div
-            class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
-            role="alert"
-          >
-            {t(
-              "Secret rotation outcome is unknown. Do not rotate again. Verify the client credential with the token endpoint or contact an operator; this block survives reload.",
-            )}
-            <button
-              onclick={() =>
-                acknowledgeApplicationMutation("rotate", app.client_id)}
-              class="mt-2 block font-semibold underline"
-              >{t("I verified the credential; allow another rotation")}</button
-            >
-          </div>
-        {/if}
-        {#if applicationMutationLocked("delete", app.client_id)}
-          <div
-            class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
-            role="alert"
-          >
-            <p>
-              {t(
-                "Application deletion outcome is unknown. Reconcile the authoritative list before deleting again.",
-              )}
-            </p>
-            <button
-              onclick={() =>
-                acknowledgeApplicationMutation("delete", app.client_id)}
-              class="mt-2 font-semibold underline"
-              >{t("I verified the application; allow another delete")}</button
-            >
-          </div>
-        {/if}
-        <div class="mt-3 space-y-1">
-          <p class="text-sm text-surface-600">
-            {t("Type:")}
-            <span class="font-medium">{formatClientType(app.client_type)}</span>
-          </p>
-          <p class="text-sm text-surface-600">
-            {t("Auth Method:")}
-            <span class="font-medium"
-              >{authMethodLabel(app.token_endpoint_auth_method)}</span
-            >
-          </p>
-          {#if app.redirect_uris?.length}
-            <p class="text-sm text-surface-600">{t("Redirect URIs:")}</p>
-            {#each app.redirect_uris as uri (uri)}
-              <code
-                class="text-xs font-mono text-brand-700 bg-surface-50 px-2 py-0.5 rounded ml-4"
-                >{uri}</code
-              >
-            {/each}
-          {/if}
-        </div>
-      </div>
-    {/each}
+{:else if filteredApplications.length === 0}
+  <div class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center">
+    <p class="text-sm text-surface-500">{t("applications.noMatches")}</p>
+    <button
+      type="button"
+      onclick={() => {
+        applicationSearch = "";
+        clientTypeFilter = "all";
+      }}
+      class="mt-3 rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
+    >
+      {t("audit.clearFilters")}
+    </button>
   </div>
+{:else}
+  <DataTableShell
+    caption={t("applications.tableCaption")}
+    count={filteredApplications.length}
+    stickyActions
+  >
+    <table class="min-w-[60rem] w-full text-sm">
+      <thead class="border-b border-surface-200 bg-surface-50">
+        <tr>
+          <th class="px-4 py-3 text-left font-medium text-surface-600">
+            {t("applications.columnName")}
+          </th>
+          <th class="px-4 py-3 text-left font-medium text-surface-600">
+            {t("applications.columnType")}
+          </th>
+          <th class="px-4 py-3 text-left font-medium text-surface-600">
+            {t("applications.columnRedirects")}
+          </th>
+          <th class="min-w-[16rem] whitespace-nowrap px-4 py-3 text-right font-medium text-surface-600">
+            {t("applications.columnActions")}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each filteredApplications as app (app.client_id)}
+          {@const redirectUris = app.redirect_uris || []}
+          <tr class="border-b border-surface-100 hover:bg-surface-50/70">
+            <td class="px-4 py-3.5 align-top">
+              <a
+                href={resolve(
+                  `/applications/${encodeURIComponent(app.client_id)}/settings`,
+                )}
+                class="font-semibold text-surface-900 transition-colors hover:text-brand-600"
+              >
+                {app.client_name || app.client_id}
+              </a>
+              <div class="mt-1 flex items-center gap-1.5 font-mono text-xs text-surface-500">
+                <span class="truncate" title={app.client_id}>{app.client_id}</span>
+                <CopyButton value={app.client_id} description={t("Client ID")} />
+              </div>
+            </td>
+            <td class="px-4 py-3.5 align-top">
+              <div class="flex flex-col items-start gap-1">
+                <StatusPill
+                  tone={app.client_type === "public" ? "info" : "neutral"}
+                  label={formatClientType(app.client_type)}
+                />
+                <span class="text-xs text-surface-500">
+                  {authMethodLabel(app.token_endpoint_auth_method)}
+                </span>
+              </div>
+            </td>
+            <td class="max-w-[20rem] px-4 py-3.5 align-top">
+              {#if redirectUris.length === 0}
+                <span class="text-xs text-surface-400">-</span>
+              {:else}
+                <div class="flex flex-wrap items-center gap-1.5">
+                  {#each redirectUris.slice(0, 2) as uri (uri)}
+                    <code
+                      class="max-w-[16rem] truncate rounded bg-surface-100 px-2 py-0.5 font-mono text-xs text-brand-700"
+                      title={uri}
+                    >
+                      {uri}
+                    </code>
+                  {/each}
+                  {#if redirectUris.length > 2}
+                    <span class="rounded bg-surface-100 px-1.5 py-0.5 text-[11px] font-medium text-surface-600">
+                      +{redirectUris.length - 2}
+                    </span>
+                  {/if}
+                </div>
+              {/if}
+            </td>
+            <td class="min-w-[16rem] whitespace-nowrap px-4 py-3.5 text-right align-top">
+              <div class="inline-flex items-center gap-2">
+                <a
+                  href={resolve(
+                    `/applications/${encodeURIComponent(app.client_id)}/settings`,
+                  )}
+                  class="rounded-lg border border-surface-300 px-2.5 py-1 text-xs font-semibold text-surface-700 hover:bg-surface-50"
+                  >{t("View")}</a
+                >
+                <a
+                  href={resolve(
+                    `/audit-logs?resource_type=application&resource_id=${encodeURIComponent(app.client_id)}`,
+                  )}
+                  class="rounded-lg border border-surface-200 px-2.5 py-1 text-xs font-medium text-surface-600 hover:bg-surface-50"
+                  >{t("applications.auditLogs")}</a
+                >
+                {#if app.client_type !== "public"}
+                  <button
+                    onclick={() => handleRotateSecret(app.client_id)}
+                    disabled={secretRotationState(app.client_id).pending ||
+                      applicationRowBlocked(app.client_id)}
+                    class="rounded-lg border border-brand-200 px-2.5 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >{secretRotationState(app.client_id).pending
+                      ? t("Loading...")
+                      : t("application.secret.rotate")}</button
+                  >
+                {/if}
+                <button
+                  onclick={() => handleDelete(app.client_id)}
+                  disabled={secretRotationState(app.client_id).pending ||
+                    applicationRowBlocked(app.client_id)}
+                  class="rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >{t("Delete")}</button
+                >
+              </div>
+            </td>
+          </tr>
+          {#if revealedSecrets[app.client_id] || secretRotationState(app.client_id).outcomeUnknown || applicationMutationLocked("delete", app.client_id)}
+            <tr class="border-b border-surface-100 bg-amber-50/40">
+              <td colspan="4" class="px-4 py-3">
+                {#if revealedSecrets[app.client_id]}
+                  <OneTimeSecret secret={revealedSecrets[app.client_id] || ""} />
+                {/if}
+                {#if secretRotationState(app.client_id).outcomeUnknown}
+                  <div
+                    class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+                    role="alert"
+                  >
+                    {t(
+                      "Secret rotation outcome is unknown. Do not rotate again. Verify the client credential with the token endpoint or contact an operator; this block survives reload.",
+                    )}
+                    <button
+                      onclick={() =>
+                        acknowledgeApplicationMutation("rotate", app.client_id)}
+                      class="mt-2 block font-semibold underline"
+                      >{t("I verified the credential; allow another rotation")}</button
+                    >
+                  </div>
+                {/if}
+                {#if applicationMutationLocked("delete", app.client_id)}
+                  <div
+                    class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+                    role="alert"
+                  >
+                    <p>
+                      {t(
+                        "Application deletion outcome is unknown. Reconcile the authoritative list before deleting again.",
+                      )}
+                    </p>
+                    <button
+                      onclick={() =>
+                        acknowledgeApplicationMutation("delete", app.client_id)}
+                      class="mt-2 font-semibold underline"
+                      >{t("I verified the application; allow another delete")}</button
+                    >
+                  </div>
+                {/if}
+              </td>
+            </tr>
+          {/if}
+        {/each}
+      </tbody>
+    </table>
+  </DataTableShell>
 {/if}
