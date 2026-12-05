@@ -39,13 +39,13 @@ describe('checked hosted page compilation', () => {
       .rejects.toThrow('Unknown hosted entry');
   });
 
-  test('covers all eight previously inline script blocks with a single checked source', async () => {
+  test('covers all hosted script blocks with a single checked source', async () => {
     let count = 0;
     for (const name of hostedPageNames) {
       const html = await readFile(new URL(`../../static/${name}.html`, import.meta.url), 'utf8');
       count += [...html.matchAll(/data-hosted-entry=/g)].length;
       expect(html).not.toMatch(/<script>(?!\s*<\/script>)/);
     }
-    expect(count).toBe(8);
+    expect(count).toBe(9);
   });
 });

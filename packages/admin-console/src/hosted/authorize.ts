@@ -213,6 +213,9 @@ import type { PublicSignInConnector } from '@supauth/shared';
 
   // ─── API helpers ─────────────────────────────────────────────────
   function publicApiBase() {
+    if (window.__SUPAOAUTH_PUBLIC_API_BASE__) {
+      return window.__SUPAOAUTH_PUBLIC_API_BASE__;
+    }
     const metaBase = document.querySelector<HTMLMetaElement>('meta[name="supaoauth-api-base"]');
     if (metaBase && metaBase.content) return metaBase.content;
     const { protocol, hostname, port, origin } = window.location;

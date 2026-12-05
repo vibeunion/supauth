@@ -248,6 +248,7 @@ describe('hostedPageRoutes', () => {
     expect(response.headers.get('content-type')).toContain('text/html');
     expectHosted(body).toContain('<title>SupaOAuth Sign In</title>');
     expectHosted(body).toContain('[hidden] { display: none !important; }');
+    expectHosted(body).toContain('window.__SUPAOAUTH_PUBLIC_API_BASE__ = "/v1/public";');
   });
 
   test('GET /login.html serves the same authorize page', async () => {
@@ -507,7 +508,9 @@ describe('hostedPageRoutes', () => {
     expectHosted(body).toContain("value.includes('invalid login credentials')");
     expectHosted(body).toContain("value.includes('invalid_credentials')");
     expectHosted(body).toContain("setMessage('error', loginResponseMessage(error))");
-    expectHosted(body).toContain('const email = normalizeEmailInput(emailInput.value);');
+    expectHosted(body).toContain('const address = normalizeEmailInput(emailInput.value);');
+    expectHosted(body).toContain('const email = defaultEmailDomain && !address.includes("@") ? `${address}@${defaultEmailDomain}` : address;');
+    expectHosted(body).toContain('if (window.__SUPAOAUTH_PUBLIC_API_BASE__)');
     expectHosted(body).toContain("setMessage('error', t('emailInvalid'))");
     expectHosted(body).toContain("setMessage('error', t('passwordRequired'))");
     expectHosted(body).toContain("setMessage('error', responseMessage(error, t('networkError')))");
