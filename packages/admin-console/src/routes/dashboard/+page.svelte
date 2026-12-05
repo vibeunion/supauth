@@ -1,36 +1,73 @@
 <script lang="ts">
-  import type { AdminEndpointResult } from "@supauth/shared";
-  import { errorMessage } from "#lib/resource-page.js";
-  import { onMount } from "svelte";
-  import {
-    getOAuthServerStatus,
-    getDiscovery,
-    getProject,
-    getCompatibilityReport,
-    getCapabilities,
-  } from "#lib/api/client.js";
-  import CapabilityStatus from "#lib/components/CapabilityStatus.svelte";
-  import { groupCapabilityEntries } from "#lib/capability-view.js";
-  import RequestState from "#lib/components/RequestState.svelte";
-  import { t } from "#lib/i18n.js";
-  import { resolve } from "#lib/sveltekit-paths.js";
+  import type { AdminEndpointResult, CapabilityStatus as CapabilityStatusModel } from "@supauth/shared";
+  import { getAuthProvider } from "@svadmin/core";
+  import { CopyButton, DetailDrawer } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import DataPanel from "@svadmin/ui/components/content/DataPanel.svelte";
   import DataState from "@svadmin/ui/components/content/DataState.svelte";
   import MetricBlock from "@svadmin/ui/components/content/MetricBlock.svelte";
+  import StatusBadge from "@svadmin/ui/components/content/StatusBadge.svelte";
+  import { onMount } from "svelte";
+  import {
+    getCapabilities,
+    getCompatibilityReport,
+    getDiscovery,
+    getOAuthServerStatus,
+    getProject,
+    listApplications,
+    listConnectors,
+    listOrganizations,
+    listUsers,
+  } from "#lib/api/client.js";
+  import { capabilityDisplayName, groupCapabilityEntries } from "#lib/capability-view.js";
+  import CapabilityStatus from "#lib/components/CapabilityStatus.svelte";
+  import RequestState from "#lib/components/RequestState.svelte";
+  import {
+    CONSOLE_PERSPECTIVES,
+    perspectiveSectionDefaults,
+    readStoredPerspective,
+    recommendedPerspective,
+    writeStoredPerspective,
+    type ConsolePerspective,
+  } from "#lib/console-perspective.js";
+  import { t } from "#lib/i18n.js";
+  import { collectionItems, errorMessage } from "#lib/resource-page.js";
+  import { resolve } from "#lib/sveltekit-paths.js";
+
+  interface SummaryCounts {
+    applications: number | null;
+    users: number | null;
+    organizations: number | null;
+    connectorsEnabled: number | null;
+    connectorsTotal: number | null;
+  }
 
   let status = $state<AdminEndpointResult<"getOAuthServerStatus"> | null>(null);
   let discovery = $state<AdminEndpointResult<"getDiscovery"> | null>(null);
   let project = $state<AdminEndpointResult<"getProject"> | null>(null);
   let compatReport = $state<AdminEndpointResult<"getCompatibilityReport"> | null>(null);
   let capabilities = $state<AdminEndpointResult<"getCapabilities">["capabilities"]>({});
+  let summaryCounts = $state<SummaryCounts>({
+    applications: null,
+    users: null,
+    organizations: null,
+    connectorsEnabled: null,
+    connectorsTotal: null,
+  });
+
   let loading = $state(true);
+  let countsLoading = $state(true);
   let error = $state<string | null>(null);
   let capabilitiesLoading = $state(true);
   let capabilitiesError = $state<unknown>(null);
 
-  // Maps low-level migration status values to i18n keys; unknown values
-  // fall back to the raw status text.
+  let perspective = $state<ConsolePerspective>("overview");
+  let oidcEndpointsOpen = $state(false);
+  let protocolParamsOpen = $state(false);
+  let waitingCapabilitiesOpen = $state(false);
+  let inspectedCapabilityName = $state<string | null>(null);
+  let inspectedCapability = $state<CapabilityStatusModel | null>(null);
+
   const MIGRATION_STATUS_KEYS: Record<string, string> = {
     oidc_es256_migrated: "dashboard.migrationStatus.oidcEs256Migrated",
     pending: "dashboard.migrationStatus.pending",
@@ -42,15 +79,92 @@
     return key ? t(key) : value;
   }
 
-  // Truncates long internal project refs in the middle; the full value
-  // stays available via the title tooltip.
   function formatProjectRef(ref: string | undefined) {
     if (!ref) return t("common.notAvailable");
     return ref.length > 24 ? `${ref.slice(0, 10)}…${ref.slice(-8)}` : ref;
   }
+
+  let issuerUrl = $derived(
+    (status && "issuer" in status && typeof status.issuer === "string" && status.issuer) ||
+      discovery?.issuer ||
+      "",
+  );
+
+  let perspectiveDefaults = $derived(perspectiveSectionDefaults(perspective));
   let groupedCapabilities = $derived(groupCapabilityEntries(capabilities));
   let currentCapabilityEntries = $derived(groupedCapabilities.current);
   let waitingCapabilityEntries = $derived(groupedCapabilities.waiting);
+  let availableCount = $derived(
+    currentCapabilityEntries.filter(([, entry]) => entry?.available === true).length,
+  );
+  let oidcEndpoints = $derived(
+    discovery
+      ? [
+          { label: t("dashboard.authorization"), url: discovery.authorization_endpoint },
+          { label: t("dashboard.token"), url: discovery.token_endpoint },
+          { label: t("dashboard.userInfo"), url: discovery.userinfo_endpoint },
+          { label: "JWKS", url: discovery.jwks_uri },
+          { label: t("dashboard.discovery"), url: `${discovery.issuer}/.well-known/openid-configuration` },
+        ]
+      : [],
+  );
+
+  let drawerOpen = $derived(inspectedCapabilityName !== null);
+  let allTechnicalExpanded = $derived(oidcEndpointsOpen && protocolParamsOpen);
+  let compatPassed = $derived(compatReport?.passed ?? 0);
+  let compatTotal = $derived(compatReport?.total ?? 0);
+  let compatAllPassed = $derived(compatTotal > 0 && compatPassed === compatTotal);
+
+  function applyPerspective(next: ConsolePerspective, persist = true) {
+    perspective = next;
+    const defaults = perspectiveSectionDefaults(next);
+    oidcEndpointsOpen = defaults.showOidcEndpoints;
+    protocolParamsOpen = defaults.showProtocolCapabilities;
+    if (persist) writeStoredPerspective(next);
+  }
+
+  function toggleAllTechnicalDetails() {
+    const nextOpen = !allTechnicalExpanded;
+    oidcEndpointsOpen = nextOpen;
+    protocolParamsOpen = nextOpen;
+    if (nextOpen && waitingCapabilityEntries.length > 0) {
+      waitingCapabilitiesOpen = true;
+    }
+  }
+
+  function openCapabilityDrawer(name: string, capability: CapabilityStatusModel) {
+    inspectedCapabilityName = name;
+    inspectedCapability = capability;
+  }
+
+  function closeCapabilityDrawer() {
+    inspectedCapabilityName = null;
+    inspectedCapability = null;
+  }
+
+  async function resolveInitialPerspective() {
+    const stored = readStoredPerspective();
+    if (stored) {
+      applyPerspective(stored, false);
+      return;
+    }
+    try {
+      const authProvider = getAuthProvider({ optional: true });
+      const snapshot = await authProvider?.getPermissions?.();
+      if (snapshot && typeof snapshot === "object") {
+        const record = snapshot as { roles?: unknown; permissions?: unknown };
+        const roles = Array.isArray(record.roles)
+          ? record.roles.filter((entry): entry is string => typeof entry === "string")
+          : [];
+        const permissions = Array.isArray(record.permissions)
+          ? record.permissions.filter((entry): entry is string => typeof entry === "string")
+          : [];
+        applyPerspective(recommendedPerspective(roles, permissions), false);
+      }
+    } catch {
+      // Keep default overview perspective if permission hint fails.
+    }
+  }
 
   async function loadDashboard() {
     loading = true;
@@ -73,6 +187,46 @@
     }
   }
 
+  async function loadSummaryCounts() {
+    countsLoading = true;
+    const [appsResult, usersResult, orgsResult, connectorsResult] = await Promise.allSettled([
+      listApplications(),
+      listUsers({ page: 1, limit: 1 }),
+      listOrganizations({ page: 1, limit: 1 }),
+      listConnectors(),
+    ]);
+
+    const applications =
+      appsResult.status === "fulfilled"
+        ? Number(appsResult.value.total ?? collectionItems(appsResult.value).length)
+        : null;
+    const users =
+      usersResult.status === "fulfilled"
+        ? Number(usersResult.value.total ?? collectionItems(usersResult.value).length)
+        : null;
+    const organizations =
+      orgsResult.status === "fulfilled"
+        ? Number(orgsResult.value.total ?? collectionItems(orgsResult.value).length)
+        : null;
+    const connectorItems =
+      connectorsResult.status === "fulfilled"
+        ? collectionItems<AdminEndpointResult<"listConnectors">["items"][number]>(connectorsResult.value)
+        : null;
+    const connectorsTotal = connectorItems ? connectorItems.length : null;
+    const connectorsEnabled = connectorItems
+      ? connectorItems.filter((item) => item?.enabled === true).length
+      : null;
+
+    summaryCounts = {
+      applications,
+      users,
+      organizations,
+      connectorsEnabled,
+      connectorsTotal,
+    };
+    countsLoading = false;
+  }
+
   async function loadCapabilities() {
     capabilitiesLoading = true;
     capabilitiesError = null;
@@ -86,151 +240,388 @@
     }
   }
 
-  onMount(() => {
+  function refreshAll() {
     void loadDashboard();
+    void loadSummaryCounts();
     void loadCapabilities();
+  }
+
+  onMount(() => {
+    void resolveInitialPerspective();
+    refreshAll();
   });
 </script>
 
-<ContentPageHeader title={t("dashboard.title")} headingLevel="h2" />
-
-{#if loading}
-  <DataState state="loading" title={t("common.loading")} />
-{:else if error}
-  <DataState
-    state="error"
-    title={t("state.requestFailed")}
-    description={error}
-    retry={loadDashboard}
-    retryLabel={t("Refresh")}
-  />
-{:else}
-  <div class="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-    <MetricBlock
-      label={t("dashboard.oauthServer")}
-      value={status?.enabled ? t("dashboard.enabled") : t("dashboard.disabled")}
-      detail={`${t("dashboard.signing")}: ${status?.signing_alg || t("common.notAvailable")}`}
-      trendTone={status?.enabled ? "positive" : "neutral"}
-    />
-    <MetricBlock
-      label={t("dashboard.issuer")}
-      value={(status && "issuer" in status && typeof status.issuer === "string" && status.issuer) || t("common.notAvailable")}
-      detail={`${t("dashboard.migration")}: ${migrationStatusLabel(status?.migration_status)}`}
-    />
-    <MetricBlock
-      label={t("dashboard.project")}
-      value={project?.name || t("common.notAvailable")}
-      detail={`${t("dashboard.ref")}: ${formatProjectRef(project?.ref)}`}
-    />
-  </div>
-
-  <!-- OIDC Endpoints -->
-  <DataPanel title={t("dashboard.oidcEndpoints")} headingLevel="h3" class="mb-8">
-    <div class="space-y-2">
-      {#if discovery}
-        {#each [[t("dashboard.authorization"), discovery.authorization_endpoint], [t("dashboard.token"), discovery.token_endpoint], [t("dashboard.userInfo"), discovery.userinfo_endpoint], ["JWKS", discovery.jwks_uri], [t("dashboard.discovery"), discovery.issuer + "/.well-known/openid-configuration"]] as [label, url] (label)}
-          <div class="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:gap-4">
-            <span class="text-sm font-medium text-surface-600 sm:w-28 sm:shrink-0"
-              >{label}</span
+<div class="space-y-6">
+  <ContentPageHeader title={t("dashboard.title")} headingLevel="h2">
+    {#snippet actions()}
+      <div class="flex flex-wrap items-center gap-2">
+        <div
+          role="group"
+          aria-label={t("dashboard.perspective.label")}
+          class="inline-flex rounded-lg border border-surface-200 bg-white p-0.5 shadow-2xs"
+        >
+          {#each CONSOLE_PERSPECTIVES as item (item.id)}
+            <button
+              type="button"
+              data-perspective-option={item.id}
+              aria-pressed={perspective === item.id}
+              onclick={() => applyPerspective(item.id)}
+              class={[
+                "rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600",
+                perspective === item.id
+                  ? "bg-brand-600 text-white"
+                  : "text-surface-600 hover:bg-surface-50 hover:text-surface-900",
+              ].join(" ")}
             >
-            <code
-              class="w-full min-w-0 flex-1 break-all rounded bg-surface-50 px-2 py-1 font-mono text-sm text-brand-700"
-              >{url}</code
-            >
-          </div>
-        {/each}
+              {t(item.labelKey)}
+            </button>
+          {/each}
+        </div>
+        <button
+          type="button"
+          onclick={toggleAllTechnicalDetails}
+          class="rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 transition-colors hover:bg-surface-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+        >
+          {allTechnicalExpanded ? t("dashboard.collapseAllTech") : t("dashboard.expandAllTech")}
+        </button>
+        <button
+          type="button"
+          onclick={refreshAll}
+          class="rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 transition-colors hover:bg-surface-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+        >
+          {t("dashboard.refresh")}
+        </button>
+      </div>
+    {/snippet}
+  </ContentPageHeader>
+
+  {#if loading}
+    <DataState state="loading" title={t("common.loading")} />
+  {:else if error}
+    <DataState
+      state="error"
+      title={t("state.requestFailed")}
+      description={error}
+      retry={refreshAll}
+      retryLabel={t("Refresh")}
+    />
+  {:else}
+    <!-- Compact Environment & Issuer Context Strip -->
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-surface-200 bg-white px-4 py-2.5 text-xs text-surface-600">
+      <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="font-semibold text-surface-900">{project?.name || t("common.notAvailable")}</span>
+        <span class="hidden text-surface-300 sm:inline" aria-hidden="true">|</span>
+        <span title={project?.ref || project?.project_ref || ""}>
+          {t("dashboard.ref")}: <code class="font-mono text-surface-800">{formatProjectRef(project?.ref || project?.project_ref)}</code>
+        </span>
+        <span class="hidden text-surface-300 sm:inline" aria-hidden="true">|</span>
+        <span>
+          {t("dashboard.signing")}: <strong class="font-medium text-surface-800">{status?.signing_alg || t("common.notAvailable")}</strong>
+        </span>
+        <span class="hidden text-surface-300 sm:inline" aria-hidden="true">|</span>
+        <span class="hidden sm:inline">{migrationStatusLabel(status?.migration_status)}</span>
+      </div>
+      {#if issuerUrl}
+        <div class="flex min-w-0 max-w-full items-center gap-2">
+          <span class="shrink-0 text-surface-400">{t("dashboard.issuer")}:</span>
+          <code
+            title={issuerUrl}
+            class="min-w-0 max-w-[18rem] truncate rounded bg-surface-50 px-2 py-0.5 font-mono text-xs text-brand-700 sm:max-w-[24rem]"
+          >
+            {issuerUrl}
+          </code>
+          <CopyButton
+            value={issuerUrl}
+            description={t("dashboard.issuer")}
+            label={t("dashboard.copyIssuer")}
+            class="shrink-0"
+          />
+        </div>
       {/if}
     </div>
-  </DataPanel>
 
-  <!-- Compatibility -->
-  {#if compatReport?.checks?.length}
-    <DataPanel title={t("dashboard.supabaseCompatibility")} headingLevel="h3" class="mb-8">
-      {#snippet actions()}
-        <a
-          href={resolve("/customize-jwt")}
-          class="inline-flex text-sm font-semibold text-brand-700 hover:text-brand-900"
-        >{t("dashboard.viewCompatibilityDetails")}</a>
-      {/snippet}
-      <p class="text-xs text-surface-400">
-        {t("dashboard.checksPassed", {
-          passed: compatReport.passed,
-          total: compatReport.total,
-        })}
-      </p>
-    </DataPanel>
-  {/if}
+    <!-- L1: Top 4 Actionable Business & Health KPIs -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <a
+        href={resolve("/customize-jwt")}
+        class="block rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 [&_[data-svadmin-metric-card]]:h-full [&_[data-svadmin-metric-card]]:transition-colors hover:[&_[data-svadmin-metric-card]]:border-brand-300"
+      >
+        <MetricBlock
+          label={t("dashboard.oauthServer")}
+          value={status?.enabled ? t("dashboard.enabled") : t("dashboard.disabled")}
+          detail={compatReport
+            ? t("dashboard.checksPassed", { passed: compatReport.passed, total: compatReport.total })
+            : `${t("dashboard.signing")}: ${status?.signing_alg || t("common.notAvailable")}`}
+          trendTone={status?.enabled ? "positive" : "neutral"}
+        />
+      </a>
 
-  <DataPanel
-    title={t("dashboard.identityCapabilities")}
-    description={t("dashboard.identityCapabilitiesDescription")}
-    headingLevel="h3"
-    class="mb-8"
-  >
-    <RequestState
-      loading={capabilitiesLoading}
-      error={capabilitiesError}
-      onRetry={loadCapabilities}
-    >
-      <div class="space-y-6">
-        <div>
-          <h4 class="text-sm font-semibold text-surface-800">
-            {t("dashboard.currentCapabilities")}
-          </h4>
-          <div class="mt-3 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-            {#each currentCapabilityEntries as [capabilityName, capability] (capabilityName)}
-              <CapabilityStatus name={capabilityName} {capability} />
-            {:else}
-              <p class="text-sm text-surface-500">
-                {t("dashboard.noCurrentCapabilities")}
-              </p>
-            {/each}
-          </div>
-        </div>
-        {#if waitingCapabilityEntries.length}
-          <details class="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-            <summary class="cursor-pointer text-sm font-semibold text-amber-900">
-              {t("dashboard.waitingCapabilities", {
-                count: waitingCapabilityEntries.length,
+      <a
+        href={resolve("/applications")}
+        class="block rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 [&_[data-svadmin-metric-card]]:h-full [&_[data-svadmin-metric-card]]:transition-colors hover:[&_[data-svadmin-metric-card]]:border-brand-300"
+      >
+        <MetricBlock
+          label={t("dashboard.kpi.applications")}
+          loading={countsLoading}
+          value={summaryCounts.applications === null ? t("dashboard.kpi.unavailable") : summaryCounts.applications}
+          detail={summaryCounts.applications === null
+            ? t("dashboard.kpi.restrictedHint")
+            : t("dashboard.kpi.applicationsDetail")}
+          trendTone="neutral"
+        />
+      </a>
+
+      <a
+        href={resolve("/users")}
+        class="block rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 [&_[data-svadmin-metric-card]]:h-full [&_[data-svadmin-metric-card]]:transition-colors hover:[&_[data-svadmin-metric-card]]:border-brand-300"
+      >
+        <MetricBlock
+          label={t("dashboard.kpi.users")}
+          loading={countsLoading}
+          value={summaryCounts.users === null ? t("dashboard.kpi.unavailable") : summaryCounts.users}
+          detail={summaryCounts.users === null
+            ? t("dashboard.kpi.restrictedHint")
+            : t("dashboard.kpi.usersDetail")}
+          trendTone="neutral"
+        />
+      </a>
+
+      <a
+        href={resolve("/connectors")}
+        class="block rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 [&_[data-svadmin-metric-card]]:h-full [&_[data-svadmin-metric-card]]:transition-colors hover:[&_[data-svadmin-metric-card]]:border-brand-300"
+      >
+        <MetricBlock
+          label={t("dashboard.kpi.connectorsOrgs")}
+          loading={countsLoading}
+          value={summaryCounts.connectorsEnabled === null
+            ? t("dashboard.kpi.unavailable")
+            : `${summaryCounts.connectorsEnabled}/${summaryCounts.connectorsTotal ?? 0}`}
+          detail={summaryCounts.connectorsEnabled === null
+            ? t("dashboard.kpi.restrictedHint")
+            : t("dashboard.kpi.connectorsOrgsDetail", {
+                enabled: summaryCounts.connectorsEnabled,
+                total: summaryCounts.connectorsTotal ?? 0,
+                orgs: summaryCounts.organizations ?? 0,
               })}
-            </summary>
-            <p class="mt-2 text-sm leading-6 text-amber-800">
-              {t("dashboard.waitingCapabilitiesDescription")}
-            </p>
-            <div class="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-              {#each waitingCapabilityEntries as [capabilityName, capability] (capabilityName)}
-                <CapabilityStatus name={capabilityName} {capability} />
-              {/each}
+          trendTone={summaryCounts.connectorsEnabled && summaryCounts.connectorsEnabled > 0 ? "positive" : "neutral"}
+        />
+      </a>
+    </div>
+
+    <!-- L2 + L3: Primary Workspace & Quick Action Aside -->
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
+      <div class="min-w-0 space-y-6">
+        <!-- Compatibility Summary -->
+        {#if compatReport?.checks?.length}
+          <DataPanel title={t("dashboard.supabaseCompatibility")} headingLevel="h3" padding="compact">
+            {#snippet actions()}
+              <a
+                href={resolve("/customize-jwt")}
+                class="inline-flex text-sm font-semibold text-brand-700 hover:text-brand-900"
+              >
+                {t("dashboard.viewCompatibilityDetails")}
+              </a>
+            {/snippet}
+            <div class="flex flex-wrap items-center gap-2.5">
+              <StatusBadge
+                status={compatAllPassed ? "success" : "warning"}
+                label={t("dashboard.checksPassed", {
+                  passed: compatPassed,
+                  total: compatTotal,
+                })}
+              />
+              <span class="text-xs text-surface-500">
+                {t("dashboard.signing")}: {status?.signing_alg || t("common.notAvailable")}
+              </span>
             </div>
-          </details>
+          </DataPanel>
+        {/if}
+
+        <!-- Identity Runtime Capabilities (Zero Cards-in-Cards) -->
+        <DataPanel
+          title={t("dashboard.identityCapabilities")}
+          description={t("dashboard.identityCapabilitiesDescription")}
+          headingLevel="h3"
+        >
+          {#snippet actions()}
+            <StatusBadge
+              status="info"
+              label={`${availableCount}/${currentCapabilityEntries.length} ${t("capability.available")}`}
+            />
+          {/snippet}
+
+          <RequestState
+            loading={capabilitiesLoading}
+            error={capabilitiesError}
+            onRetry={loadCapabilities}
+          >
+            <div class="space-y-4">
+              <div class="grid gap-3 md:grid-cols-2">
+                {#each currentCapabilityEntries as [capabilityName, capability] (capabilityName)}
+                  <CapabilityStatus
+                    name={capabilityName}
+                    {capability}
+                    variant="compact"
+                    onInspect={() => openCapabilityDrawer(capabilityName, capability)}
+                  />
+                {:else}
+                  <p class="text-sm text-surface-500">
+                    {t("dashboard.noCurrentCapabilities")}
+                  </p>
+                {/each}
+              </div>
+
+              {#if waitingCapabilityEntries.length}
+                <details
+                  bind:open={waitingCapabilitiesOpen}
+                  class="rounded-lg border border-amber-200 bg-amber-50/60 px-4 py-3"
+                >
+                  <summary class="cursor-pointer select-none text-sm font-semibold text-amber-900">
+                    {t("dashboard.waitingCapabilities", {
+                      count: waitingCapabilityEntries.length,
+                    })}
+                  </summary>
+                  <p class="mt-2 text-xs leading-5 text-amber-800">
+                    {t("dashboard.waitingCapabilitiesDescription")}
+                  </p>
+                  <div class="mt-3 grid gap-3 md:grid-cols-2">
+                    {#each waitingCapabilityEntries as [capabilityName, capability] (capabilityName)}
+                      <CapabilityStatus
+                        name={capabilityName}
+                        {capability}
+                        variant="compact"
+                        onInspect={() => openCapabilityDrawer(capabilityName, capability)}
+                      />
+                    {/each}
+                  </div>
+                </details>
+              {/if}
+            </div>
+          </RequestState>
+        </DataPanel>
+
+        <!-- L3: Collapsible Developer Integration & OIDC Technical Metadata -->
+        {#if discovery}
+          <DataPanel
+            title={t("dashboard.developerIntegration")}
+            description={t("dashboard.developerIntegrationDescription")}
+            headingLevel="h3"
+          >
+            <div class="space-y-3">
+              <details
+                bind:open={oidcEndpointsOpen}
+                class="rounded-lg border border-surface-200 bg-surface-50/40 px-4 py-3"
+              >
+                <summary class="flex cursor-pointer select-none items-center justify-between gap-2 text-sm font-semibold text-surface-800">
+                  <span>{t("dashboard.oidcEndpoints")}</span>
+                  <span class="text-xs font-normal text-surface-500">
+                    {t("dashboard.endpointsCount", { count: oidcEndpoints.length })}
+                  </span>
+                </summary>
+                <div class="mt-3 divide-y divide-surface-200/70">
+                  {#each oidcEndpoints as endpoint (endpoint.label)}
+                    <div class="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                      <span class="text-xs font-medium text-surface-600 sm:w-24 sm:shrink-0">
+                        {endpoint.label}
+                      </span>
+                      <div class="flex min-w-0 flex-1 items-center gap-2">
+                        <code class="min-w-0 flex-1 truncate rounded bg-white px-2 py-1 font-mono text-xs text-brand-700 ring-1 ring-surface-200" title={endpoint.url}>
+                          {endpoint.url}
+                        </code>
+                        <CopyButton
+                          value={endpoint.url}
+                          description={t("dashboard.copyEndpoint", { label: endpoint.label })}
+                          class="shrink-0"
+                        />
+                      </div>
+                    </div>
+                  {/each}
+                </div>
+              </details>
+
+              <details
+                bind:open={protocolParamsOpen}
+                class="rounded-lg border border-surface-200 bg-surface-50/40 px-4 py-3"
+              >
+                <summary class="flex cursor-pointer select-none flex-wrap items-center justify-between gap-2 text-sm font-semibold text-surface-800">
+                  <span>{t("dashboard.protocolParameters")}</span>
+                  <span class="text-xs font-normal text-surface-500">
+                    {t("dashboard.protocolParametersSummary", {
+                      scopes: (discovery.scopes_supported || []).length,
+                      pkce: (discovery.code_challenge_methods_supported || []).length,
+                      algs: (discovery.id_token_signing_alg_values_supported || []).length,
+                    })}
+                  </span>
+                </summary>
+                <div class="mt-3 flex flex-wrap gap-2">
+                  {#each discovery.scopes_supported || [] as scope (scope)}
+                    <span class="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">
+                      {scope}
+                    </span>
+                  {/each}
+                  {#each discovery.code_challenge_methods_supported || [] as method (method)}
+                    <span class="rounded-full bg-surface-100 px-2.5 py-1 text-xs font-medium text-surface-700">
+                      PKCE {method}
+                    </span>
+                  {/each}
+                  {#each discovery.id_token_signing_alg_values_supported || [] as alg (alg)}
+                    <span class="rounded-full bg-surface-100 px-2.5 py-1 text-xs font-medium text-surface-700">
+                      {alg}
+                    </span>
+                  {/each}
+                </div>
+              </details>
+            </div>
+          </DataPanel>
         {/if}
       </div>
-    </RequestState>
-  </DataPanel>
 
-  <!-- Supported features -->
-  {#if discovery}
-    <DataPanel title={t("dashboard.supportedCapabilities")} headingLevel="h3">
-      <div class="flex flex-wrap gap-2">
-        {#each discovery.scopes_supported || [] as scope (scope)}
-          <span
-            class="px-3 py-1 bg-brand-50 text-brand-700 rounded-full text-sm font-medium"
-            >{scope}</span
-          >
-        {/each}
-        {#each discovery.code_challenge_methods_supported || [] as method (method)}
-          <span
-            class="px-3 py-1 bg-surface-100 text-surface-700 rounded-full text-sm font-medium"
-            >PKCE {method}</span
-          >
-        {/each}
-        {#each discovery.id_token_signing_alg_values_supported || [] as alg (alg)}
-          <span
-            class="px-3 py-1 bg-surface-100 text-surface-700 rounded-full text-sm font-medium"
-            >{alg}</span
-          >
-        {/each}
-      </div>
-    </DataPanel>
+      <!-- Right Sidebar: Perspective-Prioritized Quick Actions -->
+      <aside aria-label={t("dashboard.quickActions")}>
+        <DataPanel
+          title={t("dashboard.quickActions")}
+          description={t("dashboard.quickActionsDescription")}
+          headingLevel="h3"
+          padding="compact"
+        >
+          <div class="divide-y divide-surface-100">
+            {#each perspectiveDefaults.quickActions as action (action.id)}
+              <a
+                href={resolve(action.path)}
+                class="group flex items-start justify-between gap-3 py-3 first:pt-1 last:pb-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+              >
+                <span class="min-w-0">
+                  <span class="block text-sm font-medium text-surface-900 group-hover:text-brand-700">
+                    {t(action.labelKey)}
+                  </span>
+                  <span class="mt-0.5 block text-xs leading-5 text-surface-500">
+                    {t(action.descKey)}
+                  </span>
+                </span>
+                <span aria-hidden="true" class="mt-0.5 shrink-0 text-sm text-surface-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-600">
+                  →
+                </span>
+              </a>
+            {/each}
+          </div>
+        </DataPanel>
+      </aside>
+    </div>
   {/if}
-{/if}
+</div>
+
+<DetailDrawer
+  open={drawerOpen}
+  title={inspectedCapabilityName ? capabilityDisplayName(inspectedCapabilityName, t) : ""}
+  description={t("dashboard.capabilityDrawerDesc")}
+  onClose={closeCapabilityDrawer}
+>
+  {#if inspectedCapabilityName}
+    <CapabilityStatus
+      name={inspectedCapabilityName}
+      capability={inspectedCapability}
+      variant="detail"
+    />
+  {/if}
+</DetailDrawer>

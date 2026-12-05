@@ -3,9 +3,20 @@
   import DataPanel from "@svadmin/ui/components/content/DataPanel.svelte";
   import DescriptionList from "@svadmin/ui/components/content/DescriptionList.svelte";
   import StatusBadge from "@svadmin/ui/components/content/StatusBadge.svelte";
+  import { capabilityDisplayName } from "#lib/capability-view.js";
   import { t } from "#lib/i18n.js";
 
-  let { name, capability = null }: { name: string; capability?: CapabilityStatus | null | undefined } = $props();
+  let {
+    name,
+    capability = null,
+    variant = "card",
+    onInspect,
+  }: {
+    name: string;
+    capability?: CapabilityStatus | null | undefined;
+    variant?: "card" | "compact" | "detail";
+    onInspect?: () => void;
+  } = $props();
 
   let available = $derived(capability?.available === true);
   let source = $derived(capability?.source || "unknown");
@@ -25,11 +36,7 @@
   };
 
   function capabilityLabel(capabilityName: string) {
-    const translationKey = `capability.name.${capabilityName}`;
-    const translatedLabel = t(translationKey);
-    return translatedLabel === translationKey
-      ? t("capability.platformFeature")
-      : translatedLabel;
+    return capabilityDisplayName(capabilityName, t);
   }
 
   function reasonLabel(code: string | null) {
@@ -48,13 +55,14 @@
   }
 </script>
 
-<DataPanel title={capabilityLabel(name)} headingLevel="h3">
-  {#snippet actions()}
-    <StatusBadge
-      status={available ? "success" : "warning"}
-      label={available ? t("capability.available") : t("capability.unavailable")}
-    />
-  {/snippet}
+{#snippet statusBadge()}
+  <StatusBadge
+    status={available ? "success" : "warning"}
+    label={available ? t("capability.available") : t("capability.unavailable")}
+  />
+{/snippet}
+
+{#snippet detailList()}
   <DescriptionList
     columns={2}
     items={[
@@ -64,4 +72,48 @@
       { label: t("capability.lastVerified"), value: timestamp(capability?.last_verified_at), span: 2 },
     ]}
   />
-</DataPanel>
+{/snippet}
+
+{#if variant === "compact"}
+  <div
+    data-capability-row={name}
+    class="flex flex-col justify-between gap-2 rounded-lg border border-surface-200 bg-surface-50/50 px-3.5 py-3 transition-colors hover:border-surface-300"
+  >
+    <div class="flex items-start justify-between gap-2">
+      <span class="min-w-0 text-sm font-medium leading-5 text-surface-900">
+        {capabilityLabel(name)}
+      </span>
+      <span class="shrink-0">{@render statusBadge()}</span>
+    </div>
+    <div class="flex items-center justify-between gap-2 text-xs text-surface-500">
+      <span class="truncate">
+        {available ? sourceLabel(source) : reasonLabel(reasonCode)}
+      </span>
+      {#if onInspect}
+        <button
+          type="button"
+          data-capability-inspect={name}
+          onclick={onInspect}
+          class="shrink-0 font-medium text-brand-700 hover:text-brand-900 focus:outline-none focus-visible:underline"
+        >
+          {t("dashboard.inspectCapability")}
+        </button>
+      {/if}
+    </div>
+  </div>
+{:else if variant === "detail"}
+  <div class="space-y-4">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-sm font-medium text-surface-700">{t("dashboard.capabilityStatusLabel")}</span>
+      {@render statusBadge()}
+    </div>
+    {@render detailList()}
+  </div>
+{:else}
+  <DataPanel title={capabilityLabel(name)} headingLevel="h3">
+    {#snippet actions()}
+      {@render statusBadge()}
+    {/snippet}
+    {@render detailList()}
+  </DataPanel>
+{/if}

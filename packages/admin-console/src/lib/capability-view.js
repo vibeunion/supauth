@@ -16,3 +16,15 @@ export function groupCapabilityEntries(capabilities) {
     waiting,
   };
 }
+
+/**
+ * @param {string} capabilityName
+ * @param {(key: string) => string} translate
+ */
+export function capabilityDisplayName(capabilityName, translate) {
+  const translationKey = `capability.name.${capabilityName}`;
+  const translatedLabel = translate(translationKey);
+  return translatedLabel === translationKey
+    ? translate("capability.platformFeature")
+    : translatedLabel;
+}
