@@ -155,10 +155,11 @@ describe('default login email domain config', () => {
     });
   }
 
-  async function resolve() {
+  async function resolve(): Promise<unknown> {
     const response = await app.handle(new Request('http://localhost/v1/public/sign-in-experience/resolve'));
     expect(response.status).toBe(200);
-    return response.json();
+    const body: unknown = await response.json();
+    return body;
   }
 
   test.each(['company.test', null])('stores the domain or clears it: %s', async (domain) => {
