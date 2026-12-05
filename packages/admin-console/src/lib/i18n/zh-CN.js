@@ -283,6 +283,7 @@ export const zhCN = {
   "capability.name.webhook_delivery_v2": "Webhook 投递",
   "getStarted.eyebrow": "工作区配置",
   "getStarted.progress": "已完成 {completed}/{total}",
+  "getStarted.partialWarning": "部分配置检查项未能加载（{count} 项），其余引导步骤仍可正常访问。",
   "getStarted.copySnippet": "复制代码",
   "getStarted.title": "开始使用",
   "getStarted.description":

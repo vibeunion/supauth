@@ -19,6 +19,8 @@ describe("framework quickstart snippets", () => {
     expect(staticGuidanceStart).toBeGreaterThan(onboardingStart);
     expect(onboardingBlock.trimEnd().endsWith("{/if}")).toBe(true);
     expect(quickstartSection).toBeGreaterThan(staticGuidanceStart);
+    expect(quickstartSource).toContain("Promise.allSettled([");
+    expect(quickstartSource).not.toContain("Promise.all([");
   });
 
   test("includes framework environment imports and lifecycle cleanup", () => {

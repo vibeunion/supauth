@@ -100,6 +100,7 @@
 
   let loading = $state(true);
   let error = $state<string | null>(null);
+  let partialWarning = $state<string | null>(null);
   let onboardingSteps = $state<{labelKey: string; complete: boolean; path: string}[]>([]);
   let activeQuickstartId = $state(quickstarts[0]?.id ?? 'supabase-js');
 
@@ -109,23 +110,37 @@
   );
 
   onMount(async () => {
-    try {
-      const [applications, resources, organizations, connectors, signInExperience] = await Promise.all([
-        listApplications(),
-        listResources(),
-        listOrganizations(),
-        listConnectors(),
-        resolvePublicSignInExperience(),
-      ]);
-      onboardingSteps = [
-        { labelKey: 'dashboard.createApplication', complete: collectionItems(applications).length > 0, path: '/applications' },
-        { labelKey: 'dashboard.defineResources', complete: collectionItems(resources).length > 0, path: '/api-resources' },
-        { labelKey: 'dashboard.createOrganization', complete: collectionItems(organizations).length > 0, path: '/organizations' },
-        { labelKey: 'dashboard.configureConnector', complete: collectionItems<AdminEndpointResult<'listConnectors'>['items'][number]>(connectors).some((connector) => connector.enabled), path: '/connectors' },
-        { labelKey: 'dashboard.setSecurityPolicy', complete: Boolean(signInExperience?.password_policy), path: '/security' },
-      ];
-    } catch (requestError) {
-      error = errorMessage(requestError);
+    const results = await Promise.allSettled([
+      listApplications(),
+      listResources(),
+      listOrganizations(),
+      listConnectors(),
+      resolvePublicSignInExperience(),
+    ]);
+    const [appsResult, resourcesResult, orgsResult, connectorsResult, sieResult] = results;
+    const failedCount = results.filter((entry) => entry.status === 'rejected').length;
+
+    const applications = appsResult.status === 'fulfilled' ? collectionItems(appsResult.value) : [];
+    const resources = resourcesResult.status === 'fulfilled' ? collectionItems(resourcesResult.value) : [];
+    const organizations = orgsResult.status === 'fulfilled' ? collectionItems(orgsResult.value) : [];
+    const connectors = connectorsResult.status === 'fulfilled'
+      ? collectionItems<AdminEndpointResult<'listConnectors'>['items'][number]>(connectorsResult.value)
+      : [];
+    const signInExperience = sieResult.status === 'fulfilled' ? sieResult.value : null;
+
+    onboardingSteps = [
+      { labelKey: 'dashboard.createApplication', complete: applications.length > 0, path: '/applications' },
+      { labelKey: 'dashboard.defineResources', complete: resources.length > 0, path: '/api-resources' },
+      { labelKey: 'dashboard.createOrganization', complete: organizations.length > 0, path: '/organizations' },
+      { labelKey: 'dashboard.configureConnector', complete: connectors.some((connector) => connector.enabled), path: '/connectors' },
+      { labelKey: 'dashboard.setSecurityPolicy', complete: Boolean(signInExperience?.password_policy), path: '/security' },
+    ];
+
+    if (failedCount === results.length) {
+      const firstRejected = results.find((entry): entry is PromiseRejectedResult => entry.status === 'rejected');
+      error = errorMessage(firstRejected?.reason);
+    } else if (failedCount > 0) {
+      partialWarning = t('getStarted.partialWarning', { count: failedCount });
     }
     loading = false;
   });
@@ -157,6 +172,9 @@
 {:else if error}
   <FeedbackNotice message={error} tone="danger" priority="blocking" />
 {:else}
+  {#if partialWarning}
+    <FeedbackNotice message={partialWarning} tone="warning" class="mb-4" />
+  {/if}
   <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
     {#each onboardingSteps as onboardingStep, stepIndex (onboardingStep.path)}
       <a href={resolveConsolePath(onboardingStep.path, base)} class="console-card console-card-hover flex items-start gap-3.5 p-4">

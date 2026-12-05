@@ -282,6 +282,7 @@ export const en = {
   "capability.name.webhook_delivery_v2": "Webhook delivery",
   "getStarted.eyebrow": "Workspace setup",
   "getStarted.progress": "{completed}/{total} completed",
+  "getStarted.partialWarning": "Some onboarding checks could not be loaded ({count}). Available steps remain interactive.",
   "getStarted.copySnippet": "Copy snippet",
   "getStarted.title": "Get started",
   "getStarted.description":
