@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { StatusPill } from '@svadmin/ui';
+  import {
+    CopyButton,
+    DataTableShell,
+    DetailDrawer,
+    FilterToolbar,
+    StatusPill,
+  } from '@svadmin/ui';
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { UserView, UserRoleView, UserPermissionView, ApplicationView, KeyedOperation, CollectionPayload, ValueEvent } from "#lib/management-view-types.js";
   import { onMount, tick } from "svelte";
   import { resolve } from "#lib/sveltekit-paths.js";
@@ -535,6 +542,13 @@
     load();
   }
 
+  function clearUserSearch() {
+    searchDraft = "";
+    search = "";
+    currentPage = 1;
+    load();
+  }
+
   function changePage(nextPage: number) {
     currentPage = nextPage;
     load();
@@ -833,43 +847,59 @@
   </a>
 {/if}
 
-<div class="flex min-w-0 flex-col items-stretch justify-between gap-4 mb-6 sm:flex-row sm:flex-wrap sm:items-center">
-  <div class="min-w-0 shrink-0">
-    <h2 class="whitespace-nowrap text-2xl font-bold text-surface-900">{t("Users")}</h2>
-    {#if !loading}
-      <p class="text-sm text-surface-400 mt-1">
-        {t("users.userCount", { count: totalUsers })}
-      </p>
-    {/if}
-  </div>
-  <div class="flex w-full min-w-0 flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-    <form onsubmit={applySearch} class="flex min-w-0 flex-1 items-center gap-2">
-      <div class="relative min-w-0 flex-1 sm:w-64 max-w-full">
-        <span
-          class="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400 text-sm"
-          >⌕</span
-        ><input
-          bind:value={searchDraft}
-          placeholder={t("users.searchPlaceholder")}
-          class="w-full min-w-0 pl-8 pr-3 py-2 border border-surface-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
-        />
-      </div>
-      <button
-        type="submit"
-        class="shrink-0 whitespace-nowrap rounded-lg border border-surface-300 px-3 py-2 text-sm font-medium text-surface-700"
-        >{t("Apply")}</button
-      >
-    </form>
+<div class="mb-5 flex min-w-0 flex-wrap items-start justify-between gap-4">
+  <ContentPageHeader
+    title={t("Users")}
+    description={!loading ? t("users.userCount", { count: totalUsers }) : ""}
+    headingLevel="h2"
+  />
+  <div class="flex flex-wrap items-center gap-2">
+    <a
+      href={resolve("/roles")}
+      class="rounded-lg border border-surface-300 bg-white px-3 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50"
+    >
+      {t("users.manageRoles")}
+    </a>
+    <a
+      href={resolve("/audit-logs?resource_type=user")}
+      class="rounded-lg border border-surface-300 bg-white px-3 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50"
+    >
+      {t("users.auditLogs")}
+    </a>
     <button
       type="button"
       disabled={!showCreate &&
         (!mutationStorageReady || userResourceBusy("new"))}
       onclick={() => (showCreate = !showCreate)}
-      class="self-start shrink-0 whitespace-nowrap rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
+      class="shrink-0 whitespace-nowrap rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
       >{showCreate ? t("Cancel") : `+ ${t("users.new")}`}</button
     >
   </div>
 </div>
+
+<form onsubmit={applySearch} class="mb-4">
+  <FilterToolbar
+    bind:query={searchDraft}
+    placeholder={t("users.searchPlaceholder")}
+    clearLabel={t("audit.clearFilters")}
+  >
+    {#snippet actions()}
+      <button
+        type="submit"
+        class="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
+        >{t("Apply")}</button
+      >
+      {#if search}
+        <button
+          type="button"
+          onclick={clearUserSearch}
+          class="rounded-lg bg-surface-100 px-3 py-1.5 text-sm font-medium text-surface-700 hover:bg-surface-200"
+          >{t("Clear filters")}</button
+        >
+      {/if}
+    {/snippet}
+  </FilterToolbar>
+</form>
 
 {#if mutationStorageError}
   <div
@@ -910,92 +940,107 @@
 
 {#if error}
   <div
-    class="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 mb-4 flex items-start justify-between gap-3"
+    class="mb-4 flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
   >
     <span>{errorMessage(error)}</span>
     <button
       onclick={() => (error = null)}
-      class="text-red-400 hover:text-red-600 shrink-0">&times;</button
+      class="shrink-0 text-red-400 hover:text-red-600">&times;</button
     >
   </div>
 {/if}
 
-{#if showCreate}
-  <section class="console-card mb-6 p-6">
-    <h3 class="text-lg font-semibold text-surface-900">{t("users.new")}</h3>
-    <div class="mt-4 grid gap-4 md:grid-cols-2">
-      <div>
-        <label
-          for="new-user-email"
-          class="mb-1 block text-sm font-medium text-surface-700"
-          >{t("Email")}</label
-        ><input
-          id="new-user-email"
-          type="email"
-          bind:value={newUser.email}
-          class="w-full"
-        />
-      </div>
-      <div>
-        <label
-          for="new-user-password"
-          class="mb-1 block text-sm font-medium text-surface-700"
-          >{t("Password")}</label
-        ><input
-          id="new-user-password"
-          type="password"
-          bind:value={newUser.password}
-          class="w-full"
-        />
-      </div>
+<DetailDrawer
+  open={showCreate}
+  title={t("users.new")}
+  description={t("users.createDrawerDescription")}
+  width="max-w-lg w-full"
+  onClose={() => (showCreate = false)}
+>
+  <div class="space-y-4">
+    <div>
+      <label
+        for="new-user-email"
+        class="mb-1 block text-sm font-medium text-surface-700"
+        >{t("Email")}</label
+      ><input
+        id="new-user-email"
+        type="email"
+        bind:value={newUser.email}
+        class="w-full"
+      />
     </div>
-    <button
-      disabled={!newUser.email.trim() ||
-        !newUser.password ||
-        !mutationStorageReady ||
-        userResourceBusy("new")}
-      onclick={handleCreateUser}
-      class="mt-4 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-      >{t("Create")}</button
-    >
-  </section>
-{/if}
+    <div>
+      <label
+        for="new-user-password"
+        class="mb-1 block text-sm font-medium text-surface-700"
+        >{t("Password")}</label
+      ><input
+        id="new-user-password"
+        type="password"
+        bind:value={newUser.password}
+        class="w-full"
+      />
+    </div>
+    <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+      <button
+        type="button"
+        onclick={() => (showCreate = false)}
+        class="rounded-lg border border-surface-300 px-4 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50"
+        >{t("Cancel")}</button
+      >
+      <button
+        disabled={!newUser.email.trim() ||
+          !newUser.password ||
+          !mutationStorageReady ||
+          userResourceBusy("new")}
+        onclick={handleCreateUser}
+        class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >{t("Create")}</button
+      >
+    </div>
+  </div>
+</DetailDrawer>
 
 {#if loading}
   <p class="text-surface-400">{t("Loading...")}</p>
 {:else if filteredUsers.length === 0}
   <div
-    class="bg-surface-50 rounded-xl border border-surface-200 p-8 text-center"
+    class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center"
   >
     <p class="text-surface-500">
       {search ? t("users.searchPlaceholder") : t("No users found")}
     </p>
   </div>
 {:else}
-  <div class="max-w-full bg-white rounded-xl border border-surface-200 overflow-x-auto">
+  <DataTableShell
+    caption={t("users.tableCaption")}
+    count={totalUsers}
+    stickyActions
+  >
     <table class="w-full min-w-[48rem] whitespace-nowrap text-sm">
-      <thead class="bg-surface-50 border-b border-surface-200">
+      <thead class="border-b border-surface-200 bg-surface-50">
         <tr>
-          <th class="text-left px-4 py-3 font-medium text-surface-600"
+          <th class="px-4 py-3 text-left font-medium text-surface-600"
             >{t("Users")}</th
           >
-          <th class="text-left px-4 py-3 font-medium text-surface-600"
+          <th class="px-4 py-3 text-left font-medium text-surface-600"
             >{t("users.active")}</th
           >
-          <th class="text-left px-4 py-3 font-medium text-surface-600"
+          <th class="px-4 py-3 text-left font-medium text-surface-600"
             >{t("users.lastSignIn")}</th
           >
-          <th class="text-left px-4 py-3 font-medium text-surface-600"
+          <th class="px-4 py-3 text-left font-medium text-surface-600"
             >{t("users.createdAt")}</th
           >
-          <th class="text-right px-4 py-3 font-medium text-surface-600"></th>
+          <th class="px-4 py-3 text-right font-medium text-surface-600"></th>
         </tr>
       </thead>
       <tbody>
         {#each filteredUsers as user (user.id)}
           {@const suspended = isSuspended(user)}
           <tr
-            class="border-b border-surface-100 hover:bg-surface-50/60 cursor-pointer transition-colors"
+            class="cursor-pointer border-b border-surface-100 transition-colors hover:bg-surface-50/60"
             onclick={() => openDrawer(user)}
           >
             <td class="px-4 py-3">
@@ -1004,21 +1049,26 @@
                   <img
                     src={avatarUrl(user)}
                     alt=""
-                    class="w-9 h-9 rounded-full object-cover bg-surface-100"
+                    class="h-9 w-9 rounded-full bg-surface-100 object-cover"
                   />
                 {:else}
                   <div
-                    class="w-9 h-9 rounded-full bg-brand-100 text-brand-700 grid place-items-center text-xs font-semibold"
+                    class="grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700"
                   >
                     {initials(user)}
                   </div>
                 {/if}
                 <div class="min-w-0">
-                  <div class="font-medium text-surface-900 truncate">
+                  <div class="truncate font-medium text-surface-900">
                     {displayName(user)}
                   </div>
-                  <div class="text-xs text-surface-400 truncate">
-                    {user.email || user.id}
+                  <div class="flex items-center gap-1.5 text-xs text-surface-400">
+                    <span class="max-w-[16rem] truncate">{user.email || user.id}</span>
+                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <!-- svelte-ignore a11y_no_static_element_interactions -->
+                    <span onclick={(e) => e.stopPropagation()}>
+                      <CopyButton value={user.id} description={t("users.userId")} />
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1035,10 +1085,10 @@
             <td class="px-4 py-3 text-surface-500"
               >{formatDay(user.created_at) || "-"}</td
             >
-            <td class="px-4 py-3 text-right relative">
+            <td class="relative px-4 py-3 text-right">
               <button
                 onclick={(e) => toggleMenu(user.id, e)}
-                class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-surface-500 hover:bg-surface-100 hover:text-surface-700"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-surface-500 hover:bg-surface-100 hover:text-surface-700"
                 aria-label={t("users.moreActions")}>⋯</button
               >
               {#if openMenuId === user.id}
@@ -1058,16 +1108,25 @@
                   style:top={`${openMenuPosition?.top ?? 0}px`}
                   style:left={`${openMenuPosition?.left ?? 0}px`}
                   style:visibility={openMenuPosition ? "visible" : "hidden"}
-                  class="fixed z-30 w-44 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-y-auto bg-white rounded-lg border border-surface-200 shadow-lg py-1 text-left"
+                  class="fixed z-30 w-44 max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-surface-200 bg-white py-1 text-left shadow-lg"
                 >
                   <a
                     href={resolve(
                       `/users/${encodeURIComponent(user.id)}/settings`,
                     )}
                     onclick={(e) => e.stopPropagation()}
-                    class="block w-full px-3 py-2 text-sm text-surface-700 hover:bg-surface-50 text-left"
+                    class="block w-full px-3 py-2 text-left text-sm text-surface-700 hover:bg-surface-50"
                   >
                     {t("users.viewDetails")}
+                  </a>
+                  <a
+                    href={resolve(
+                      `/audit-logs?resource_type=user&resource_id=${encodeURIComponent(user.id)}`,
+                    )}
+                    onclick={(e) => e.stopPropagation()}
+                    class="block w-full px-3 py-2 text-left text-sm text-surface-700 hover:bg-surface-50"
+                  >
+                    {t("users.auditLogs")}
                   </a>
                   <button
                     type="button"
@@ -1099,7 +1158,7 @@
         {/each}
       </tbody>
     </table>
-  </div>
+  </DataTableShell>
   <div class="mt-4 flex items-center justify-between text-sm text-surface-500">
     <span>{t("pagination.page", { page: currentPage })}</span>
     <div class="flex gap-2">
@@ -1118,72 +1177,51 @@
   </div>
 {/if}
 
-{#if selectedUser}
-  {@const detail = selectedUser}
-  {@const suspended = isSuspended(detail)}
-  <div class="fixed inset-0 z-40 flex justify-end">
-    <!-- 遮罩 -->
-    <button
-      class="absolute inset-0 bg-surface-900/30 backdrop-blur-[1px]"
-      onclick={() => (selectedUser = null)}
-      aria-label={t("users.close")}
-    ></button>
-    <!-- 抽屉 -->
-    <aside
-      class="relative w-full max-w-xl h-full bg-surface-50 shadow-2xl flex flex-col"
-    >
-      <header
-        class="bg-white border-b border-surface-200 px-6 py-5 flex items-start justify-between gap-4"
-      >
-        <div class="flex items-center gap-3 min-w-0">
-          {#if avatarUrl(detail)}
-            <img
-              src={avatarUrl(detail)}
-              alt=""
-              class="w-11 h-11 rounded-full object-cover bg-surface-100"
-            />
-          {:else}
-            <div
-              class="w-11 h-11 rounded-full bg-brand-100 text-brand-700 grid place-items-center text-sm font-semibold"
-            >
-              {initials(detail)}
-            </div>
-          {/if}
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <h3 class="text-lg font-semibold text-surface-900 truncate">
-                {displayName(detail)}
-              </h3>
-              {#if suspended}
-                <span
-                  class="shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-50 text-red-700"
-                  >{t("users.suspended")}</span
-                >
-              {:else}
-                <span
-                  class="shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700"
-                  >{t("users.active")}</span
-                >
-              {/if}
-            </div>
-            <p class="text-sm text-surface-400 truncate">
-              {detail.email || detail.id}
-            </p>
-          </div>
+<DetailDrawer
+  open={Boolean(selectedUser)}
+  title={selectedUser ? String(displayName(selectedUser)) : t("users.detailDrawerTitle")}
+  description={selectedUser ? String(selectedUser.email || selectedUser.id) : ""}
+  statusLabel={selectedUser
+    ? isSuspended(selectedUser)
+      ? t("users.suspended")
+      : t("users.active")
+    : ""}
+  statusTone={selectedUser ? (isSuspended(selectedUser) ? "danger" : "success") : "neutral"}
+  closeLabel={t("users.close")}
+  width="max-w-xl w-full sm:max-w-2xl"
+  onClose={() => (selectedUser = null)}
+>
+  {#if selectedUser}
+    {@const detail = selectedUser}
+    {@const suspended = isSuspended(detail)}
+    <div class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-surface-200 bg-surface-50 px-4 py-3">
+        <div class="flex items-center gap-2 font-mono text-xs text-surface-600">
+          <span class="truncate">{detail.id}</span>
+          <CopyButton value={detail.id} description={t("users.userId")} />
         </div>
-        <button
-          onclick={() => (selectedUser = null)}
-          class="shrink-0 w-8 h-8 grid place-items-center rounded-lg text-surface-400 hover:bg-surface-100 hover:text-surface-600"
-          aria-label={t("users.close")}>&times;</button
-        >
-      </header>
+        <div class="flex flex-wrap items-center gap-2">
+          <a
+            href={resolve(`/users/${encodeURIComponent(detail.id)}/settings`)}
+            class="rounded-lg border border-surface-300 bg-white px-2.5 py-1 text-xs font-semibold text-surface-700 hover:bg-surface-50"
+            >{t("users.viewDetails")}</a
+          >
+          <a
+            href={resolve(
+              `/audit-logs?resource_type=user&resource_id=${encodeURIComponent(detail.id)}`,
+            )}
+            class="rounded-lg border border-surface-200 bg-white px-2.5 py-1 text-xs font-medium text-surface-600 hover:bg-surface-50"
+            >{t("users.auditLogs")}</a
+          >
+        </div>
+      </div>
 
       <!-- 页签 -->
-      <nav class="bg-white border-b border-surface-200 px-6 flex gap-1">
+      <nav class="flex gap-1 border-b border-surface-200">
         {#each [["profile", t("users.profile")], ["security", t("users.security")], ["connectedAccounts", t("users.connectedAccounts")], ["rolesPermissions", t("users.rolesPermissions")]] as [key, label] (key)}
           <button
             onclick={() => key && switchTab(key)}
-            class="px-3 py-3 text-sm font-medium border-b-2 -mb-px transition-colors {activeTab ===
+            class="-mb-px border-b-2 px-3 py-2.5 text-sm font-medium transition-colors {activeTab ===
             key
               ? 'border-brand-600 text-brand-600'
               : 'border-transparent text-surface-500 hover:text-surface-700'}"
@@ -1192,214 +1230,212 @@
         {/each}
       </nav>
 
-      <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-        {#if drawerLoading}
-          <p class="text-surface-400 text-sm">{t("Loading...")}</p>
-        {:else if activeTab === "profile"}
-          <dl
-            class="bg-white rounded-xl border border-surface-200 divide-y divide-surface-100"
-          >
-            {#each [["users.userId", detail.id], ["Email", detail.email || "-"], ["Phone", detail.phone || "-"], ["users.provider", providers(detail)
-                  .map((p) => providerLabel(p))
-                  .join(" · ") || "-"], ["users.lastSignIn", formatDate(detail.last_sign_in_at) || t("users.never")], ["users.createdAt", formatDay(detail.created_at) || "-"], ["users.suspendedUntil", suspended ? formatDay(detail.banned_until) || detail.banned_until : null]] as [labelKey, value] (labelKey)}
-              {#if value}
-                <div class="px-4 py-3 flex items-center justify-between gap-4">
-                  <dt class="text-sm text-surface-500">{t(labelKey || "")}</dt>
-                  <dd
-                    class="text-sm text-surface-900 font-medium text-right break-all"
-                  >
-                    {value}
-                  </dd>
-                </div>
-              {/if}
-            {/each}
-          </dl>
-        {:else if activeTab === "security"}
-          <!-- MFA 因子：真实列表，点击重置，无需手填 ID -->
-          <section>
-            <h4 class="text-sm font-semibold text-surface-700 mb-2">
-              {t("users.mfaFactors")}
-            </h4>
-            <div
-              class="bg-white rounded-xl border border-surface-200 divide-y divide-surface-100"
-            >
-              {#each (detail.factors || []).filter((factor) => factor.factor_type === "totp") as factor (factor.id)}
-                <div class="px-4 py-3 flex items-center justify-between gap-3">
-                  <div class="min-w-0">
-                    <div class="text-sm font-medium text-surface-900">
-                      {factorTypeLabel(factor.factor_type)}
-                    </div>
-                    <div class="text-xs text-surface-400">
-                      {factor.friendly_name || factor.id}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={!mutationStorageReady || userResourceBusy(detail.id)}
-                    onclick={() => handleResetFactor(factor.id)}
-                    class="shrink-0 rounded-md border border-red-200 px-2.5 py-1 text-xs text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >{t("Reset Factor")}</button
-                  >
-                </div>
-              {:else}
-                <div class="px-4 py-6 text-center text-sm text-surface-400">
-                  {t("users.noMfaFactors")}
-                </div>
-              {/each}
-            </div>
-          </section>
-
-        {:else if activeTab === "connectedAccounts"}
+      {#if drawerLoading}
+        <p class="text-sm text-surface-400">{t("Loading...")}</p>
+      {:else if activeTab === "profile"}
+        <dl
+          class="divide-y divide-surface-100 rounded-xl border border-surface-200 bg-white"
+        >
+          {#each [["users.userId", detail.id], ["Email", detail.email || "-"], ["Phone", detail.phone || "-"], ["users.provider", providers(detail)
+                .map((p) => providerLabel(p))
+                .join(" · ") || "-"], ["users.lastSignIn", formatDate(detail.last_sign_in_at) || t("users.never")], ["users.createdAt", formatDay(detail.created_at) || "-"], ["users.suspendedUntil", suspended ? formatDay(detail.banned_until) || detail.banned_until : null]] as [labelKey, value] (labelKey)}
+            {#if value}
+              <div class="flex items-center justify-between gap-4 px-4 py-3">
+                <dt class="text-sm text-surface-500">{t(labelKey || "")}</dt>
+                <dd
+                  class="break-all text-right text-sm font-medium text-surface-900"
+                >
+                  {value}
+                </dd>
+              </div>
+            {/if}
+          {/each}
+        </dl>
+      {:else if activeTab === "security"}
+        <!-- MFA 因子：真实列表，点击重置，无需手填 ID -->
+        <section>
+          <h4 class="mb-2 text-sm font-semibold text-surface-700">
+            {t("users.mfaFactors")}
+          </h4>
           <div
-            class="bg-white rounded-xl border border-surface-200 divide-y divide-surface-100"
+            class="divide-y divide-surface-100 rounded-xl border border-surface-200 bg-white"
           >
-            {#each detail.identities || [] as identity (identity.id)}
-              <div class="px-4 py-3 flex items-center justify-between gap-3">
-                <div class="min-w-0 flex items-center gap-3">
-                  <span
-                    class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-md bg-surface-100 text-surface-700 text-xs font-medium"
-                    >{providerLabel(identity.provider)}</span
-                  >
-                  <div class="min-w-0">
-                    <div class="text-sm font-medium text-surface-900 truncate">
-                      {identity.identity_data?.["email"] ||
-                        identity.identity_data?.["name"] ||
-                        identity.identity_id ||
-                        identity.id}
-                    </div>
-                    <div class="text-xs text-surface-400">
-                      {formatDate(identity.last_sign_in_at) ||
-                        formatDate(identity.created_at) ||
-                        ""}
-                    </div>
+            {#each (detail.factors || []).filter((factor) => factor.factor_type === "totp") as factor (factor.id)}
+              <div class="flex items-center justify-between gap-3 px-4 py-3">
+                <div class="min-w-0">
+                  <div class="text-sm font-medium text-surface-900">
+                    {factorTypeLabel(factor.factor_type)}
+                  </div>
+                  <div class="text-xs text-surface-400">
+                    {factor.friendly_name || factor.id}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  disabled={!mutationStorageReady || userResourceBusy(detail.id)}
+                  onclick={() => handleResetFactor(factor.id)}
+                  class="shrink-0 rounded-md border border-red-200 px-2.5 py-1 text-xs text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >{t("Reset Factor")}</button
+                >
               </div>
             {:else}
               <div class="px-4 py-6 text-center text-sm text-surface-400">
-                {t("users.noIdentities")}
+                {t("users.noMfaFactors")}
               </div>
             {/each}
           </div>
-        {:else if activeTab === "rolesPermissions"}
-          <section>
-            <div class="mb-4 rounded-xl border border-surface-200 bg-white p-4">
-              <label
-                for="drawer-application-context"
-                class="mb-1 block text-sm font-medium text-surface-700"
-                >{t("users.applicationContext")}</label
-              >
-              {#if applicationLoadError}
-                <div class="flex items-center justify-between gap-3 text-sm text-red-700">
-                  <span>{t("users.applicationLoadFailed")}</span>
-                  <button
-                    onclick={loadApplications}
-                    class="shrink-0 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold hover:bg-red-50"
-                    >{t("users.retryApplications")}</button
-                  >
-                </div>
-              {:else if !applicationsLoaded}
-                <p class="text-sm text-surface-400">{t("Loading...")}</p>
-              {:else}
-                <select
-                  id="drawer-application-context"
-                  value={selectedApplicationId}
-                  onchange={changeApplication}
-                  class="w-full rounded-lg border border-surface-300 bg-white px-3 py-2 text-sm"
+        </section>
+
+      {:else if activeTab === "connectedAccounts"}
+        <div
+          class="divide-y divide-surface-100 rounded-xl border border-surface-200 bg-white"
+        >
+          {#each detail.identities || [] as identity (identity.id)}
+            <div class="flex items-center justify-between gap-3 px-4 py-3">
+              <div class="flex min-w-0 items-center gap-3">
+                <span
+                  class="inline-flex shrink-0 items-center rounded-md bg-surface-100 px-2 py-0.5 text-xs font-medium text-surface-700"
+                  >{providerLabel(identity.provider)}</span
                 >
-                  <option value="">{t("users.projectWide")}</option>
-                  {#each applications as application (applicationId(application))}
-                    <option value={applicationId(application)}>
-                      {applicationLabel(application)}
-                    </option>
-                  {/each}
-                </select>
-              {/if}
-            </div>
-            <h4 class="text-sm font-semibold text-surface-700 mb-2">
-              {t("users.assignedRoles")}
-            </h4>
-            <div
-              class="bg-white rounded-xl border border-surface-200 divide-y divide-surface-100"
-            >
-              {#if rolesPermissionsLoading}
-                <div class="px-4 py-6 text-center text-sm text-surface-400">
-                  {t("Loading...")}
+                <div class="min-w-0">
+                  <div class="truncate text-sm font-medium text-surface-900">
+                    {identity.identity_data?.["email"] ||
+                      identity.identity_data?.["name"] ||
+                      identity.identity_id ||
+                      identity.id}
+                  </div>
+                  <div class="text-xs text-surface-400">
+                    {formatDate(identity.last_sign_in_at) ||
+                      formatDate(identity.created_at) ||
+                      ""}
+                  </div>
                 </div>
-              {:else}
-                {#each roles as assignment (roleKey(assignment))}
-                  {@const role = roleFromAssignment(assignment)}
-                  <div class="px-4 py-3 flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                      <div class="text-sm font-medium text-surface-900 truncate">
-                        {role.name}
-                      </div>
-                      {#if role.description}<div
-                          class="text-xs text-surface-400 truncate"
-                        >
-                          {role.description}
-                        </div>{/if}
-                    </div>
-                  </div>
-                {:else}
-                  <div class="px-4 py-6 text-center text-sm text-surface-400">
-                    {t("users.noRoles")}
-                  </div>
-                {/each}
-              {/if}
+              </div>
             </div>
-          </section>
-          <section>
-            <h4 class="text-sm font-semibold text-surface-700 mb-2">
-              {t("users.permissions")}
-            </h4>
-            <p class="text-xs text-surface-400 mb-1">
-              {t("users.permissionsHint")}
-            </p>
-            <p class="text-xs text-surface-500 mb-3">
-              {t("users.permissionsSource")}
-            </p>
-            {#if rolesPermissionsLoading}
-              <div
-                class="bg-white rounded-xl border border-surface-200 px-4 py-6 text-center text-sm text-surface-400"
+          {:else}
+            <div class="px-4 py-6 text-center text-sm text-surface-400">
+              {t("users.noIdentities")}
+            </div>
+          {/each}
+        </div>
+      {:else if activeTab === "rolesPermissions"}
+        <section>
+          <div class="mb-4 rounded-xl border border-surface-200 bg-white p-4">
+            <label
+              for="drawer-application-context"
+              class="mb-1 block text-sm font-medium text-surface-700"
+              >{t("users.applicationContext")}</label
+            >
+            {#if applicationLoadError}
+              <div class="flex items-center justify-between gap-3 text-sm text-red-700">
+                <span>{t("users.applicationLoadFailed")}</span>
+                <button
+                  onclick={loadApplications}
+                  class="shrink-0 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold hover:bg-red-50"
+                  >{t("users.retryApplications")}</button
+                >
+              </div>
+            {:else if !applicationsLoaded}
+              <p class="text-sm text-surface-400">{t("Loading...")}</p>
+            {:else}
+              <select
+                id="drawer-application-context"
+                value={selectedApplicationId}
+                onchange={changeApplication}
+                class="w-full rounded-lg border border-surface-300 bg-white px-3 py-2 text-sm"
               >
+                <option value="">{t("users.projectWide")}</option>
+                {#each applications as application (applicationId(application))}
+                  <option value={applicationId(application)}>
+                    {applicationLabel(application)}
+                  </option>
+                {/each}
+              </select>
+            {/if}
+          </div>
+          <h4 class="mb-2 text-sm font-semibold text-surface-700">
+            {t("users.assignedRoles")}
+          </h4>
+          <div
+            class="divide-y divide-surface-100 rounded-xl border border-surface-200 bg-white"
+          >
+            {#if rolesPermissionsLoading}
+              <div class="px-4 py-6 text-center text-sm text-surface-400">
                 {t("Loading...")}
               </div>
-            {:else if permissions.length}
-              <div class="grid gap-2">
-                {#each permissions as perm (permissionKey(perm))}
-                  {@const item = normalizePermission(perm)}
-                  {@const label = permissionLabel(item, t)}
-                  {@const description = permissionDescription(item, t)}
-                  <div
-                    class="bg-white border border-surface-200 rounded-lg px-3 py-2"
-                  >
-                    <div class="flex items-center justify-between gap-3">
-                      <span
-                        class="text-sm font-medium text-surface-900 truncate"
-                        title={item.name}>{label}</span
-                      >
-                      <code
-                        class="shrink-0 inline-block max-w-[12rem] truncate text-[11px] text-surface-400 bg-surface-50 border border-surface-100 rounded px-1.5 py-0.5"
-                        >{item.name}</code
-                      >
-                    </div>
-                    {#if description}
-                      <p class="text-xs text-surface-500 mt-1">{description}</p>
-                    {/if}
-                  </div>
-                {/each}
-              </div>
             {:else}
-              <div
-                class="bg-white rounded-xl border border-surface-200 px-4 py-6 text-center text-sm text-surface-400"
-              >
-                {t("users.noPermissions")}
-              </div>
+              {#each roles as assignment (roleKey(assignment))}
+                {@const role = roleFromAssignment(assignment)}
+                <div class="flex items-center justify-between gap-3 px-4 py-3">
+                  <div class="min-w-0">
+                    <div class="truncate text-sm font-medium text-surface-900">
+                      {role.name}
+                    </div>
+                    {#if role.description}<div
+                        class="truncate text-xs text-surface-400"
+                      >
+                        {role.description}
+                      </div>{/if}
+                  </div>
+                </div>
+              {:else}
+                <div class="px-4 py-6 text-center text-sm text-surface-400">
+                  {t("users.noRoles")}
+                </div>
+              {/each}
             {/if}
-          </section>
-        {/if}
-      </div>
-    </aside>
-  </div>
-{/if}
+          </div>
+        </section>
+        <section>
+          <h4 class="mb-2 text-sm font-semibold text-surface-700">
+            {t("users.permissions")}
+          </h4>
+          <p class="mb-1 text-xs text-surface-400">
+            {t("users.permissionsHint")}
+          </p>
+          <p class="mb-3 text-xs text-surface-500">
+            {t("users.permissionsSource")}
+          </p>
+          {#if rolesPermissionsLoading}
+            <div
+              class="rounded-xl border border-surface-200 bg-white px-4 py-6 text-center text-sm text-surface-400"
+            >
+              {t("Loading...")}
+            </div>
+          {:else if permissions.length}
+            <div class="grid gap-2">
+              {#each permissions as perm (permissionKey(perm))}
+                {@const item = normalizePermission(perm)}
+                {@const label = permissionLabel(item, t)}
+                {@const description = permissionDescription(item, t)}
+                <div
+                  class="rounded-lg border border-surface-200 bg-white px-3 py-2"
+                >
+                  <div class="flex items-center justify-between gap-3">
+                    <span
+                      class="truncate text-sm font-medium text-surface-900"
+                      title={item.name}>{label}</span
+                    >
+                    <code
+                      class="inline-block max-w-[12rem] shrink-0 truncate rounded border border-surface-100 bg-surface-50 px-1.5 py-0.5 text-[11px] text-surface-400"
+                      >{item.name}</code
+                    >
+                  </div>
+                  {#if description}
+                    <p class="mt-1 text-xs text-surface-500">{description}</p>
+                  {/if}
+                </div>
+              {/each}
+            </div>
+          {:else}
+            <div
+              class="rounded-xl border border-surface-200 bg-white px-4 py-6 text-center text-sm text-surface-400"
+            >
+              {t("users.noPermissions")}
+            </div>
+          {/if}
+        </section>
+      {/if}
+    </div>
+  {/if}
+</DetailDrawer>
