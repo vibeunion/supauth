@@ -17,9 +17,9 @@
     "test": "bun test --isolate src/__tests__"
   },
   "dependencies": {
-    "@supacloud/app": "0.40.0",
-    "@supacloud/db": "0.27.0",
-    "@supacloud/db-zenstack": "0.3.3",
+    "@supacloud/app": "0.40.1",
+    "@supacloud/db": "0.27.1",
+    "@supacloud/db-zenstack": "0.4.0",
     "@supacloud/elysia": "0.43.1",
     "@supauth/shared": "workspace:*",
     "@zenstackhq/schema": "3.10.0",
@@ -28,7 +28,7 @@
     "elysia": "2.0.0-rc.4",
     "fflate": "^0.8.3",
     "file-type": "^22.3.0",
-    "jose": "^6.2.15",
+    "jose": "^6.3.0",
     "pinyin-pro": "^3.29.5",
     "typebox": "1.4.3"
   },

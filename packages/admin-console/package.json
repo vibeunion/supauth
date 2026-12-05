@@ -24,10 +24,10 @@
     "@svadmin/core": "^0.84.5",
     "@svadmin/sso": "^0.13.42",
     "@svadmin/sveltekit": "^0.13.40",
-    "@svadmin/ui": "^0.139.0",
-    "@tailwindcss/vite": "^4.3.3",
+    "@svadmin/ui": "^0.140.0",
+    "@tailwindcss/vite": "^4.3.5",
     "@tanstack/svelte-query": "^6.4.7",
-    "tailwindcss": "^4.3.3"
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^4.0.1",
