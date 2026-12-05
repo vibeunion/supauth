@@ -507,7 +507,10 @@ describe('hostedPageRoutes', () => {
     expectHosted(body).toContain("value.includes('invalid login credentials')");
     expectHosted(body).toContain("value.includes('invalid_credentials')");
     expectHosted(body).toContain("setMessage('error', loginResponseMessage(error))");
-    expectHosted(body).toContain('const email = normalizeEmailInput(emailInput.value);');
+    expectHosted(body).toContain('const address = normalizeEmailInput(emailInput.value);');
+    expectHosted(body).toContain('emailInput.value = address;');
+    expectHosted(body).toContain('defaultEmailDomain = experience.default_email_domain;');
+    expectHosted(body).toContain("const email = defaultEmailDomain && !address.includes('@') ? `${address}@${defaultEmailDomain}` : address;");
     expectHosted(body).toContain("setMessage('error', t('emailInvalid'))");
     expectHosted(body).toContain("setMessage('error', t('passwordRequired'))");
     expectHosted(body).toContain("setMessage('error', responseMessage(error, t('networkError')))");
