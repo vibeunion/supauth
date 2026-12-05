@@ -200,7 +200,7 @@ describe("CNB issues 5-9 regressions", () => {
   });
 
   test("contains the complete Chinese copy required by issues 5-9", async () => {
-    const translations = await source("./i18n.js");
+    const translations = await source("./i18n/zh-CN.js");
 
     for (const expectedCopy of [
       '"dashboard.currentCapabilities": "当前平台能力"',

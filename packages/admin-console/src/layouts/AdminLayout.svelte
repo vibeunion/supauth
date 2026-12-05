@@ -1,25 +1,43 @@
 <script lang="ts">
-  import { afterNavigate, beforeNavigate } from '$app/navigation';
+  import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
   import { base } from '#lib/sveltekit-paths.js';
   import { page } from '$app/state';
   import { onMount, tick, type Snippet } from 'svelte';
+  import { getAuthProvider, type Identity } from '@svadmin/core';
+  import { ActionPalette, Breadcrumbs, Button, StatusPill } from '@svadmin/ui';
   import { t } from '#lib/i18n.js';
   import { createAdminLogoutController } from '#lib/admin-logout.js';
   import { brand, loadBrand } from '#lib/brand.svelte.js';
-  import { navigationSections, isNavigationEntryActive, resolveConsolePath } from '#lib/navigation.js';
+  import {
+    buildConsoleQuickJumpItems,
+    isNavigationEntryActive,
+    navigationSections,
+    resolveConsoleBreadcrumbs,
+    resolveConsolePath,
+  } from '#lib/navigation.js';
   import { initializeAdminAuthProvider, supaoauthAuthProvider } from '#lib/providers/auth.js';
-  import { Button } from '@svadmin/ui';
+
+  const NAV_COLLAPSED_STORAGE_KEY = 'supaoauth.admin.nav-collapsed.v1';
 
   let { children }: { children: Snippet } = $props();
   let loggingOut = $state(false);
   let logoutError = $state('');
   let mobileNavigationOpen = $state(false);
+  let quickJumpOpen = $state(false);
+  let collapsedSections = $state<Record<string, boolean>>({});
+  let currentIdentity = $state<Identity | null>(null);
+  let identityRoles = $state<string[]>([]);
   let mobileNavigationTrigger = $state<HTMLButtonElement>();
   let mobileNavigationCloseButton = $state<HTMLButtonElement>();
   let restoreFocusAfterNavigation = false;
 
   // 启动时拉取系统品牌名（sign-in-experience.page_title）
   loadBrand();
+
+  const breadcrumbs = $derived(
+    resolveConsoleBreadcrumbs(page.url.pathname, base, t),
+  );
+  const quickJumpActions = $derived(buildConsoleQuickJumpItems(base, t));
 
   const logoutController = createAdminLogoutController({
     initializeProvider: initializeAdminAuthProvider,
@@ -36,6 +54,82 @@
 
   function handleLogout() {
     return logoutController.run();
+  }
+
+  function loadCollapsedSections() {
+    try {
+      const raw = window.localStorage.getItem(NAV_COLLAPSED_STORAGE_KEY);
+      if (!raw) return;
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const next: Record<string, boolean> = {};
+        for (const [key, value] of Object.entries(parsed)) {
+          if (typeof value === 'boolean') next[key] = value;
+        }
+        collapsedSections = next;
+      }
+    } catch {
+      // Ignore storage read errors.
+    }
+  }
+
+  function persistCollapsedSections(next: Record<string, boolean>) {
+    try {
+      window.localStorage.setItem(NAV_COLLAPSED_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage write errors.
+    }
+  }
+
+  function sectionHasActiveEntry(section: (typeof navigationSections)[number]) {
+    return section.entries.some((entry) =>
+      isNavigationEntryActive(page.url.pathname, base, entry.path),
+    );
+  }
+
+  function isSectionCollapsed(section: (typeof navigationSections)[number]) {
+    if (sectionHasActiveEntry(section)) return false;
+    return collapsedSections[section.labelKey] === true;
+  }
+
+  function toggleSection(labelKey: string) {
+    const next = {
+      ...collapsedSections,
+      [labelKey]: !(collapsedSections[labelKey] === true),
+    };
+    collapsedSections = next;
+    persistCollapsedSections(next);
+  }
+
+  async function loadCurrentIdentity() {
+    try {
+      const authProvider = getAuthProvider({ optional: true }) ?? supaoauthAuthProvider;
+      const [identityResult, permissionResult] = await Promise.allSettled([
+        authProvider.getIdentity?.(),
+        authProvider.getPermissions?.(),
+      ]);
+      if (identityResult.status === 'fulfilled' && identityResult.value) {
+        currentIdentity = identityResult.value;
+      }
+      if (
+        permissionResult.status === 'fulfilled' &&
+        permissionResult.value &&
+        typeof permissionResult.value === 'object' &&
+        'roles' in permissionResult.value &&
+        Array.isArray(permissionResult.value.roles)
+      ) {
+        identityRoles = permissionResult.value.roles.filter(
+          (role): role is string => typeof role === 'string' && role.length > 0,
+        );
+      }
+    } catch {
+      // Graceful fallback when identity probe fails.
+    }
+  }
+
+  function handleQuickJumpExecute(actionId: string) {
+    quickJumpOpen = false;
+    void goto(resolveConsolePath(actionId, base));
   }
 
   async function openMobileNavigation() {
@@ -58,7 +152,13 @@
       .filter((target) => target instanceof HTMLElement);
   }
 
-  function handleMobileNavigationKeydown(event: KeyboardEvent) {
+  function handleWindowKeydown(event: KeyboardEvent) {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      quickJumpOpen = !quickJumpOpen;
+      return;
+    }
+
     if (!mobileNavigationOpen) return;
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -106,6 +206,8 @@
   });
 
   onMount(() => {
+    loadCollapsedSections();
+    void loadCurrentIdentity();
     const desktopQuery = window.matchMedia('(min-width: 768px)');
     const handleBreakpointChange = (event: MediaQueryListEvent) => {
       if (event.matches) void closeMobileNavigationForDesktop();
@@ -115,7 +217,7 @@
   });
 </script>
 
-<svelte:window onkeydown={handleMobileNavigationKeydown} />
+<svelte:window onkeydown={handleWindowKeydown} />
 
 {#snippet navigationPanel(sectionIdPrefix: string)}
   <div class="flex h-[70px] shrink-0 flex-col justify-center border-b border-surface-100 px-6">
@@ -128,52 +230,83 @@
     </p>
   </div>
 
-  <div class="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+  <div class="flex-1 space-y-4 overflow-y-auto px-3 py-4">
     {#each navigationSections as navigationSection (navigationSection.labelKey)}
       {@const sectionLabelId = `${sectionIdPrefix}-${navigationSection.labelKey}`}
+      {@const collapsed = isSectionCollapsed(navigationSection)}
       <section aria-labelledby={sectionLabelId}>
-        <p id={sectionLabelId} class="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-surface-400">
-          {t(navigationSection.labelKey)}
-        </p>
-        <div class="space-y-1">
-          {#each navigationSection.entries as navigationEntry (navigationEntry.path)}
-            {@const isActive = isNavigationEntryActive(page.url.pathname, base, navigationEntry.path)}
-            <a
-              href={resolveConsolePath(navigationEntry.path, base)}
-              aria-current={isActive ? 'page' : undefined}
-              class={[
-                'group flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors duration-150',
-                isActive
-                  ? 'bg-brand-50 font-semibold text-brand-700 shadow-sm ring-1 ring-brand-100'
-                  : 'text-surface-600 hover:text-surface-900',
-              ].join(' ')}
-            >
-              <span
-                aria-hidden="true"
+        <button
+          id={sectionLabelId}
+          type="button"
+          aria-expanded={!collapsed}
+          aria-label={t('layout.toggleSection', { section: t(navigationSection.labelKey) })}
+          onclick={() => toggleSection(navigationSection.labelKey)}
+          class="flex w-full items-center justify-between rounded-md px-3 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-surface-400 transition-colors hover:text-surface-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+        >
+          <span>{t(navigationSection.labelKey)}</span>
+          <span aria-hidden="true" class="text-[11px] font-normal text-surface-400">
+            {collapsed ? '+' : '−'}
+          </span>
+        </button>
+        {#if !collapsed}
+          <div class="space-y-1">
+            {#each navigationSection.entries as navigationEntry (navigationEntry.path)}
+              {@const isActive = isNavigationEntryActive(page.url.pathname, base, navigationEntry.path)}
+              <a
+                href={resolveConsolePath(navigationEntry.path, base)}
+                aria-current={isActive ? 'page' : undefined}
                 class={[
-                  'text-[16px] transition-colors duration-150',
-                  isActive ? 'text-brand-700' : 'text-surface-400 group-hover:text-surface-600',
+                  'group flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors duration-150',
+                  isActive
+                    ? 'bg-brand-50 font-semibold text-brand-700 shadow-sm ring-1 ring-brand-100'
+                    : 'text-surface-600 hover:bg-surface-100/70 hover:text-surface-900',
                 ].join(' ')}
               >
-                {navigationEntry.icon}
-              </span>
-              {t(navigationEntry.labelKey)}
-            </a>
-          {/each}
-        </div>
+                <span
+                  aria-hidden="true"
+                  class={[
+                    'text-[16px] transition-colors duration-150',
+                    isActive ? 'text-brand-700' : 'text-surface-400 group-hover:text-surface-600',
+                  ].join(' ')}
+                >
+                  {navigationEntry.icon}
+                </span>
+                {t(navigationEntry.labelKey)}
+              </a>
+            {/each}
+          </div>
+        {/if}
       </section>
     {/each}
   </div>
 
-  <div class="border-t border-surface-100 px-4 py-4">
-    <p class="px-2 text-xs font-medium text-surface-400">{brand.systemName}</p>
+  <div class="border-t border-surface-100 px-4 py-3.5">
+    {#if currentIdentity}
+      <div class="mb-2.5 rounded-lg border border-surface-200/80 bg-white px-3 py-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="truncate text-xs font-semibold text-surface-800" title={currentIdentity.email || currentIdentity.name}>
+            {currentIdentity.name || currentIdentity.email || t('layout.signedInAs')}
+          </span>
+          {#if identityRoles[0]}
+            <StatusPill tone="info" label={identityRoles[0]} class="shrink-0 text-[10px]" />
+          {/if}
+        </div>
+        {#if currentIdentity.email && currentIdentity.email !== currentIdentity.name}
+          <p class="mt-0.5 truncate text-[11px] text-surface-500" title={currentIdentity.email}>
+            {currentIdentity.email}
+          </p>
+        {/if}
+      </div>
+    {:else}
+      <p class="px-2 text-xs font-medium text-surface-400">{brand.systemName}</p>
+    {/if}
     <Button
       type="button"
       onclick={handleLogout}
       disabled={loggingOut}
       aria-busy={loggingOut}
       variant="outline"
-      class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm font-semibold text-surface-600 shadow-xs transition-colors hover:border-surface-300 hover:bg-surface-50 hover:text-surface-900 disabled:cursor-not-allowed disabled:opacity-60"
+      class="mt-1 flex w-full items-center justify-center gap-2 rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm font-semibold text-surface-600 shadow-xs transition-colors hover:border-surface-300 hover:bg-surface-50 hover:text-surface-900 disabled:cursor-not-allowed disabled:opacity-60"
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4">
         <path stroke-linecap="round" stroke-linejoin="round" d="M10 7V5.75A1.75 1.75 0 0 1 11.75 4h6.5A1.75 1.75 0 0 1 20 5.75v12.5A1.75 1.75 0 0 1 18.25 20h-6.5A1.75 1.75 0 0 1 10 18.25V17M14 12H3m0 0 3.5-3.5M3 12l3.5 3.5" />
@@ -204,19 +337,29 @@
         <span aria-hidden="true" class="text-xl font-bold leading-none text-brand-600">✦</span>
         <span class="truncate text-base font-bold text-surface-900">{brand.systemName}</span>
       </div>
-      <button
-        bind:this={mobileNavigationTrigger}
-        type="button"
-        aria-label={t('layout.openNavigation')}
-        aria-expanded={mobileNavigationOpen}
-        aria-controls="mobile-admin-navigation"
-        onclick={openMobileNavigation}
-        class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-surface-700 transition-colors hover:bg-surface-100 focus:outline-none focus:ring-2 focus:ring-brand-600"
-      >
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-6 w-6">
-          <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
-      </button>
+      <div class="flex items-center gap-1">
+        <button
+          type="button"
+          aria-label={t('layout.quickJump')}
+          onclick={() => (quickJumpOpen = true)}
+          class="inline-flex h-10 items-center gap-1 rounded-lg border border-surface-200 px-2.5 text-xs font-medium text-surface-600 hover:bg-surface-50"
+        >
+          ⌘K
+        </button>
+        <button
+          bind:this={mobileNavigationTrigger}
+          type="button"
+          aria-label={t('layout.openNavigation')}
+          aria-expanded={mobileNavigationOpen}
+          aria-controls="mobile-admin-navigation"
+          onclick={openMobileNavigation}
+          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-surface-700 transition-colors hover:bg-surface-100 focus:outline-none focus:ring-2 focus:ring-brand-600"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-6 w-6">
+            <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </div>
     </header>
 
     <nav
@@ -227,7 +370,19 @@
     </nav>
 
     <main id="admin-main-content" tabindex="-1" class="flex-1 overflow-auto bg-surface-50 pt-[70px] md:pt-0">
-      <div class="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div class="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-surface-200/80 pb-3">
+          <Breadcrumbs items={breadcrumbs} class="mb-0" />
+          <button
+            type="button"
+            data-quick-jump-trigger
+            onclick={() => (quickJumpOpen = true)}
+            class="inline-flex items-center gap-2 rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-surface-600 shadow-2xs transition-colors hover:border-surface-300 hover:text-surface-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+          >
+            <span>{t('layout.quickJump')}</span>
+            <kbd class="rounded border border-surface-200 bg-surface-50 px-1.5 py-0.5 font-mono text-[10px] text-surface-500">⌘K</kbd>
+          </button>
+        </div>
         {@render children()}
       </div>
     </main>
@@ -265,3 +420,10 @@
     </div>
   {/if}
 </div>
+
+<ActionPalette
+  bind:open={quickJumpOpen}
+  actions={quickJumpActions}
+  placeholder={t('layout.quickJumpPlaceholder')}
+  onExecuteAction={handleQuickJumpExecute}
+/>

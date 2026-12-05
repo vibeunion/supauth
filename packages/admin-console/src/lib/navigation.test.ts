@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { isNavigationEntryActive, navigationSections, resolveConsolePath } from './navigation.js';
+import {
+  buildConsoleQuickJumpItems,
+  isNavigationEntryActive,
+  navigationSections,
+  resolveConsoleBreadcrumbs,
+  resolveConsolePath,
+} from './navigation.js';
 
 describe('admin navigation', () => {
   it('keeps the Logto section order and visible entry count', () => {
@@ -49,5 +55,27 @@ describe('admin navigation', () => {
     for (const path of ['https://example.invalid', '//example.invalid', '/\\example.invalid', 'dashboard', '/\n/example.invalid']) {
       expect(() => resolveConsolePath(path, '/admin')).toThrow(TypeError);
     }
+  });
+
+  it('resolves breadcrumbs and quick-jump palette items for all canonical routes', () => {
+    const tr = (key: string) => key;
+    expect(resolveConsoleBreadcrumbs('/admin/applications/app-123/settings', '/admin', tr)).toEqual([
+      { label: 'nav.section.authentication' },
+      { label: 'nav.applications', href: '/admin/applications' },
+      { label: 'settings' },
+    ]);
+    expect(resolveConsoleBreadcrumbs('/admin/dashboard', '/admin', tr)).toEqual([
+      { label: 'nav.section.overview' },
+      { label: 'nav.dashboard' },
+    ]);
+
+    const items = buildConsoleQuickJumpItems('/admin', tr);
+    expect(items).toHaveLength(17);
+    expect(items[0]).toEqual({
+      id: '/get-started',
+      label: 'nav.getStarted',
+      category: 'nav.section.overview',
+      description: '/admin/get-started',
+    });
   });
 });

@@ -5,7 +5,10 @@ const editor = readFileSync(
   new URL('./components/sign-in-experience/BrandingEditor.svelte', import.meta.url),
   'utf8',
 );
-const translations = readFileSync(new URL('./i18n.js', import.meta.url), 'utf8');
+const translations = [
+  readFileSync(new URL('./i18n/en.js', import.meta.url), 'utf8'),
+  readFileSync(new URL('./i18n/zh-CN.js', import.meta.url), 'utf8'),
+].join('\n');
 
 describe('branding asset previews', () => {
   test('keeps the selected file as a valid local preview after upload', () => {

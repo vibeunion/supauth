@@ -72,3 +72,70 @@ export function resolveConsolePath(path, basePath) {
   const url = new URL(path, "https://supauth.invalid");
   return `${basePath}${url.pathname}${url.search}${url.hash}`;
 }
+
+/**
+ * @param {string} currentPath
+ * @param {string} basePath
+ */
+export function stripConsoleBasePath(currentPath, basePath) {
+  const normalizedBase = basePath.replace(/\/$/, "");
+  const normalizedPath = currentPath.replace(/\/$/, "") || "/";
+  if (!normalizedBase) return normalizedPath;
+  if (normalizedPath === normalizedBase) return "/";
+  return normalizedPath.startsWith(`${normalizedBase}/`)
+    ? normalizedPath.slice(normalizedBase.length) || "/"
+    : normalizedPath;
+}
+
+/**
+ * @param {string} currentPath
+ * @param {string} basePath
+ * @param {(key: string) => string} translate
+ * @returns {{ label: string; href?: string }[]}
+ */
+export function resolveConsoleBreadcrumbs(currentPath, basePath, translate) {
+  const relativePath = stripConsoleBasePath(currentPath, basePath);
+  /** @type {{ label: string; href?: string }[]} */
+  const crumbs = [{ label: translate("nav.dashboard"), href: resolveConsolePath("/dashboard", basePath) }];
+
+  for (const section of navigationSections) {
+    for (const entry of section.entries) {
+      if (relativePath === entry.path || relativePath.startsWith(`${entry.path}/`)) {
+        const entryHref = resolveConsolePath(entry.path, basePath);
+        if (entry.path === "/dashboard") {
+          return [{ label: translate(section.labelKey) }, { label: translate(entry.labelKey) }];
+        }
+        crumbs.length = 0;
+        crumbs.push({ label: translate(section.labelKey) });
+        const suffix = relativePath.slice(entry.path.length).replace(/^\//, "");
+        if (!suffix) {
+          crumbs.push({ label: translate(entry.labelKey) });
+          return crumbs;
+        }
+        crumbs.push({ label: translate(entry.labelKey), href: entryHref });
+        const segments = suffix.split("/").filter(Boolean);
+        const tail = segments.length > 1 ? segments[segments.length - 1] : segments[0];
+        if (tail) {
+          crumbs.push({ label: decodeURIComponent(tail) });
+        }
+        return crumbs;
+      }
+    }
+  }
+  return crumbs;
+}
+
+/**
+ * @param {string} basePath
+ * @param {(key: string) => string} translate
+ */
+export function buildConsoleQuickJumpItems(basePath, translate) {
+  return navigationSections.flatMap((section) =>
+    section.entries.map((entry) => ({
+      id: entry.path,
+      label: translate(entry.labelKey),
+      category: translate(section.labelKey),
+      description: resolveConsolePath(entry.path, basePath),
+    })),
+  );
+}

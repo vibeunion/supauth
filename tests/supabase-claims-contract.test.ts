@@ -206,7 +206,10 @@ describe('Supabase claims compatibility contract', () => {
     const authServer = readFileSync('packages/auth-server/src/http/documentation.ts', 'utf8');
     const compatibilityDocs = readFileSync('docs/supabase-compatibility.md', 'utf8');
     const enterpriseBoundaryDocs = readFileSync('docs/enterprise-iam-supabase-boundary.md', 'utf8');
-    const adminI18n = readFileSync('packages/admin-console/src/lib/i18n.js', 'utf8');
+    const adminI18n = [
+      readFileSync('packages/admin-console/src/lib/i18n/en.js', 'utf8'),
+      readFileSync('packages/admin-console/src/lib/i18n/zh-CN.js', 'utf8'),
+    ].join('\n');
     const hostedAuthorizeHtml = await renderHostedPage('authorize');
     const generatedHostedPages = readFileSync('packages/auth-server/src/generated/hosted-pages.ts', 'utf8');
 

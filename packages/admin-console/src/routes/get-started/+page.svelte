@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import { CopyButton, FeedbackNotice, StatusBadge } from '@svadmin/ui';
+  import ContentPageHeader from '@svadmin/ui/components/content/ContentPageHeader.svelte';
+  import DataPanel from '@svadmin/ui/components/content/DataPanel.svelte';
   import type { AdminEndpointResult } from '@supauth/shared';
   import { onMount } from 'svelte';
   import { base } from '#lib/sveltekit-paths.js';
@@ -99,6 +101,12 @@
   let loading = $state(true);
   let error = $state<string | null>(null);
   let onboardingSteps = $state<{labelKey: string; complete: boolean; path: string}[]>([]);
+  let activeQuickstartId = $state(quickstarts[0]?.id ?? 'supabase-js');
+
+  let completedSteps = $derived(onboardingSteps.filter((step) => step.complete).length);
+  let activeQuickstart = $derived(
+    quickstarts.find((entry) => entry.id === activeQuickstartId) ?? quickstarts[0],
+  );
 
   onMount(async () => {
     try {
@@ -123,10 +131,25 @@
   });
 </script>
 
-<div class="mb-8">
-  <p class="text-xs font-semibold uppercase tracking-[0.14em] text-brand-600">{t('getStarted.eyebrow')}</p>
-  <h2 class="mt-2 text-3xl font-bold text-surface-950">{t('getStarted.title')}</h2>
-  <p class="mt-2 max-w-2xl text-sm leading-6 text-surface-500">{t('getStarted.description')}</p>
+<div class="mb-6">
+  <ContentPageHeader
+    eyebrow={t('getStarted.eyebrow')}
+    title={t('getStarted.title')}
+    description={t('getStarted.description')}
+    headingLevel="h2"
+  >
+    {#snippet actions()}
+      {#if !loading && !error && onboardingSteps.length > 0}
+        <StatusBadge
+          status={completedSteps === onboardingSteps.length ? 'success' : 'info'}
+          label={t('getStarted.progress', {
+            completed: completedSteps,
+            total: onboardingSteps.length,
+          })}
+        />
+      {/if}
+    {/snippet}
+  </ContentPageHeader>
 </div>
 
 {#if loading}
@@ -134,49 +157,79 @@
 {:else if error}
   <FeedbackNotice message={error} tone="danger" priority="blocking" />
 {:else}
-  <div class="grid gap-4 lg:grid-cols-2">
+  <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
     {#each onboardingSteps as onboardingStep, stepIndex (onboardingStep.path)}
-      <a href={resolveConsolePath(onboardingStep.path, base)} class="console-card console-card-hover flex items-start gap-4 p-5">
-        <span class="relative grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold {onboardingStep.complete ? 'bg-emerald-100 text-emerald-700' : 'bg-surface-100 text-surface-500'}">
+      <a href={resolveConsolePath(onboardingStep.path, base)} class="console-card console-card-hover flex items-start gap-3.5 p-4">
+        <span class="relative grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold {onboardingStep.complete ? 'bg-emerald-100 text-emerald-700' : 'bg-surface-100 text-surface-500'}">
           {stepIndex + 1}
           {#if onboardingStep.complete}
             <span class="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-emerald-600 text-[10px] font-bold text-white" aria-label={t('getStarted.complete')}>✓</span>
           {/if}
         </span>
-        <span>
-          <span class="block font-semibold text-surface-900">{t(onboardingStep.labelKey)}</span>
-          <span class="mt-1 block text-sm text-surface-500">{onboardingStep.complete ? t('getStarted.complete') : t('getStarted.open')}</span>
+        <span class="min-w-0">
+          <span class="block text-sm font-semibold text-surface-900">{t(onboardingStep.labelKey)}</span>
+          <span class="mt-0.5 block text-xs text-surface-500">{onboardingStep.complete ? t('getStarted.complete') : t('getStarted.open')}</span>
         </span>
       </a>
     {/each}
   </div>
 {/if}
 
-<div class="mt-6 rounded-xl border border-brand-200 bg-brand-50/60 p-5">
-    <h3 class="font-semibold text-brand-900">{t('getStarted.supabaseTitle')}</h3>
-    <p class="mt-2 text-sm leading-6 text-brand-800">{t('getStarted.supabaseDescription')}</p>
+<div class="mt-6 rounded-xl border border-brand-200 bg-brand-50/60 p-4">
+  <h3 class="text-sm font-semibold text-brand-900">{t('getStarted.supabaseTitle')}</h3>
+  <p class="mt-1.5 text-xs leading-5 text-brand-800">{t('getStarted.supabaseDescription')}</p>
 </div>
 
 <section class="mt-8">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h3 class="text-xl font-semibold text-surface-900">{t('getStarted.quickstartTitle')}</h3>
-        <p class="mt-1 text-sm leading-6 text-surface-500">{t('getStarted.quickstartDescription')}</p>
-      </div>
-      <a href="/api/swagger" target="_blank" rel="noreferrer" class="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-white px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 hover:text-brand-900">
+  <DataPanel
+    title={t('getStarted.quickstartTitle')}
+    description={t('getStarted.quickstartDescription')}
+    headingLevel="h3"
+  >
+    {#snippet actions()}
+      <a href="/api/swagger" target="_blank" rel="noreferrer" class="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50 hover:text-brand-900">
         {t('getStarted.openApi')}
         <span aria-hidden="true">↗</span>
       </a>
-    </div>
-    <div class="mt-5 grid gap-4 xl:grid-cols-2">
-      {#each quickstarts as quickstart (quickstart.id)}
-        <article class="console-card overflow-hidden">
-          <h4 class="border-b border-surface-100 px-5 py-3 font-semibold text-surface-900">{t(quickstart.titleKey)}</h4>
-          <pre class="overflow-x-auto bg-surface-950 p-5 text-xs leading-6 text-surface-100"><code>{quickstart.code}</code></pre>
+    {/snippet}
+
+    <div class="space-y-4">
+      <div role="tablist" aria-label={t('getStarted.quickstartTitle')} class="flex flex-wrap gap-1.5 border-b border-surface-200 pb-3">
+        {#each quickstarts as quickstart (quickstart.id)}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeQuickstartId === quickstart.id}
+            onclick={() => (activeQuickstartId = quickstart.id)}
+            class={[
+              'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600',
+              activeQuickstartId === quickstart.id
+                ? 'bg-brand-600 text-white'
+                : 'bg-surface-100 text-surface-600 hover:bg-surface-200 hover:text-surface-900',
+            ].join(' ')}
+          >
+            {t(quickstart.titleKey)}
+          </button>
+        {/each}
+      </div>
+
+      {#if activeQuickstart}
+        <article class="overflow-hidden rounded-lg border border-surface-200">
+          <div class="flex items-center justify-between gap-2 border-b border-surface-200 bg-surface-50 px-4 py-2.5">
+            <h4 class="text-sm font-semibold text-surface-900">{t(activeQuickstart.titleKey)}</h4>
+            <CopyButton
+              value={activeQuickstart.code}
+              description={t(activeQuickstart.titleKey)}
+              label={t('getStarted.copySnippet')}
+            />
+          </div>
+          <pre class="overflow-x-auto bg-surface-950 p-5 text-xs leading-6 text-surface-100"><code>{activeQuickstart.code}</code></pre>
         </article>
-      {/each}
+      {/if}
+
+      <p class="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs leading-5 text-amber-900">
+        {t('getStarted.quickstartBoundary')}
+      </p>
     </div>
-    <p class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-      {t('getStarted.quickstartBoundary')}
-    </p>
+  </DataPanel>
 </section>
