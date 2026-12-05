@@ -17,10 +17,10 @@
     "test": "bun test --isolate src/__tests__"
   },
   "dependencies": {
-    "@supacloud/app": "0.39.4",
-    "@supacloud/db": "0.25.1",
-    "@supacloud/db-zenstack": "0.3.1",
-    "@supacloud/elysia": "0.42.5",
+    "@supacloud/app": "0.40.0",
+    "@supacloud/db": "0.27.0",
+    "@supacloud/db-zenstack": "0.3.3",
+    "@supacloud/elysia": "0.43.1",
     "@supauth/shared": "workspace:*",
     "@zenstackhq/schema": "3.10.0",
     "drizzle-orm": "0.45.4",
@@ -33,7 +33,7 @@
     "typebox": "1.4.3"
   },
   "devDependencies": {
-    "@supacloud/model-tooling": "0.1.1",
+    "@supacloud/model-tooling": "0.1.2",
     "@types/bun": "^1.4.4",
     "drizzle-kit": "^0.31.11",
     "typescript": "^6.0.3"

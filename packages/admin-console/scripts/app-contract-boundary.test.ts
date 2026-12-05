@@ -16,7 +16,7 @@ const expectedSharedEntry = realpathSync(join(packageDirectory, 'dist/index-h5re
 const expectedEntries = new Set([expectedEntry, expectedSharedEntry]);
 const transpiler = new Transpiler({ loader: 'js', target: 'browser' });
 
-// 来自已核验的 npm 0.16.2 发布包；升级必须重新审核发布物和依赖边界。
+// 来自已核验的 npm 0.17.0 发布包；升级必须重新审核发布物和依赖边界。
 const artifactHashes = {
   'dist/client.mjs': 'dc1184f753706c3003a54bed1e850ad7f13c479d4691d33776d80ad730510c8a',
   'dist/client.d.mts': '297202d36be658faada1d32cdccd062ff8848bb82f86e532bab6a7034b320315',
@@ -212,7 +212,7 @@ const label = "import '@supacloud/app'";
 `, 'page.svelte')).toEqual([]);
   });
 
-  test('resolves the reviewed 0.16.2 export and exact published artifacts', () => {
+  test('resolves the reviewed 0.17.0 export and exact published artifacts', () => {
     const manifest: unknown = JSON.parse(
       readFileSync(join(packageDirectory, 'package.json'), 'utf8'),
     );
@@ -222,7 +222,7 @@ const label = "import '@supacloud/app'";
       throw new Error('Invalid installed @supacloud/contracts manifest');
     }
     expect(manifest.name).toBe('@supacloud/contracts');
-    expect(manifest.version).toBe('0.16.2');
+    expect(manifest.version).toBe('0.17.0');
     expect(manifest.exports).toEqual({
       '.': {
         import: { types: './dist/index.d.mts', default: './dist/index.mjs' },
