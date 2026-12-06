@@ -1,8 +1,11 @@
 <script lang="ts">
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import { CopyButton } from "@svadmin/ui";
   import type { ResourceView, ResourceApplicationView, ResourceLoadContext, Operation, DurableMutationLocks } from "#lib/management-view-types.js";
   import { onMount } from "svelte";
   import { page } from "$app/state";
-  import { resolve } from "#lib/sveltekit-paths.js";
+  import { base, resolve } from "#lib/sveltekit-paths.js";
+  import { resolveConsolePath } from "#lib/navigation.js";
   import DetailTabs from "#lib/components/DetailTabs.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
   import { t } from "#lib/i18n.js";
@@ -274,12 +277,30 @@
     class="text-sm font-medium text-brand-700 hover:text-brand-900"
     >← {t("API Resources")}</a
   >
-  <h2 class="mt-4 text-3xl font-bold text-surface-950">
-    {resource?.name || resourceId}
-  </h2>
-  <p class="mt-1 font-mono text-xs text-surface-500">
-    {resource?.indicator || resourceId}
-  </p>
+  <ContentPageHeader
+    title={resource?.name || resourceId}
+    description={resource?.indicator || resourceId}
+    headingLevel="h2"
+    class="mt-3"
+  >
+    {#snippet actions()}
+      <div class="flex flex-wrap items-center gap-2">
+        <CopyButton
+          value={resource?.indicator || resourceId}
+          description={t("Indicator (audience URL)")}
+        />
+        <a
+          href={resolveConsolePath(
+            `/audit-logs?resource_type=api_resource&resource_id=${encodeURIComponent(resourceId)}`,
+            base,
+          )}
+          class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-sm font-medium text-surface-700 hover:bg-surface-50"
+        >
+          {t("Audit Logs")}
+        </a>
+      </div>
+    {/snippet}
+  </ContentPageHeader>
 </div>
 
 {#if mutationStorageError}

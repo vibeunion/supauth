@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import { CopyButton, DataTableShell, FeedbackNotice } from '@svadmin/ui';
   import type { RoleView, PermissionView, AssignmentView, ResourceLoadContext, Operation, DurableMutationLocks, CollectionPayload } from "#lib/management-view-types.js";
   import { onMount } from "svelte";
   import { page } from "$app/state";
-  import { resolve } from "#lib/sveltekit-paths.js";
+  import { base, resolve } from "#lib/sveltekit-paths.js";
+  import { resolveConsolePath } from "#lib/navigation.js";
   import DetailTabs from "#lib/components/DetailTabs.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
   import { t } from "#lib/i18n.js";
@@ -388,10 +390,27 @@
     class="text-sm font-medium text-brand-700 hover:text-brand-900"
     >← {t("Roles & Permissions")}</a
   >
-  <h2 class="mt-4 text-3xl font-bold text-surface-950">
-    {role?.name || roleId}
-  </h2>
-  <p class="mt-1 font-mono text-xs text-surface-500">{roleId}</p>
+  <ContentPageHeader
+    title={role?.name || roleId}
+    description={roleId}
+    headingLevel="h2"
+    class="mt-3"
+  >
+    {#snippet actions()}
+      <div class="flex flex-wrap items-center gap-2">
+        <CopyButton value={roleId} description={t("ID")} />
+        <a
+          href={resolveConsolePath(
+            `/audit-logs?resource_type=role&resource_id=${encodeURIComponent(roleId)}`,
+            base,
+          )}
+          class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-sm font-medium text-surface-700 hover:bg-surface-50"
+        >
+          {t("Audit Logs")}
+        </a>
+      </div>
+    {/snippet}
+  </ContentPageHeader>
 </div>
 
 {#if mutationStorageError}
@@ -500,8 +519,8 @@
     <RequestState
       empty={userAssignments.length === 0}
       emptyTitle="No assignments"
-      ><div class="console-card overflow-hidden">
-        <table>
+      ><DataTableShell caption={t("Users")} count={userAssignments.length} stickyActions>
+        <table class="min-w-[40rem] w-full text-sm">
           <thead
             ><tr
               ><th>{t("Users")}</th><th>{t("organizations.title")}</th><th
@@ -544,14 +563,14 @@
               >{/each}</tbody
           >
         </table>
-      </div></RequestState
+      </DataTableShell></RequestState
     >
   {:else}
     <RequestState
       empty={applicationAssignments.length === 0}
       emptyTitle="No assignments"
-      ><div class="console-card overflow-hidden">
-        <table>
+      ><DataTableShell caption={t("Applications")} count={applicationAssignments.length} stickyActions>
+        <table class="min-w-[40rem] w-full text-sm">
           <thead
             ><tr
               ><th>{t("Applications")}</th><th>{t("organizations.title")}</th
@@ -594,7 +613,7 @@
               >{/each}</tbody
           >
         </table>
-      </div></RequestState
+      </DataTableShell></RequestState
     >
   {/if}
 </RequestState>

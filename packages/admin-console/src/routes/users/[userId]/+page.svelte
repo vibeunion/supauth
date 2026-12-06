@@ -1,11 +1,13 @@
 <script lang="ts">
   import SectionHeader from "@svadmin/ui/components/content/SectionHeader.svelte";
-  import { StatusPill } from '@svadmin/ui';
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import { CopyButton, DataTableShell, StatusPill } from '@svadmin/ui';
   import DataPanel from "@svadmin/ui/components/content/DataPanel.svelte";
   import DescriptionList from "@svadmin/ui/components/content/DescriptionList.svelte";
   import type { UserView, UserRoleView, UserPermissionView, ApplicationView, OrganizationView, AuditEntryView, UserGrantView, CapabilitiesView } from "#lib/management-view-types.js";
   import { page } from "$app/state";
-  import { resolve } from "#lib/sveltekit-paths.js";
+  import { base, resolve } from "#lib/sveltekit-paths.js";
+  import { resolveConsolePath } from "#lib/navigation.js";
   import DetailTabs from "#lib/components/DetailTabs.svelte";
   import CapabilityStatus from "#lib/components/CapabilityStatus.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
@@ -248,24 +250,40 @@
     class="text-sm font-medium text-brand-700 hover:text-brand-900"
     >← {t("Users")}</a
   >
-  <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
-    <div>
-      <h2 class="text-3xl font-bold text-surface-950">{userName()}</h2>
-      <p class="mt-1 font-mono text-xs text-surface-500">{userId}</p>
-    </div>
-    {#if user}
-      <button
-        disabled={saving}
-        onclick={() => {
-          if (!isSuspended() && !confirm(t("users.suspendConfirm"))) return;
-          void toggleSuspension();
-        }}
-        class="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-      >
-        {isSuspended() ? t("users.restore") : t("Suspend")}
-      </button>
-    {/if}
-  </div>
+  <ContentPageHeader
+    title={String(userName())}
+    description={userId}
+    headingLevel="h2"
+    class="mt-3"
+  >
+    {#snippet actions()}
+      <div class="flex flex-wrap items-center gap-2">
+        <CopyButton value={userId} description={t("ID")} />
+        <a
+          href={resolveConsolePath(
+            `/audit-logs?resource_type=user&resource_id=${encodeURIComponent(userId)}`,
+            base,
+          )}
+          class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-sm font-medium text-surface-700 hover:bg-surface-50"
+        >
+          {t("Audit Logs")}
+        </a>
+        {#if user}
+          <button
+            type="button"
+            disabled={saving}
+            onclick={() => {
+              if (!isSuspended() && !confirm(t("users.suspendConfirm"))) return;
+              void toggleSuspension();
+            }}
+            class="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+          >
+            {isSuspended() ? t("users.restore") : t("Suspend")}
+          </button>
+        {/if}
+      </div>
+    {/snippet}
+  </ContentPageHeader>
 </div>
 
 <DetailTabs
@@ -411,8 +429,8 @@
     </RequestState>
   {:else if activeTab === "logs"}
     <RequestState empty={logs.length === 0} emptyTitle="No audit log entries">
-      <div class="console-card overflow-hidden">
-        <table>
+      <DataTableShell caption={t("Audit Logs")} count={logs.length}>
+        <table class="min-w-[40rem] w-full text-sm">
           <thead
             ><tr
               ><th>{t("Time")}</th><th>{t("Event")}</th><th>{t("Resource")}</th
@@ -426,7 +444,7 @@
               >{/each}</tbody
           >
         </table>
-      </div>
+      </DataTableShell>
     </RequestState>
   {:else if activeTab === "organizations"}
     <RequestState

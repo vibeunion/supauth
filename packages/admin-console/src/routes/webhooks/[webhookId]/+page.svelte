@@ -1,10 +1,12 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import { CopyButton, DataTableShell, FeedbackNotice } from '@svadmin/ui';
   import type { WebhookView, WebhookDeliveryView, WebhookAction, ResourceLoadContext, Operation, DurableMutationLocks, CollectionPayload } from "#lib/management-view-types.js";
   import type { AdminEndpointResult } from "@supauth/shared";
   import { onMount } from "svelte";
   import { page } from "$app/state";
-  import { resolve } from "#lib/sveltekit-paths.js";
+  import { base, resolve } from "#lib/sveltekit-paths.js";
+  import { resolveConsolePath } from "#lib/navigation.js";
   import DetailTabs from "#lib/components/DetailTabs.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
   import { t } from "#lib/i18n.js";
@@ -582,10 +584,27 @@
     class="text-sm font-medium text-brand-700 hover:text-brand-900"
     >← {t("Webhooks")}</a
   >
-  <h2 class="mt-4 break-all text-2xl font-bold text-surface-950">
-    {webhook?.url || webhookId}
-  </h2>
-  <p class="mt-1 font-mono text-xs text-surface-500">{webhookId}</p>
+  <ContentPageHeader
+    title={webhook?.url || webhookId}
+    description={webhookId}
+    headingLevel="h2"
+    class="mt-3"
+  >
+    {#snippet actions()}
+      <div class="flex flex-wrap items-center gap-2">
+        <CopyButton value={webhookId} description={t("ID")} />
+        <a
+          href={resolveConsolePath(
+            `/audit-logs?resource_type=webhook&resource_id=${encodeURIComponent(webhookId)}`,
+            base,
+          )}
+          class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-sm font-medium text-surface-700 hover:bg-surface-50"
+        >
+          {t("Audit Logs")}
+        </a>
+      </div>
+    {/snippet}
+  </ContentPageHeader>
 </div>
 
 {#if mutationStorageError}
@@ -708,8 +727,8 @@
   {:else}
     <RequestState empty={deliveries.length === 0} emptyTitle="No deliveries">
       <div class="space-y-4">
-        <div class="console-card overflow-hidden">
-          <table>
+        <DataTableShell caption={t("Deliveries")} count={deliveries.length} stickyActions>
+          <table class="min-w-[44rem] w-full text-sm">
             <thead
               ><tr
                 ><th>{t("Time")}</th><th>{t("Event")}</th><th>{t("Status")}</th
@@ -743,7 +762,7 @@
                 >{/each}</tbody
             >
           </table>
-        </div>
+        </DataTableShell>
         {#if selectedDelivery}<section class="console-card p-5">
             <h3 class="font-semibold text-surface-900">
               {t("Delivery detail")}

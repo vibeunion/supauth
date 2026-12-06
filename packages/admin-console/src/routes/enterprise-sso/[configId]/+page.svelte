@@ -1,8 +1,11 @@
 <script lang="ts">
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import { CopyButton } from "@svadmin/ui";
   import { adminEndpoints, decodeSchema } from "@supauth/shared";
   import type { EnterpriseSsoView, CapabilitiesView, ResourceLoadContext, Operation } from "#lib/management-view-types.js";
   import { page } from "$app/state";
-  import { resolve } from "#lib/sveltekit-paths.js";
+  import { base, resolve } from "#lib/sveltekit-paths.js";
+  import { resolveConsolePath } from "#lib/navigation.js";
   import DetailTabs from "#lib/components/DetailTabs.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
   import { AdminApiError } from "#lib/admin-api.js";
@@ -196,10 +199,27 @@
     class="text-sm font-medium text-brand-700 hover:text-brand-900"
     >← {t("Enterprise SSO")}</a
   >
-  <h2 class="mt-4 text-3xl font-bold text-surface-950">
-    {configuration?.connectorId || configuration?.connector_id || configId}
-  </h2>
-  <p class="mt-1 font-mono text-xs text-surface-500">{configId}</p>
+  <ContentPageHeader
+    title={configuration?.connectorId || configuration?.connector_id || configId}
+    description={configId}
+    headingLevel="h2"
+    class="mt-3"
+  >
+    {#snippet actions()}
+      <div class="flex flex-wrap items-center gap-2">
+        <CopyButton value={configId} description={t("ID")} />
+        <a
+          href={resolveConsolePath(
+            `/audit-logs?resource_type=enterprise_sso&resource_id=${encodeURIComponent(configId)}`,
+            base,
+          )}
+          class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-sm font-medium text-surface-700 hover:bg-surface-50"
+        >
+          {t("Audit Logs")}
+        </a>
+      </div>
+    {/snippet}
+  </ContentPageHeader>
 </div>
 <DetailTabs
   {tabs}
