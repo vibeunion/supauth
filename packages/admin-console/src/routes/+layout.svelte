@@ -10,11 +10,11 @@
     type AuthProvider,
     type CheckResult,
   } from '@svadmin/core';
-  import { PageSkeleton } from '@svadmin/ui';
-  import { FeedbackNotice } from '@svadmin/ui';
-  import { Button } from '@svadmin/ui';
-  import { Input } from '@svadmin/ui';
-  import { Select } from '@svadmin/ui';
+  import PageSkeleton from '@svadmin/ui/components/PageSkeleton.svelte';
+  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
+  import { Button } from '@svadmin/ui/components/ui/button/index.js';
+  import { Input } from '@svadmin/ui/components/ui/input/index.js';
+  import { Select } from '@svadmin/ui/components/ui/select/index.js';
   import '@svadmin/ui/app.css';
   import type { AdminMfaFactor, AdminTotpEnrollment } from '#lib/admin-mfa-step-up';
   import {

@@ -4,13 +4,11 @@
   import { page } from '$app/state';
   import { onMount, tick, type Snippet } from 'svelte';
   import { getAuthProvider, type Identity } from '@svadmin/core';
+  import Breadcrumbs from '@svadmin/ui/components/Breadcrumbs.svelte';
+  import NotificationHost from '@svadmin/ui/components/NotificationHost.svelte';
+  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
+  import { Button } from '@svadmin/ui/components/ui/button/index.js';
   import {
-    ActionPalette,
-    Breadcrumbs,
-    Button,
-    ConfirmDialog,
-    NotificationHost,
-    StatusPill,
     createNotificationController,
     provideNotificationController,
   } from '@svadmin/ui';
@@ -480,23 +478,33 @@
   {/if}
 </div>
 
-<ActionPalette
-  bind:open={quickJumpOpen}
-  actions={quickJumpActions}
-  placeholder={t('layout.quickJumpPlaceholder')}
-  onExecuteAction={handleQuickJumpExecute}
-/>
+{#if quickJumpOpen}
+  {#await import('@svadmin/ui/components/ActionPalette.svelte') then actionPaletteModule}
+    {@const ActionPalette = actionPaletteModule.default}
+    <ActionPalette
+      bind:open={quickJumpOpen}
+      actions={quickJumpActions}
+      placeholder={t('layout.quickJumpPlaceholder')}
+      onExecuteAction={handleQuickJumpExecute}
+    />
+  {/await}
+{/if}
 
-<ConfirmDialog
-  open={confirmDialogState.open}
-  title={confirmDialogState.title}
-  message={confirmDialogState.message}
-  confirmText={confirmDialogState.confirmText}
-  cancelText={confirmDialogState.cancelText}
-  variant={confirmDialogState.variant}
-  onconfirm={resolveConfirmDialog}
-  oncancel={cancelConfirmDialog}
-/>
+{#if confirmDialogState.open}
+  {#await import('@svadmin/ui/components/ConfirmDialog.svelte') then confirmDialogModule}
+    {@const ConfirmDialog = confirmDialogModule.default}
+    <ConfirmDialog
+      open={confirmDialogState.open}
+      title={confirmDialogState.title}
+      message={confirmDialogState.message}
+      confirmText={confirmDialogState.confirmText}
+      cancelText={confirmDialogState.cancelText}
+      variant={confirmDialogState.variant}
+      onconfirm={resolveConfirmDialog}
+      oncancel={cancelConfirmDialog}
+    />
+  {/await}
+{/if}
 {/key}
 
 <NotificationHost />
