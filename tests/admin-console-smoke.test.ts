@@ -279,7 +279,8 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
         { path: '/admin/get-started', waitFor: 'h2' },
         { path: '/admin/applications', waitFor: 'table' },
         { path: '/admin/applications/client-one/settings', waitFor: 'h2' },
-        { path: '/admin/users', waitFor: 'table' },
+        { path: '/admin/applications/client-one/guide', waitFor: '[data-application-guide]', screenshotName: 'application-guide.png' },
+        { path: '/admin/users', waitFor: 'table', screenshotName: 'users.png' },
         { path: '/admin/roles', waitFor: 'h2' },
         { path: '/admin/webhooks', waitFor: 'table' },
         { path: '/admin/organizations', waitFor: 'h2', screenshotName: 'organizations.png' },
@@ -345,10 +346,11 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
   test('supports global perspective sidebar folding, slash search hotkey, and UnsavedChangesBar with Toast', async () => {
     const { page, pageErrors, unmatchedApiErrors } = await openAuthedPage('en');
     try {
-      // 1. Global perspective switcher folds developer/security irrelevant nav sections without hiding access
+      // 1. Global perspective switcher deduplicated on desktop (only topbar group visible) & folds irrelevant nav sections
       await page.goto(`${baseUrl}/admin/dashboard`, { waitUntil: 'domcontentloaded' });
       const devPerspectiveBtn = page.locator('[data-global-perspective-option="developer"]');
       await devPerspectiveBtn.waitFor({ state: 'visible', timeout: 10_000 });
+      expect(await page.locator('[data-perspective-option]').first().isVisible()).toBe(false);
       await devPerspectiveBtn.click();
       await page.waitForFunction(
         () =>
@@ -388,6 +390,38 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
       await unsavedBar.waitFor({ state: 'visible', timeout: 5_000 });
       await page.locator('[data-unsaved-save]').click();
       await page.getByText('Changes saved').first().waitFor({ timeout: 5_000 });
+
+      // 4. Application quickstart guide renders client_id, issuer, and interactive snippet tabs
+      await page.goto(`${baseUrl}/admin/applications/client-one/guide`, { waitUntil: 'networkidle' });
+      await page.locator('[data-application-guide]').waitFor({ state: 'visible', timeout: 10_000 });
+      await page.getByText('https://auth.example.test').first().waitFor({ timeout: 5_000 });
+      await page.locator('[data-guide-tab="curl"]').click();
+      const curlSnippet = await page.locator('[data-guide-snippet]').innerText();
+      expect(curlSnippet).toContain('client-one');
+      expect(curlSnippet).toContain('curl');
+
+      // 5. Users BatchActionBar & keyboard-accessible row menu (focus + Escape close)
+      await page.goto(`${baseUrl}/admin/users`, { waitUntil: 'networkidle' });
+      const firstRowCheckbox = page.locator('tbody tr input[type="checkbox"]').first();
+      await firstRowCheckbox.waitFor({ state: 'visible', timeout: 10_000 });
+      await firstRowCheckbox.check();
+      const batchBar = page.locator('[data-users-batch-bar]');
+      await batchBar.waitFor({ state: 'visible', timeout: 5_000 });
+      await batchBar.getByRole('button', { name: /Clear|清空/ }).click();
+      await batchBar.waitFor({ state: 'hidden', timeout: 5_000 });
+
+      const menuTrigger = page.locator('[data-row-menu-trigger]').first();
+      await menuTrigger.waitFor({ state: 'visible', timeout: 5_000 });
+      await menuTrigger.click();
+      const rowMenu = page.locator('[role="menu"]').first();
+      await rowMenu.waitFor({ state: 'visible', timeout: 5_000 });
+      await page.waitForFunction(
+        () => document.activeElement?.getAttribute('role') === 'menuitem',
+        null,
+        { timeout: 3_000 },
+      );
+      await page.keyboard.press('Escape');
+      await rowMenu.waitFor({ state: 'hidden', timeout: 5_000 });
 
       expect(unmatchedApiErrors).toEqual([]);
       expect(pageErrors).toEqual([]);
@@ -433,12 +467,16 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
         }
       }
 
+      // Assert only the single mobile quick-jump trigger is visible at 390x844
+      expect(await page.locator('[data-mobile-quick-jump-trigger]').isVisible()).toBe(true);
+      expect(await page.locator('[data-quick-jump-trigger]').isVisible()).toBe(false);
+
       const openDrawerBtn = page.locator('button[aria-controls="mobile-admin-navigation"]');
       await openDrawerBtn.waitFor({ state: 'visible', timeout: 5_000 });
       await openDrawerBtn.click();
       const drawer = page.locator('#mobile-admin-navigation');
       await drawer.waitFor({ state: 'visible', timeout: 5_000 });
-      await drawer.locator('button').first().click();
+      await page.keyboard.press('Escape');
       await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
 
       expect(unmatchedApiErrors).toEqual([]);
