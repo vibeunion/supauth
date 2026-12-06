@@ -1,37 +1,65 @@
-import { createRequire } from 'node:module';
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const adminConsoleDir = resolve(__dirname, '..');
-const repoRoot = resolve(adminConsoleDir, '../..');
-const require = createRequire(resolve(repoRoot, 'package.json'));
-const { chromium } = require('playwright');
+const currentDir = dirname(fileURLToPath(import.meta.url));
+const adminConsoleDir = resolve(currentDir, '..');
 
-function parseArgs(argv) {
-  let screenshotsDir = null;
+interface SmokeCliOptions {
+  screenshotsDir: string | null;
+  port: number;
+}
+
+interface TenantConfigItem {
+  id: string;
+  configType: string;
+  key: string;
+  value: Record<string, unknown>;
+  enabled: boolean;
+}
+
+interface RouteMetrics {
+  horizontalOverflow: boolean;
+  tableCount: number;
+  dataTableShellCount: number;
+  breadcrumbs: string[];
+}
+
+interface SmokeSummary {
+  checkedAt: string;
+  routes: Record<string, RouteMetrics>;
+  assertions: Record<string, boolean>;
+}
+
+function parseArgs(argv: readonly string[]): SmokeCliOptions {
+  let screenshotsDir: string | null = null;
   let port = 4193;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--screenshots' && argv[i + 1]) {
-      screenshotsDir = resolve(process.cwd(), argv[i + 1]);
+    const next = argv[i + 1];
+    if (arg === '--screenshots' && next) {
+      screenshotsDir = resolve(process.cwd(), next);
       i += 1;
-    } else if (arg === '--port' && argv[i + 1]) {
-      port = Number(argv[i + 1]) || port;
+    } else if (arg === '--port' && next) {
+      port = Number(next) || port;
       i += 1;
     }
   }
   return { screenshotsDir, port };
 }
 
-function startPreviewServer(port) {
-  const proc = spawn('bunx', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
-    cwd: adminConsoleDir,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, NODE_ENV: 'production' },
-  });
+function startPreviewServer(port: number): Promise<ChildProcess> {
+  const proc = spawn(
+    'bunx',
+    ['vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'],
+    {
+      cwd: adminConsoleDir,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, NODE_ENV: 'production' },
+    },
+  );
   let outputBuf = '';
   return new Promise((resolveReady, rejectReady) => {
     let settled = false;
@@ -41,7 +69,7 @@ function startPreviewServer(port) {
         rejectReady(new Error(`vite preview timeout on port ${port}: ${outputBuf}`));
       }
     }, 15_000);
-    const onData = (chunk) => {
+    const onData = (chunk: Buffer | string): void => {
       const text = String(chunk);
       outputBuf += text;
       if (!settled && (text.includes(String(port)) || text.includes('Local:'))) {
@@ -50,19 +78,22 @@ function startPreviewServer(port) {
         resolveReady(proc);
       }
     };
-    proc.stdout.on('data', onData);
-    proc.stderr.on('data', onData);
+    proc.stdout?.on('data', onData);
+    proc.stderr?.on('data', onData);
     proc.on('exit', (code) => {
       if (!settled) {
         settled = true;
         clearTimeout(timer);
-        rejectReady(new Error(`vite preview exited early with code ${code}: ${outputBuf}`));
+        rejectReady(new Error(`vite preview exited early with code ${String(code)}: ${outputBuf}`));
       }
     });
   });
 }
 
-function createApiMocks() {
+function createApiMocks(): {
+  tenantConfigItems: TenantConfigItem[];
+  routes: Record<string, unknown>;
+} {
   const issuer = 'https://auth-prod.supacloud.example.com/auth/v1';
   const projectRef = 'lhevaxecbonjjdbardgi-prod';
   const signInExperience = {
@@ -92,7 +123,24 @@ function createApiMocks() {
     privacy_policy_url: null,
   };
 
-  return {
+  const tenantConfigItems: TenantConfigItem[] = [
+    {
+      id: 'tc-email-domain',
+      configType: 'sign_in',
+      key: 'default_email_domain',
+      value: { domain: 'example.com' },
+      enabled: true,
+    },
+    {
+      id: 'tc-profile-1',
+      configType: 'profile_field',
+      key: 'department',
+      value: { name: 'department', label: 'Department', type: 'text', required: false },
+      enabled: true,
+    },
+  ];
+
+  const routes: Record<string, unknown> = {
     '/api/v1/public/admin-sso-config': {
       enabled: false,
       issuer: '',
@@ -120,10 +168,34 @@ function createApiMocks() {
     '/api/v1/capabilities': {
       runtime_mode: 'gotrue',
       capabilities: {
-        enterprise_sso: { source: 'supacloud', version: 'v1', last_verified_at: '2026-12-06T00:00:00Z', available: true, reason_code: null },
-        account_center: { source: 'supacloud', version: 'v1', last_verified_at: '2026-12-06T00:00:00Z', available: true, reason_code: null },
-        custom_ui: { source: 'supacloud', version: 'v1', last_verified_at: '2026-12-06T00:00:00Z', available: true, reason_code: null },
-        mfa: { source: 'gotrue', version: 'v1', last_verified_at: '2026-12-06T00:00:00Z', available: true, reason_code: null },
+        enterprise_sso: {
+          source: 'supacloud',
+          version: 'v1',
+          last_verified_at: '2026-12-06T00:00:00Z',
+          available: true,
+          reason_code: null,
+        },
+        account_center: {
+          source: 'supacloud',
+          version: 'v1',
+          last_verified_at: '2026-12-06T00:00:00Z',
+          available: true,
+          reason_code: null,
+        },
+        custom_ui: {
+          source: 'supacloud',
+          version: 'v1',
+          last_verified_at: '2026-12-06T00:00:00Z',
+          available: true,
+          reason_code: null,
+        },
+        mfa: {
+          source: 'gotrue',
+          version: 'v1',
+          last_verified_at: '2026-12-06T00:00:00Z',
+          available: true,
+          reason_code: null,
+        },
       },
     },
     '/api/v1/sign-in-experience': signInExperience,
@@ -183,23 +255,8 @@ function createApiMocks() {
       { check_id: 'jwt-claims', status: 'pass', message: 'Supabase required claims preserved' },
     ],
     '/api/v1/tenant-config': {
-      items: [
-        {
-          id: 'tc-email-domain',
-          configType: 'sign_in',
-          key: 'default_email_domain',
-          value: { domain: 'example.com' },
-          enabled: true,
-        },
-        {
-          id: 'tc-profile-1',
-          configType: 'profile_field',
-          key: 'department',
-          value: { name: 'department', label: 'Department', type: 'text', required: false },
-          enabled: true,
-        },
-      ],
-      total: 2,
+      items: tenantConfigItems,
+      total: tenantConfigItems.length,
     },
     '/api/v1/applications': {
       total: 2,
@@ -410,9 +467,11 @@ function createApiMocks() {
       },
     },
   };
+
+  return { tenantConfigItems, routes };
 }
 
-async function main() {
+async function main(): Promise<void> {
   const { screenshotsDir, port } = parseArgs(process.argv.slice(2));
   if (screenshotsDir) mkdirSync(screenshotsDir, { recursive: true });
 
@@ -420,9 +479,9 @@ async function main() {
   const browser = await chromium.launch({ channel: 'chrome' });
   const baseUrl = `http://127.0.0.1:${port}`;
   const mocks = createApiMocks();
-  const consoleErrors = [];
-  const pageErrors = [];
-  const summary = { checkedAt: new Date().toISOString(), routes: {}, assertions: {} };
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  const summary: SmokeSummary = { checkedAt: new Date().toISOString(), routes: {}, assertions: {} };
 
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' });
@@ -452,7 +511,7 @@ async function main() {
       }
       if (url.pathname === '/api/v1/tenant-config' && url.searchParams.get('type')) {
         const type = url.searchParams.get('type');
-        const filtered = mocks['/api/v1/tenant-config'].items.filter((i) => i.configType === type);
+        const filtered = mocks.tenantConfigItems.filter((item) => item.configType === type);
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -460,7 +519,7 @@ async function main() {
         });
         return;
       }
-      const match = mocks[url.pathname];
+      const match = mocks.routes[url.pathname];
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -468,7 +527,7 @@ async function main() {
       });
     });
 
-    const routes = [
+    const routes: ReadonlyArray<{ key: string; path: string; waitFor: string }> = [
       { key: 'dashboard', path: '/admin/dashboard', waitFor: 'h2' },
       { key: 'get-started', path: '/admin/get-started', waitFor: 'h2' },
       { key: 'applications', path: '/admin/applications', waitFor: 'table' },
@@ -490,7 +549,7 @@ async function main() {
       await page.goto(`${baseUrl}${target.path}`, { waitUntil: 'networkidle' });
       await page.waitForSelector(target.waitFor, { timeout: 10_000 });
       await page.waitForTimeout(200);
-      const metrics = await page.evaluate(() => ({
+      const metrics: RouteMetrics = await page.evaluate(() => ({
         horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
         tableCount: document.querySelectorAll('table').length,
         dataTableShellCount: document.querySelectorAll('[data-svadmin-table-shell], .svadmin-data-table-shell').length,
@@ -512,25 +571,26 @@ async function main() {
     await page.waitForSelector('h2', { timeout: 10_000 });
     const headerText = await page.locator('main').innerText();
     if (!headerText.includes('设置') || /\bsettings\b/.test(headerText.split('\n')[0] || '')) {
-      throw new Error(`Expected localized detail breadcrumb segment "设置", got first line: ${headerText.split('\n')[0]}`);
+      throw new Error(`Expected localized detail breadcrumb segment "设置", got first line: ${headerText.split('\n')[0] ?? ''}`);
     }
-    summary.assertions.localizedBreadcrumb = true;
+    summary.assertions['localizedBreadcrumb'] = true;
 
     // 2. Assert zero-reload reactive locale toggle via [data-locale-toggle]
-    await page.evaluate(() => { window.__smokeNoReloadMarker = 'alive'; });
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-smoke-marker', 'alive');
+    });
     const toggleBtn = page.locator('[data-locale-toggle]');
     await toggleBtn.waitFor({ state: 'visible', timeout: 5_000 });
     await toggleBtn.click();
     await page.waitForTimeout(250);
-    const markerAfterToggle = await page.evaluate(() => window.__smokeNoReloadMarker);
+    const markerAfterToggle = await page.evaluate(() => document.documentElement.getAttribute('data-smoke-marker'));
     const btnTextEn = await toggleBtn.innerText();
     if (markerAfterToggle !== 'alive' || !btnTextEn.includes('中文')) {
-      throw new Error(`Expected zero-reload toggle to English, marker=${markerAfterToggle}, btn=${btnTextEn}`);
+      throw new Error(`Expected zero-reload toggle to English, marker=${String(markerAfterToggle)}, btn=${btnTextEn}`);
     }
-    // Switch back to zh-CN
     await toggleBtn.click();
     await page.waitForTimeout(250);
-    summary.assertions.reactiveLocaleToggle = true;
+    summary.assertions['reactiveLocaleToggle'] = true;
 
     // 3. Assert ⌘K ActionPalette quick actions
     await page.locator('[data-quick-jump-trigger]').click();
@@ -541,7 +601,7 @@ async function main() {
     }
     await page.keyboard.press('Escape');
     await page.waitForTimeout(150);
-    summary.assertions.commandPaletteQuickActions = true;
+    summary.assertions['commandPaletteQuickActions'] = true;
 
     // 4. Assert SVAdmin ConfirmDialog opens cleanly on destructive action and cancels
     await page.goto(`${baseUrl}/admin/applications`, { waitUntil: 'networkidle' });
@@ -553,10 +613,12 @@ async function main() {
     await confirmDialog.first().waitFor({ state: 'visible', timeout: 5_000 });
     await confirmDialog.locator('button', { hasText: /取消|Cancel/ }).first().click();
     await page.waitForTimeout(150);
-    summary.assertions.confirmDialog = true;
+    summary.assertions['confirmDialog'] = true;
 
     if (consoleErrors.length > 0 || pageErrors.length > 0) {
-      throw new Error(`Runtime errors observed: console=${JSON.stringify(consoleErrors)}, page=${JSON.stringify(pageErrors)}`);
+      throw new Error(
+        `Runtime errors observed: console=${JSON.stringify(consoleErrors)}, page=${JSON.stringify(pageErrors)}`,
+      );
     }
 
     if (screenshotsDir) {
@@ -570,7 +632,7 @@ async function main() {
   }
 }
 
-main().catch((err) => {
+main().catch((err: unknown) => {
   console.error(err);
   process.exit(1);
 });
