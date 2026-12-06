@@ -1,6 +1,16 @@
 <script lang="ts">
-  import { CopyButton, DataTableShell, DetailDrawer, FeedbackNotice, FilterToolbar, StatusPill } from '@svadmin/ui';
+  import { CopyButton, DataTableShell, FeedbackNotice, FilterToolbar, StatusPill } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import WebhookCreateDrawer from "./WebhookCreateDrawer.svelte";
+  import {
+    type DiagnosticState,
+    deliveryStatus,
+    deliverySucceeded,
+    formatTime,
+    logSignatureState,
+    signingState,
+    summarizeDiagnostics,
+  } from "./webhook-view.js";
   import type { WebhookView, WebhookDeliveryView, WebhookAction, DurableMutationLocks, KeyedOperation, CollectionPayload, WebhookEventCatalogEntry } from "#lib/management-view-types.js";
   import type { AdminEndpointResult } from "@supauth/shared";
   import { onMount } from "svelte";
@@ -42,10 +52,6 @@
 
   type WebhookOperation = KeyedOperation<string, { action: string; webhookId: string }>;
   type WebhookLocks = DurableMutationLocks<WebhookAction>;
-  type DiagnosticState = {
-    logs: WebhookDeliveryView[]; last: WebhookDeliveryView | null; failures: number;
-    loading: boolean; loaded: boolean; pending: boolean; status: string;
-  };
   let webhooks = $state<WebhookView[]>([]);
   let availableEvents = $state<string[]>([]);
   let availableEventCatalog = $state<WebhookEventCatalogEntry[]>([]);
@@ -159,6 +165,14 @@
     return `${whId}:${deliveryId}`;
   }
 
+  function getField(record: unknown, ...keys: string[]): unknown {
+    for (const key of keys) {
+      const value: unknown = record && typeof record === "object" ? Reflect.get(record, key) : null;
+      if (value !== undefined && value !== null) return value;
+    }
+    return null;
+  }
+
   function webhookIdentity(webhook: Pick<WebhookView, "id"> | null) {
     return typeof webhook?.id === "string" ? webhook.id : "";
   }
@@ -243,100 +257,6 @@
     if (diagnostics[whId]) {
       updateDiagnostic(whId, { pending: false });
     }
-  }
-
-  function getField(record: unknown, ...keys: string[]): unknown {
-    for (const key of keys) {
-      const value: unknown = record && typeof record === "object" ? Reflect.get(record, key) : null;
-      if (value !== undefined && value !== null) return value;
-    }
-    return null;
-  }
-
-  function deliverySucceeded(log: WebhookDeliveryView) {
-    const explicit = getField(log, "success", "ok", "delivered");
-    if (typeof explicit === "boolean") return explicit;
-    const rawStatus = getField(
-      log,
-      "status_code",
-      "statusCode",
-      "http_status",
-      "httpStatus",
-      "status",
-    );
-    if (typeof rawStatus === "string" && /fail|error|timeout/i.test(rawStatus))
-      return false;
-    if (
-      typeof rawStatus === "string" &&
-      /success|delivered|ok/i.test(rawStatus)
-    )
-      return true;
-    const status = Number(rawStatus);
-    if (Number.isFinite(status)) return status >= 200 && status < 400;
-    return !getField(log, "error", "error_message", "errorMessage");
-  }
-
-  function deliveryStatus(log: WebhookDeliveryView | null) {
-    if (!log) return t("No deliveries");
-    const status = getField(
-      log,
-      "status_code",
-      "statusCode",
-      "http_status",
-      "httpStatus",
-      "status",
-    );
-    if (status !== null) return String(status);
-    return deliverySucceeded(log) ? t("delivered") : t("failed");
-  }
-
-  function formatTime(value: unknown) {
-    return value && (typeof value === "string" || typeof value === "number")
-      ? new Date(value).toLocaleString() : t("Never delivered");
-  }
-
-  function logSignatureState(log: WebhookDeliveryView | null) {
-    if (!log) return t("Not reported");
-    const state = getField(
-      log,
-      "signature_status",
-      "signatureStatus",
-      "signature_verification",
-      "signatureVerification",
-    );
-    if (state) return String(state);
-    const verified = getField(
-      log,
-      "signature_verified",
-      "signatureVerified",
-      "signature_valid",
-      "signatureValid",
-    );
-    if (verified === true) return t("Verified");
-    if (verified === false) return t("Failed");
-    const signed = getField(log, "signed", "has_signature", "hasSignature");
-    if (signed === true) return t("Signed");
-    if (signed === false) return t("Unsigned");
-    return t("Not reported");
-  }
-
-  function summarizeDiagnostics(logs: WebhookDeliveryView[]) {
-    const items = Array.isArray(logs) ? logs : [];
-    const last = items[0] || null;
-    const failures = items.filter((log) => !deliverySucceeded(log)).length;
-    return { logs: items, last, failures };
-  }
-
-  function signingState(wh: WebhookView) {
-    if (
-      wh.has_secret === true ||
-      wh.hasSecret === true ||
-      wh.secret_configured === true ||
-      wh.signing_key_id ||
-      wh.signingKeyId
-    )
-      return t("Signing configured");
-    return t("Signing not reported");
   }
 
   function canRetryLast(whId: string) {
@@ -970,77 +890,16 @@
   </div>
 {/if}
 
-<DetailDrawer
+<WebhookCreateDrawer
   open={showCreate}
-  title={t("New Webhook")}
-  width="max-w-xl w-full"
+  {creating}
+  {mutationStorageReady}
+  creationLocked={webhookMutationLocked("create", "new")}
+  {selectableEvents}
+  bind:newWebhook
   onClose={() => (showCreate = false)}
->
-  <fieldset class="space-y-4" disabled={creating}>
-    <div>
-      <label
-        for="new-webhook-url"
-        class="block text-sm font-medium text-surface-700 mb-1"
-        >{t("URL")}</label
-      >
-      <input
-        id="new-webhook-url"
-        bind:value={newWebhook.url}
-        class="w-full px-3 py-2 border border-surface-300 rounded-lg text-sm"
-        placeholder="https://example.com/webhook"
-      />
-    </div>
-    <div>
-      <p class="block text-sm font-medium text-surface-700 mb-2">
-        {t("webhooks.events")}
-      </p>
-      <div class="grid gap-2 md:grid-cols-2">
-        {#each selectableEvents as event (event.type)}
-          <label
-            class="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2 {newWebhook.events.includes(event.type)
-              ? 'border-brand-300 bg-brand-50'
-              : 'border-surface-200 bg-white'}"
-          >
-            <input
-              type="checkbox"
-              value={event.type}
-              bind:group={newWebhook.events}
-              class="mt-0.5"
-            />
-            <span class="min-w-0">
-              <code class="text-xs font-semibold text-surface-800">{event.type}</code>
-              <span class="mt-0.5 block text-xs text-surface-500">
-                {t(`webhooks.event.${event.type}`)}
-              </span>
-            </span>
-          </label>
-        {/each}
-      </div>
-    </div>
-    <aside class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-      <p class="font-semibold">{t("webhooks.signingTitle")}</p>
-      <p class="mt-1 leading-6">{t("webhooks.signingDescription")}</p>
-      <p class="mt-2 font-mono text-xs">webhook-id · webhook-timestamp · webhook-signature</p>
-    </aside>
-    <div class="flex items-center justify-end gap-3 border-t border-surface-200 pt-4">
-      <button
-        type="button"
-        onclick={() => (showCreate = false)}
-        class="rounded-lg border border-surface-300 px-4 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50"
-      >{t("Cancel")}</button>
-      <button
-        disabled={creating ||
-          !mutationStorageReady ||
-          webhookMutationLocked("create", "new") ||
-          !newWebhook.url.trim() ||
-          newWebhook.events.length === 0}
-        onclick={handleCreate}
-        class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >{creating ? t("Loading...") : t("Create")}</button
-      >
-    </div>
-  </fieldset>
-</DetailDrawer>
+  onCreate={handleCreate}
+/>
 
 {#if !loading && webhooks.length > 0}
   <div class="mb-4">
