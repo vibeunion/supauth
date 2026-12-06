@@ -1,6 +1,7 @@
 import { textValue } from './dom.js';
 import type { AccountConfig, AccountItem, AccountUser, Branding, Enrollment } from './contracts.js';
 import { itemId, itemLabel, type AccountModule } from './account-helpers.js';
+import type { HostedLocale } from './locale.js';
 
 export interface AccountProfileElements {
   profileDetails: HTMLElement;
@@ -24,13 +25,18 @@ export function applyAccountBrandingDom(
     brandMark: HTMLElement;
     customStyle: HTMLStyleElement;
   },
+  locale: HostedLocale = 'zh-CN',
 ): void {
   if (!branding) return;
 
   if (branding.page_title) {
-    document.title = `${branding.page_title} 账户中心`;
+    document.title = locale === 'en'
+      ? `${branding.page_title} Account Center`
+      : `${branding.page_title} 账户中心`;
     elements.brand.setAttribute('aria-label', branding.page_title);
-    elements.lead.textContent = `管理你的 ${branding.page_title} 账号资料、安全设置、应用授权和登录身份。`;
+    elements.lead.textContent = locale === 'en'
+      ? `Manage your ${branding.page_title} profile, security settings, app grants, and sign-in identities.`
+      : `管理你的 ${branding.page_title} 账号资料、安全设置、应用授权和登录身份。`;
   }
 
   if (branding.primary_color) {
@@ -82,6 +88,7 @@ export function renderAccountModuleList(
   items: AccountItem[],
   emptyText: string,
   action: string,
+  locale: HostedLocale = 'zh-CN',
 ): void {
   list.innerHTML = '';
   if (!items || items.length === 0) {
@@ -94,28 +101,41 @@ export function renderAccountModuleList(
     const li = document.createElement('li');
     const label = document.createElement('span');
     const id = itemId(item);
-    label.textContent = itemLabel(item, id || '记录');
+    label.textContent = itemLabel(item, id || (locale === 'en' ? 'Item' : '记录'));
     li.appendChild(label);
     if (action && id) {
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset["action"] = action;
       button.dataset["id"] = id;
-      button.textContent = action === 'revoke-grant'
-        ? '撤销授权'
-        : action === 'unlink-identity'
-          ? '解绑身份'
-          : '解绑 MFA';
+      if (locale === 'en') {
+        button.textContent = action === 'revoke-grant'
+          ? 'Revoke grant'
+          : action === 'unlink-identity'
+            ? 'Unlink identity'
+            : 'Remove MFA';
+      } else {
+        button.textContent = action === 'revoke-grant'
+          ? '撤销授权'
+          : action === 'unlink-identity'
+            ? '解绑身份'
+            : '解绑 MFA';
+      }
       li.appendChild(button);
     }
     list.appendChild(li);
   }
 }
 
-export function renderAccountModuleFailure(moduleDefinition: AccountModule): void {
+export function renderAccountModuleFailure(
+  moduleDefinition: AccountModule,
+  locale: HostedLocale = 'zh-CN',
+): void {
   moduleDefinition.list.innerHTML = '';
   const failure = document.createElement('li');
-  failure.textContent = `${moduleDefinition.name}加载失败，请重试。`;
+  failure.textContent = locale === 'en'
+    ? `Failed to load ${moduleDefinition.name}. Please try again.`
+    : `${moduleDefinition.name}加载失败，请重试。`;
   moduleDefinition.list.appendChild(failure);
 }
 

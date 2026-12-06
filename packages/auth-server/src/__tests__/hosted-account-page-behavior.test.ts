@@ -380,6 +380,23 @@ describe('hosted account page behavior', () => {
     expect(harness.element('account-title').textContent).toBe('测试品牌 账户中心');
   });
 
+  test('renders branded titles, status messages, and module actions in English when lang=en', async () => {
+    const harness = await createHarness(defaultAccountResponder, {
+      brandingPayload: { page_title: 'Acme Auth' },
+      pageUrl: 'https://auth.example.com/account.html?lang=en',
+    });
+    await Bun.sleep(0);
+
+    expect(harness.documentTitle()).toBe('Acme Auth Account Center');
+    expect(harness.element('account-title').textContent).toBe('Acme Auth Account Center');
+    expect(harness.element('account-status-note').textContent).toContain('No active sign-in session detected');
+
+    await loadAccount(harness);
+
+    expect(harness.element('account-message').textContent).toBe('Account profile loaded.');
+    expect(actionButton(harness, 'grants-list').textContent).toBe('Revoke grant');
+  });
+
   for (const contractCase of externalDeleteUrlContractCases) {
     test(`keeps server, Admin, and hosted delete URL policy aligned: ${contractCase.name}`, async () => {
       const harness = await createHarness(defaultAccountResponder, {

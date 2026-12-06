@@ -76,10 +76,14 @@ export function sanitizedDeleteAccountConfig(deleteAccount: AccountConfig['delet
     : { ...deleteAccount, enabled: false, url: null };
 }
 
-export function readableError(error: unknown, fallback: string) {
+export function readableError(
+  error: unknown,
+  fallback: string,
+  sessionExpiredText = '登录状态已失效，请重新登录。',
+) {
   const code = textValue(errorRecord(error)["code"]);
   if (['session_missing', 'refresh_failed', 'invalid_token'].includes(code)) {
-    return '登录状态已失效，请重新登录。';
+    return sessionExpiredText;
   }
   return fallback;
 }

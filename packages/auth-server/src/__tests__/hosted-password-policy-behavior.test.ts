@@ -227,13 +227,15 @@ async function executeHostedPage(
   html: string,
   resolveOutcome: ResolveOutcome,
   mutationResponse?: () => Response,
+  pageHref?: string,
 ) {
   const document = new FakeDocument(html);
   const mutationRequests: Array<{ url: string; init?: RequestInit }> = [];
   const passwordSignIns: Array<{ email: string; password: string }> = [];
+  const parsedPageUrl = pageHref ? new URL(pageHref) : null;
   const pageLocation = {
-    href: 'https://auth.example.test/login.html',
-    search: '',
+    href: pageHref || 'https://auth.example.test/login.html',
+    search: parsedPageUrl ? parsedPageUrl.search : '',
     origin: 'https://auth.example.test',
     protocol: 'https:',
     hostname: 'auth.example.test',
@@ -473,4 +475,30 @@ describe('hosted password policy behavior', () => {
       expect(harness.mutationRequests.filter((request) => request.url.includes(page.mutationPath))).toHaveLength(0);
     });
   }
+
+  test('renders change-password policy hints and messages in English or Chinese by locale', async () => {
+    const enHarness = await executeHostedPage(
+      changePasswordHtml,
+      {
+        status: 200,
+        payload: { branding: {}, connectors: [], sign_in_methods: ['password'], sign_up_enabled: true, password_policy: strongPasswordPolicy },
+      },
+      undefined,
+      'https://auth.example.test/account/password?lang=en',
+    );
+    expect(enHarness.document.element('page-title').textContent).toBe('Change Password');
+    expect(enHarness.document.element('password-policy-hint').textContent).toContain('At least 12 characters');
+
+    const zhHarness = await executeHostedPage(
+      changePasswordHtml,
+      {
+        status: 200,
+        payload: { branding: {}, connectors: [], sign_in_methods: ['password'], sign_up_enabled: true, password_policy: strongPasswordPolicy },
+      },
+      undefined,
+      'https://auth.example.test/account/password?lang=zh-CN',
+    );
+    expect(zhHarness.document.element('page-title').textContent).toBe('修改密码');
+    expect(zhHarness.document.element('password-policy-hint').textContent).toContain('至少 12 个字符');
+  });
 });

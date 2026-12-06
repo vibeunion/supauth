@@ -25,6 +25,12 @@ import {
   resetTotpEnrollmentDom,
   showTotpEnrollmentDom,
 } from './account-render.js';
+import { detectHostedLocale } from './locale.js';
+import { applyInitialAccountLocaleDom, createAccountTranslator } from './account-messages.js';
+
+const locale = detectHostedLocale('zh-CN');
+const t = createAccountTranslator(locale);
+applyInitialAccountLocaleDom(locale);
 
 const apiBase = (window.__SUPAOAUTH_PUBLIC_API_BASE__ || '/v1/public').replace(/\/$/, '');
 const hostedAuth = window.SupaOAuthHostedAuth;
@@ -94,7 +100,7 @@ function applyBranding(branding: Branding | null) {
     logo,
     brandMark,
     customStyle: requiredElement('#custom-style', 'style'),
-  });
+  }, locale);
 }
 
 function moduleEnabled(name: string | null) {
@@ -148,7 +154,7 @@ function applyAccountConfig(config: unknown, capabilities: { provider_linking: P
   if (!accountConfig.enabled) {
     accountPanel.hidden = true;
     accountSectionGrid.hidden = true;
-    setMessage('error', '账号中心当前未启用。');
+    setMessage('error', t('centerDisabled'));
     return;
   }
 
@@ -192,7 +198,7 @@ async function loadAccountConfig() {
   try {
     const response = await fetch(`${apiBase}/account/config`, { credentials: 'include' });
     if (!response.ok) {
-      setMessage('error', '无法加载账户中心功能配置。');
+      setMessage('error', t('configLoadFailed'));
       return false;
     }
     const configResponse = await readContract(response, AccountConfigResponseSchema);
@@ -201,7 +207,7 @@ async function loadAccountConfig() {
       || !configResponse.config
       || typeof configResponse.config !== 'object'
       || Array.isArray(configResponse.config)) {
-      setMessage('error', '无法加载账户中心功能配置。');
+      setMessage('error', t('configLoadFailed'));
       return false;
     }
     applyAccountConfig(configResponse.config, configResponse.capabilities);
@@ -209,7 +215,7 @@ async function loadAccountConfig() {
     return accountConfig.enabled;
   } catch {
     accountConfigLoaded = false;
-    setMessage('error', '无法连接账户中心配置服务。');
+    setMessage('error', t('configConnectFailed'));
     return false;
   }
 }
@@ -232,20 +238,20 @@ function resetAccountView() {
 }
 
 function showSignedOutState() {
-  accountStatusNote.textContent = '未检测到登录状态。请先登录，登录完成后会自动回到账户中心。';
-  setMessage('info', '请先登录后再管理账号。');
+  accountStatusNote.textContent = t('signedOutNote');
+  setMessage('info', t('signInPrompt'));
 }
 
 function showLoadingState() {
-  accountStatusNote.textContent = '正在加载账号资料。';
+  accountStatusNote.textContent = t('loadingNote');
 }
 
 function showLoadedState() {
-  accountStatusNote.textContent = '已加载当前账号，可在下方查看和管理资料。';
+  accountStatusNote.textContent = t('loadedNote');
 }
 
 function showPartiallyLoadedState() {
-  accountStatusNote.textContent = '账号资料已加载，但部分账号项目暂时不可用。';
+  accountStatusNote.textContent = t('partialLoadedNote');
 }
 
 function displayUser(user: AccountUser) {
@@ -288,15 +294,15 @@ async function bannedAccountResponseError(status: number) {
     endAccountSession();
   }
   const message = localCleanupFailed
-    ? '账号已停用；本地登录状态清理失败，请清除站点数据后重新打开。'
-    : '账号已停用，当前设备已退出登录。';
+    ? t('bannedCleanupFailed')
+    : t('bannedSignedOut');
   return new AccountRequestError('user_banned', message, { sessionEnded: true, status });
 }
 
 async function accountResponseError(status: number, payload: unknown) {
   if (status === 401) {
     endAccountSession();
-    return new AccountRequestError('session_expired', '登录状态已失效，请重新登录。', {
+    return new AccountRequestError('session_expired', t('sessionExpired'), {
       sessionEnded: true,
       status,
     });
@@ -304,23 +310,23 @@ async function accountResponseError(status: number, payload: unknown) {
   if (status === 403 && accountBffErrorCode(payload) === 'user_banned') {
     return bannedAccountResponseError(status);
   }
-  const message = status >= 500 ? '账号服务暂时不可用，请稍后重试。' : '账号请求失败，请检查后重试。';
+  const message = status >= 500 ? t('serviceUnavailable') : t('requestFailed');
   return new AccountRequestError('request_failed', message, { status });
 }
 
 function accountNetworkError(error: unknown) {
   if (authErrorEndsSession(error)) {
     endAccountSession();
-    return new AccountRequestError('session_expired', '登录状态已失效，请重新登录。', {
+    return new AccountRequestError('session_expired', t('sessionExpired'), {
       sessionEnded: true,
     });
   }
   const code = textValue(errorRecord(error)["code"]);
   if (error instanceof TypeError || ['session_read_failed', 'refresh_retryable'].includes(code)) {
-    return new AccountRequestError('network_error', '账号认证请求失败，请稍后重试。');
+    return new AccountRequestError('network_error', t('networkError'));
   }
   if (code === 'request_not_replayable') {
-    return new AccountRequestError('request_invalid', '账号请求无法安全发送，请刷新页面后重试。');
+    return new AccountRequestError('request_invalid', t('invalidRequest'));
   }
   throw error;
 }
@@ -339,13 +345,13 @@ async function accountResponsePayload<S extends TSchema>(response: Response, sch
   try {
     return decodeSchema(schema, payload);
   } catch {
-    throw new AccountRequestError('invalid_response', '账号项目响应无效，请稍后重试。');
+    throw new AccountRequestError('invalid_response', t('invalidResponse'));
   }
 }
 
 async function accountFetch<S extends TSchema>(path: string, schema: S, options: RequestInit = {}): Promise<Static<S>> {
   if (!hostedAuth) {
-    throw new AccountRequestError('hosted_auth_unavailable', '登录组件加载失败，请刷新页面后重试。');
+    throw new AccountRequestError('hosted_auth_unavailable', t('hostedAuthUnavailable'));
   }
   let response: Response;
   try {
@@ -366,16 +372,16 @@ async function loadAccountContent() {
   const moduleState = await loadAccountModules();
   if (!moduleState.ok) {
     showPartiallyLoadedState();
-    setMessage('error', '账号资料已加载，但部分账号项目加载失败，请重试。');
+    setMessage('error', t('partialLoadError'));
     return;
   }
   showLoadedState();
-  setMessage('ok', '账号资料已加载。');
+  setMessage('ok', t('accountLoaded'));
 }
 
 async function loadAccount() {
   if (!accountConfigLoaded || !accountConfig.enabled) {
-    setMessage('error', '无法加载账户中心功能配置。');
+    setMessage('error', t('configLoadFailed'));
     return;
   }
   clearMessage();
@@ -384,7 +390,7 @@ async function loadAccount() {
   try {
     await loadAccountContent();
   } catch (error) {
-    reportAccountFailure(error, '无法连接账号中心，请稍后重试。');
+    reportAccountFailure(error, t('connectAccountFailed'));
   } finally {
     loadAccountButton.disabled = false;
   }
@@ -395,7 +401,7 @@ async function saveProfile(event: Event) {
   clearMessage();
   const name = profileNameInput.value.trim();
   if (!name) {
-    setMessage('error', '请输入显示名称。');
+    setMessage('error', t('enterDisplayName'));
     return;
   }
   const saveButton = requiredElement("#save-profile", "button");
@@ -406,9 +412,9 @@ async function saveProfile(event: Event) {
       body: JSON.stringify({ data: { name } }),
     });
     displayUser(data.user);
-    setMessage('ok', '资料已更新。');
+    setMessage('ok', t('profileUpdated'));
   } catch (error) {
-    reportAccountFailure(error, '无法保存资料，请稍后重试。');
+    reportAccountFailure(error, t('saveProfileFailed'));
   } finally {
     saveButton.disabled = false;
   }
@@ -417,13 +423,13 @@ async function saveProfile(event: Event) {
 function enabledAccountModules(): AccountModule[] {
   const modules: AccountModule[] = [];
   if (moduleEnabled('grants')) {
-    modules.push({ name: '应用授权', path: '/account/grants', list: grantsList, emptyText: '没有应用授权记录。', action: 'revoke-grant' });
+    modules.push({ name: t('moduleGrantsName'), path: '/account/grants', list: grantsList, emptyText: t('moduleGrantsEmpty'), action: 'revoke-grant' });
   }
   if (moduleEnabled('identities')) {
-    modules.push({ name: '登录身份', path: '/account/identities', list: identitiesList, emptyText: '没有可管理身份。', action: 'unlink-identity' });
+    modules.push({ name: t('moduleIdentitiesName'), path: '/account/identities', list: identitiesList, emptyText: t('moduleIdentitiesEmpty'), action: 'unlink-identity' });
   }
   if (accountConfig.security && accountConfig.security.mfa) {
-    modules.push({ name: 'MFA 因子', path: '/account/mfa', list: mfaList, emptyText: '没有 MFA 因子。', action: 'unenroll-mfa' });
+    modules.push({ name: t('moduleMfaName'), path: '/account/mfa', list: mfaList, emptyText: t('moduleMfaEmpty'), action: 'unenroll-mfa' });
   }
   return modules;
 }
@@ -431,7 +437,7 @@ function enabledAccountModules(): AccountModule[] {
 async function loadAccountModule(moduleDefinition: AccountModule) {
   const modulePayload = await accountFetch(moduleDefinition.path, accountResponses.items);
   if (!Array.isArray(modulePayload.items)) {
-    throw new AccountRequestError('invalid_response', '账号项目响应无效，请稍后重试。');
+    throw new AccountRequestError('invalid_response', t('invalidResponse'));
   }
   return modulePayload.items;
 }
@@ -448,10 +454,10 @@ async function loadAccountModules() {
     const moduleDefinition = accountModules[index];
     if (!moduleDefinition) throw new Error('Account module outcome has no definition');
     if (outcome.status === 'fulfilled') {
-      renderAccountModuleList(moduleDefinition.list, outcome.value, moduleDefinition.emptyText, moduleDefinition.action);
+      renderAccountModuleList(moduleDefinition.list, outcome.value, moduleDefinition.emptyText, moduleDefinition.action, locale);
     } else {
       failedModules.push(moduleDefinition.name);
-      renderAccountModuleFailure(moduleDefinition);
+      renderAccountModuleFailure(moduleDefinition, locale);
     }
   });
   return { ok: failedModules.length === 0, failedModules };
@@ -464,16 +470,16 @@ function accountModuleForAction(action: string | undefined) {
 async function removeAccountModuleItem(moduleDefinition: AccountModule, id: string) {
   await accountFetch(`${moduleDefinition.path}/${encodeURIComponent(id)}`, accountResponses.mutation, { method: 'DELETE' });
   const items = await loadAccountModule(moduleDefinition);
-  renderAccountModuleList(moduleDefinition.list, items, moduleDefinition.emptyText, moduleDefinition.action);
+  renderAccountModuleList(moduleDefinition.list, items, moduleDefinition.emptyText, moduleDefinition.action, locale);
   if (items.some((item) => itemId(item) === id)) {
-    throw new AccountRequestError('mutation_not_confirmed', '服务器尚未确认账号项目已移除，请重试。');
+    throw new AccountRequestError('mutation_not_confirmed', t('removalNotConfirmed'));
   }
 }
 
 async function startIdentityLink(event: Event) {
   event.preventDefault();
   if (identityLinkForm.hidden || !providerLinkingCapability.redirect_to) {
-    setMessage('error', '身份绑定功能当前不可用。');
+    setMessage('error', t('identityLinkUnavailable'));
     return;
   }
   const submitButton = requiredElement('button', 'button', identityLinkForm);
@@ -488,12 +494,12 @@ async function startIdentityLink(event: Event) {
     });
     const redirectUrl = providerAuthorizationRedirect(linkResponse.authorization && linkResponse.authorization.url);
     if (!redirectUrl) {
-      setMessage('error', '认证运行时返回了无效的身份绑定地址。');
+      setMessage('error', t('identityLinkInvalidRedirect'));
       return;
     }
     window.location.assign(redirectUrl);
   } catch (error) {
-    reportAccountFailure(error, '无法启动身份绑定，请稍后重试。');
+    reportAccountFailure(error, t('identityLinkFailed'));
   } finally {
     submitButton.disabled = false;
   }
@@ -508,12 +514,12 @@ async function startTotpEnrollment() {
       body: JSON.stringify({ friendly_name: 'Authenticator app', issuer: document.title || 'SupaOAuth' }),
     });
     if (!data.enrollment) {
-      throw new AccountRequestError('invalid_response', '认证服务未返回 MFA 绑定信息，请稍后重试。');
+      throw new AccountRequestError('invalid_response', t('mfaEnrollmentMissing'));
     }
     showTotpEnrollment(data.enrollment);
-    setMessage('ok', '请使用 Authenticator 扫描二维码，然后输入动态码完成绑定。');
+    setMessage('ok', t('mfaScanPrompt'));
   } catch (error) {
-    reportAccountFailure(error, '无法创建 MFA 绑定，请稍后重试。');
+    reportAccountFailure(error, t('mfaStartFailed'));
   } finally {
     startTotpEnrollButton.disabled = false;
   }
@@ -523,7 +529,7 @@ async function verifyTotpEnrollment(event: Event) {
   event.preventDefault();
   const code = totpCodeInput.value.trim();
   if (!pendingTotpFactorId || !code) {
-    setMessage('error', '请先扫码并输入动态码。');
+    setMessage('error', t('mfaEnterCodePrompt'));
     return;
   }
   const verifyButton = requiredElement('button', 'button', totpVerifyForm);
@@ -538,7 +544,7 @@ async function verifyTotpEnrollment(event: Event) {
       || typeof mfaSession !== 'object'
       || typeof mfaSession.access_token !== 'string'
       || typeof mfaSession.refresh_token !== 'string') {
-      setMessage('error', '认证服务未返回已升级的 MFA 会话，请重新登录后再试。');
+      setMessage('error', t('mfaMissingSession'));
       return;
     }
     const { data: savedSessionData, error: saveSessionError } = await hostedAuth.setSession({
@@ -546,18 +552,20 @@ async function verifyTotpEnrollment(event: Event) {
       refresh_token: mfaSession.refresh_token,
     });
     if (saveSessionError || !savedSessionData?.session?.access_token) {
-      setMessage('error', `无法保存 MFA 登录状态：${readableError(saveSessionError, '请重新登录后再试。')}`);
+      setMessage('error', t('mfaSaveSessionError', {
+        detail: readableError(saveSessionError, t('mfaSessionFallback'), t('sessionExpired')),
+      }));
       return;
     }
     resetTotpEnrollment();
     const moduleState = await loadAccountModules();
     if (!moduleState.ok) {
-      setMessage('error', 'Authenticator 已绑定，但部分账号项目刷新失败，请重新加载。');
+      setMessage('error', t('mfaBoundPartialRefresh'));
       return;
     }
-    setMessage('ok', 'Authenticator 已绑定，当前登录状态已升级。');
+    setMessage('ok', t('mfaBoundUpgraded'));
   } catch (error) {
-    reportAccountFailure(error, '动态码验证失败，请重试。');
+    reportAccountFailure(error, t('mfaVerifyFailed'));
   } finally {
     verifyButton.disabled = false;
   }
@@ -573,9 +581,9 @@ async function handleModuleAction(event: Event) {
   button.disabled = true;
   try {
     await removeAccountModuleItem(moduleDefinition, id);
-    setMessage('ok', '账号项目已更新。');
+    setMessage('ok', t('moduleItemUpdated'));
   } catch (error) {
-    reportAccountFailure(error, '无法更新账号项目，请稍后重试。');
+    reportAccountFailure(error, t('moduleItemUpdateFailed'));
   } finally {
     button.disabled = false;
   }
@@ -585,7 +593,7 @@ async function updateEmail(event: Event) {
   event.preventDefault();
   const email = emailInput.value.trim();
   if (!email) {
-    setMessage('error', '请输入新邮箱。');
+    setMessage('error', t('enterNewEmail'));
     return;
   }
   try {
@@ -594,9 +602,9 @@ async function updateEmail(event: Event) {
       body: JSON.stringify({ email }),
     });
     displayUser(data.user);
-    setMessage('ok', '邮箱变更请求已提交，请完成验证。');
+    setMessage('ok', t('emailChangeSubmitted'));
   } catch (error) {
-    reportAccountFailure(error, '无法提交邮箱变更，请稍后重试。');
+    reportAccountFailure(error, t('emailChangeFailed'));
   }
 }
 
@@ -604,7 +612,7 @@ async function updatePhone(event: Event) {
   event.preventDefault();
   const phone = phoneInput.value.trim();
   if (!phone) {
-    setMessage('error', '请输入新手机号。');
+    setMessage('error', t('enterNewPhone'));
     return;
   }
   try {
@@ -613,16 +621,16 @@ async function updatePhone(event: Event) {
       body: JSON.stringify({ phone }),
     });
     displayUser(data.user);
-    setMessage('ok', '手机号变更请求已提交，请完成验证。');
+    setMessage('ok', t('phoneChangeSubmitted'));
   } catch (error) {
-    reportAccountFailure(error, '无法提交手机号变更，请稍后重试。');
+    reportAccountFailure(error, t('phoneChangeFailed'));
   }
 }
 
 async function deleteAccount(event: Event) {
   event.preventDefault();
   if (deleteConfirmationInput.value.trim() !== 'DELETE') {
-    setMessage('error', '请输入 DELETE 确认注销账号。');
+    setMessage('error', t('confirmDeletePrompt'));
     return;
   }
   try {
@@ -634,16 +642,18 @@ async function deleteAccount(event: Event) {
     resetAccountView();
     showSignedOutState();
     setMessage(error ? 'error' : 'ok', error
-      ? `账号已注销；${readableError(error, '本地已退出，但服务端撤销失败。')}`
-      : '账号已注销并退出登录。');
+      ? t('deletedPartialSignOut', {
+        detail: readableError(error, t('deleteServerRevokeFallback'), t('sessionExpired')),
+      })
+      : t('deletedSignedOut'));
   } catch (error) {
-    reportAccountFailure(error, '无法注销账号，请稍后重试。');
+    reportAccountFailure(error, t('deleteAccountFailed'));
   }
 }
 
 async function signOutAccount(event: Event) {
   if (!hostedAuth) {
-    setMessage('error', '登录组件加载失败，请刷新页面后重试。');
+    setMessage('error', t('hostedAuthUnavailable'));
     return;
   }
   const button = event.currentTarget;
@@ -654,18 +664,20 @@ async function signOutAccount(event: Event) {
   try {
     const { error } = await hostedAuth.signOut({ scope });
     if (error) {
-      setMessage('error', readableError(error, '认证服务未能完成退出。'));
+      setMessage('error', readableError(error, t('signOutIncompleteFallback'), t('sessionExpired')));
       return;
     }
     if (scope === 'others') {
-      setMessage('ok', '已退出其他设备，当前设备保持登录。');
+      setMessage('ok', t('signedOutOtherDevices'));
       return;
     }
     resetAccountView();
     showSignedOutState();
-    setMessage('ok', '已安全退出登录。');
+    setMessage('ok', t('signedOutOk'));
   } catch (error) {
-    setMessage('error', `退出登录失败：${readableError(error, '未知错误')}`);
+    setMessage('error', t('signOutFailed', {
+      detail: readableError(error, t('unknownError'), t('sessionExpired')),
+    }));
   } finally {
     button.disabled = false;
   }
@@ -673,7 +685,7 @@ async function signOutAccount(event: Event) {
 
 function handleAuthStateChange(event: AuthChangeEvent, session: Session | null) {
   if (event === 'TOKEN_REFRESHED' && session) {
-    accountStatusNote.textContent = '登录状态已自动续期，可继续管理账号。';
+    accountStatusNote.textContent = t('sessionRefreshedNote');
   }
   if (event === 'SIGNED_OUT') {
     resetAccountView();
@@ -686,7 +698,7 @@ fetch(`${apiBase}/sign-in-experience/resolve`, { credentials: 'include' })
   .then((experience) => {
     const branding = experience && experience.branding ? experience.branding : null;
     applyBranding(branding);
-    if (branding && branding.page_title) title.textContent = `${branding.page_title} 账户中心`;
+    if (branding && branding.page_title) title.textContent = `${branding.page_title} ${t('titlePrefixSuffix')}`;
   })
   .catch(() => {});
 
@@ -709,14 +721,16 @@ if (hostedAuth) {
   const accountCenterAvailable = await loadAccountConfig();
   if (!accountCenterAvailable) return;
   if (!hostedAuth) {
-    setMessage('error', '登录组件加载失败，请刷新页面后重试。');
+    setMessage('error', t('hostedAuthUnavailable'));
     return;
   }
   try {
     const { data, error } = await hostedAuth.getSession();
     if (error) {
       resetAccountView();
-      setMessage('error', `无法恢复登录状态：${readableError(error, '未知错误')}`);
+      setMessage('error', t('restoreSessionFailed', {
+        detail: readableError(error, t('unknownError'), t('sessionExpired')),
+      }));
       return;
     }
     if (data.session) {
@@ -726,6 +740,8 @@ if (hostedAuth) {
     }
   } catch (error) {
     resetAccountView();
-    setMessage('error', `无法恢复登录状态：${readableError(error, '未知错误')}`);
+    setMessage('error', t('restoreSessionFailed', {
+      detail: readableError(error, t('unknownError'), t('sessionExpired')),
+    }));
   }
 })();
