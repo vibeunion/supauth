@@ -223,9 +223,13 @@
 {/if}
 
 {#if loading}
-  <p class="text-surface-400">{t('common.loading')}</p>
+  <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]" aria-busy="true">
+    <div class="h-64 animate-pulse rounded-xl border border-surface-200 bg-white"></div>
+    <div class="h-64 animate-pulse rounded-xl border border-surface-200 bg-white"></div>
+  </div>
 {:else}
-  <div class="space-y-6">
+  <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr] xl:items-start">
+    <div class="space-y-6">
     <section class="console-card p-6">
       <div class="grid gap-5 lg:grid-cols-2">
         <div>
@@ -242,47 +246,6 @@
         <div class="lg:col-span-2">
           <label for="background-url" class="mb-1 block text-sm font-medium text-surface-700">{t('Background URL')}</label>
           <Input id="background-url" bind:value={branding.background_url} class="w-full" placeholder="https://..." />
-        </div>
-      </div>
-    </section>
-
-    <section class="console-card p-6">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h3 class="text-lg font-semibold text-surface-900">{t('signIn.previewTitle')}</h3>
-          <p class="mt-1 text-sm text-surface-500">{t('signIn.previewDescription')}</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <div class="inline-flex rounded-lg border border-surface-200 p-1" aria-label={t('signIn.previewViewport')}>
-            <button type="button" aria-pressed={previewViewport === 'desktop'} onclick={() => previewViewport = 'desktop'} class="rounded-md px-3 py-1.5 text-xs font-medium {previewViewport === 'desktop' ? 'bg-surface-900 text-white' : 'text-surface-600'}">{t('signIn.previewDesktop')}</button>
-            <button type="button" aria-pressed={previewViewport === 'mobile'} onclick={() => previewViewport = 'mobile'} class="rounded-md px-3 py-1.5 text-xs font-medium {previewViewport === 'mobile' ? 'bg-surface-900 text-white' : 'text-surface-600'}">{t('signIn.previewMobile')}</button>
-          </div>
-          <div class="inline-flex rounded-lg border border-surface-200 p-1" aria-label={t('signIn.previewTheme')}>
-            <button type="button" aria-pressed={previewTheme === 'light'} onclick={() => previewTheme = 'light'} class="rounded-md px-3 py-1.5 text-xs font-medium {previewTheme === 'light' ? 'bg-surface-900 text-white' : 'text-surface-600'}">{t('signIn.previewLight')}</button>
-            <button type="button" aria-pressed={previewTheme === 'dark'} onclick={() => previewTheme = 'dark'} class="rounded-md px-3 py-1.5 text-xs font-medium {previewTheme === 'dark' ? 'bg-surface-900 text-white' : 'text-surface-600'}">{t('signIn.previewDark')}</button>
-          </div>
-        </div>
-      </div>
-      <div class="mt-5 overflow-auto rounded-xl bg-surface-100 p-5">
-        <div class="mx-auto overflow-hidden rounded-xl border border-surface-200 shadow-sm transition-[max-width] {previewViewport === 'mobile' ? 'max-w-sm' : 'max-w-3xl'}">
-          <div class="grid min-h-[26rem] place-items-center p-6 {previewTheme === 'dark' ? 'bg-surface-950' : 'bg-white'}">
-            <div class="w-full max-w-sm rounded-xl border p-6 {previewTheme === 'dark' ? 'border-surface-700 bg-surface-900 text-white' : 'border-surface-200 bg-white text-surface-900'}">
-              {#if logoPreviewUrl && !previewFailures.logo}
-                <div class="mb-5 flex h-10 max-w-full items-center overflow-hidden">
-                  <img src={logoPreviewUrl} alt="" class="max-h-full max-w-full object-contain object-left" onerror={() => markPreviewUnavailable('logo')}>
-                </div>
-              {:else if branding.logo_url && previewFailures.logo}
-                <p class="mb-5 text-xs text-surface-500" role="status">{t('signIn.brandingPreviewUnavailable')}</p>
-              {/if}
-              <h4 class="text-xl font-semibold">{branding.page_title || 'SupaOAuth'}</h4>
-              <p class="mt-2 text-sm {previewTheme === 'dark' ? 'text-surface-300' : 'text-surface-500'}">{t('signIn.previewSignInHint')}</p>
-              <div class="mt-5 rounded-lg border px-3 py-2 text-sm {previewTheme === 'dark' ? 'border-surface-700 text-surface-400' : 'border-surface-300 text-surface-400'}">user@example.com</div>
-              <div class="mt-3 rounded-lg px-3 py-2 text-center text-sm font-semibold text-white" style:background-color={branding.primary_color || '#2563eb'}>{t('signIn.previewContinue')}</div>
-              {#if branding.background_url}
-                <p class="mt-4 text-xs {previewTheme === 'dark' ? 'text-surface-400' : 'text-surface-500'}">{t('signIn.previewBackgroundConfigured')}</p>
-              {/if}
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -325,6 +288,48 @@
             <input id="branding-favicon-upload" type="file" accept={BRANDING_FILE_ACCEPT} class="sr-only" disabled={uploading !== null || storageUnavailable} onchange={(uploadEvent) => uploadBrandingFile('favicon', uploadEvent)}>
           </label>
           <p class="mt-2 text-xs leading-5 text-surface-500">{t('signIn.faviconUploadHint')}</p>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <section class="console-card p-6 xl:sticky xl:top-6">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h3 class="text-lg font-semibold text-surface-900">{t('signIn.previewTitle')}</h3>
+          <p class="mt-1 text-sm text-surface-500">{t('signIn.previewDescription')}</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <div class="inline-flex rounded-lg border border-surface-200 p-1" aria-label={t('signIn.previewViewport')}>
+            <button type="button" aria-pressed={previewViewport === 'desktop'} onclick={() => previewViewport = 'desktop'} class="rounded-md px-3 py-1.5 text-xs font-medium {previewViewport === 'desktop' ? 'bg-surface-900 text-white' : 'text-surface-600'}">{t('signIn.previewDesktop')}</button>
+            <button type="button" aria-pressed={previewViewport === 'mobile'} onclick={() => previewViewport = 'mobile'} class="rounded-md px-3 py-1.5 text-xs font-medium {previewViewport === 'mobile' ? 'bg-surface-900 text-white' : 'text-surface-600'}">{t('signIn.previewMobile')}</button>
+          </div>
+          <div class="inline-flex rounded-lg border border-surface-200 p-1" aria-label={t('signIn.previewTheme')}>
+            <button type="button" aria-pressed={previewTheme === 'light'} onclick={() => previewTheme = 'light'} class="rounded-md px-3 py-1.5 text-xs font-medium {previewTheme === 'light' ? 'bg-surface-900 text-white' : 'text-surface-600'}">{t('signIn.previewLight')}</button>
+            <button type="button" aria-pressed={previewTheme === 'dark'} onclick={() => previewTheme = 'dark'} class="rounded-md px-3 py-1.5 text-xs font-medium {previewTheme === 'dark' ? 'bg-surface-900 text-white' : 'text-surface-600'}">{t('signIn.previewDark')}</button>
+          </div>
+        </div>
+      </div>
+      <div class="mt-5 overflow-auto rounded-xl bg-surface-100 p-5">
+        <div class="mx-auto overflow-hidden rounded-xl border border-surface-200 shadow-sm transition-[max-width] {previewViewport === 'mobile' ? 'max-w-sm' : 'max-w-3xl'}">
+          <div class="grid min-h-[26rem] place-items-center p-6 {previewTheme === 'dark' ? 'bg-surface-950' : 'bg-white'}">
+            <div class="w-full max-w-sm rounded-xl border p-6 {previewTheme === 'dark' ? 'border-surface-700 bg-surface-900 text-white' : 'border-surface-200 bg-white text-surface-900'}">
+              {#if logoPreviewUrl && !previewFailures.logo}
+                <div class="mb-5 flex h-10 max-w-full items-center overflow-hidden">
+                  <img src={logoPreviewUrl} alt="" class="max-h-full max-w-full object-contain object-left" onerror={() => markPreviewUnavailable('logo')}>
+                </div>
+              {:else if branding.logo_url && previewFailures.logo}
+                <p class="mb-5 text-xs text-surface-500" role="status">{t('signIn.brandingPreviewUnavailable')}</p>
+              {/if}
+              <h4 class="text-xl font-semibold">{branding.page_title || 'SupaOAuth'}</h4>
+              <p class="mt-2 text-sm {previewTheme === 'dark' ? 'text-surface-300' : 'text-surface-500'}">{t('signIn.previewSignInHint')}</p>
+              <div class="mt-5 rounded-lg border px-3 py-2 text-sm {previewTheme === 'dark' ? 'border-surface-700 text-surface-400' : 'border-surface-300 text-surface-400'}">user@example.com</div>
+              <div class="mt-3 rounded-lg px-3 py-2 text-center text-sm font-semibold text-white" style:background-color={branding.primary_color || '#2563eb'}>{t('signIn.previewContinue')}</div>
+              {#if branding.background_url}
+                <p class="mt-4 text-xs {previewTheme === 'dark' ? 'text-surface-400' : 'text-surface-500'}">{t('signIn.previewBackgroundConfigured')}</p>
+              {/if}
+            </div>
+          </div>
         </div>
       </div>
     </section>

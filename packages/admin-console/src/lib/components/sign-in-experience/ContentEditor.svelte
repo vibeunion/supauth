@@ -1,15 +1,12 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { decodeSchema, JsonValueSchema, type AdminEndpointResult, type JsonValue } from '@supauth/shared';
   import { errorMessage } from '#lib/resource-page.js';
   import { onMount } from 'svelte';
   import { getSignInExperience, updateSignInExperience } from '#lib/api/client.js';
   import { t } from '#lib/i18n.js';
-  import { Button } from '@svadmin/ui';
-  import { Input } from '@svadmin/ui';
-  import { Select } from '@svadmin/ui';
-  import { Textarea } from '@svadmin/ui';
+  import { Button, FeedbackNotice, Input, Select, Textarea, notification } from '@svadmin/ui';
+  import SignInExperiencePreview from './SignInExperiencePreview.svelte';
 
   const illustrationOptions = [
     { value: '', labelKey: 'No Illustration' },
@@ -82,6 +79,7 @@
       } });
       await loadContent();
       saved = true;
+      notification.success(t('toast.saved'));
     } catch (requestError) {
       error = requestError instanceof SyntaxError
         ? t('Structured login content must be valid JSON.')
@@ -107,32 +105,42 @@
 {#if saved}<div class="mb-4 rounded-lg border border-green-200 bg-green-50 p-4 text-green-700">{t('Saved')}</div>{/if}
 
 {#if loading}
-  <p class="text-surface-400">{t('common.loading')}</p>
+  <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]" aria-busy="true">
+    <div class="h-64 animate-pulse rounded-xl border border-surface-200 bg-white"></div>
+    <div class="h-64 animate-pulse rounded-xl border border-surface-200 bg-white"></div>
+  </div>
 {:else}
-  <section class="console-card space-y-5 p-6">
-    <div>
-      <label for="login-description" class="mb-1 block text-sm font-medium text-surface-700">{t('Login Page Intro')}</label>
-      <Textarea id="login-description" bind:value={contentDraft.description} rows={3} class="w-full" />
-    </div>
-    <div>
-      <label for="login-button-label" class="mb-1 block text-sm font-medium text-surface-700">{t('Button Label')}</label>
-      <Input id="login-button-label" bind:value={contentDraft.button_label} class="w-full" placeholder={t('Sign In')} />
-    </div>
-    <div>
-      <label for="login-illustration" class="mb-1 block text-sm font-medium text-surface-700">{t('Illustration Theme')}</label>
-      <Select id="login-illustration" bind:value={contentDraft.illustration} class="w-full">
-        {#each illustrationOptions as illustrationOption (illustrationOption.value)}
-          <option value={illustrationOption.value}>{t(illustrationOption.labelKey)}</option>
-        {/each}
-      </Select>
-    </div>
-    <div>
-      <label for="structured-content" class="mb-1 block text-sm font-medium text-surface-700">{t('Structured Login Content')}</label>
-      <Textarea id="structured-content" bind:value={contentDraft.content} rows={10} class="w-full font-mono" />
-    </div>
-    <div>
-      <label for="custom-css" class="mb-1 block text-sm font-medium text-surface-700">{t('Custom CSS')}</label>
-      <Textarea id="custom-css" bind:value={contentDraft.custom_css} rows={7} class="w-full font-mono" />
-    </div>
-  </section>
+  <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr] xl:items-start">
+    <section class="console-card space-y-5 p-6">
+      <div>
+        <label for="login-description" class="mb-1 block text-sm font-medium text-surface-700">{t('Login Page Intro')}</label>
+        <Textarea id="login-description" bind:value={contentDraft.description} rows={3} class="w-full" />
+      </div>
+      <div>
+        <label for="login-button-label" class="mb-1 block text-sm font-medium text-surface-700">{t('Button Label')}</label>
+        <Input id="login-button-label" bind:value={contentDraft.button_label} class="w-full" placeholder={t('Sign In')} />
+      </div>
+      <div>
+        <label for="login-illustration" class="mb-1 block text-sm font-medium text-surface-700">{t('Illustration Theme')}</label>
+        <Select id="login-illustration" bind:value={contentDraft.illustration} class="w-full">
+          {#each illustrationOptions as illustrationOption (illustrationOption.value)}
+            <option value={illustrationOption.value}>{t(illustrationOption.labelKey)}</option>
+          {/each}
+        </Select>
+      </div>
+      <div>
+        <label for="structured-content" class="mb-1 block text-sm font-medium text-surface-700">{t('Structured Login Content')}</label>
+        <Textarea id="structured-content" bind:value={contentDraft.content} rows={10} class="w-full font-mono" />
+      </div>
+      <div>
+        <label for="custom-css" class="mb-1 block text-sm font-medium text-surface-700">{t('Custom CSS')}</label>
+        <Textarea id="custom-css" bind:value={contentDraft.custom_css} rows={7} class="w-full font-mono" />
+      </div>
+    </section>
+
+    <SignInExperiencePreview
+      description={contentDraft.description}
+      buttonLabel={contentDraft.button_label}
+    />
+  </div>
 {/if}

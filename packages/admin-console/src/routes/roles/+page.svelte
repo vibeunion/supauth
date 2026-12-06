@@ -6,6 +6,7 @@
   import { page } from "$app/state";
   import { resolve } from "#lib/sveltekit-paths.js";
   import { confirm } from "#lib/confirm-dialog.svelte.js";
+  import { readQueryParam, syncQueryParams } from "#lib/url-query-sync.js";
   import { t } from "#lib/i18n.js";
   import {
     applicationId,
@@ -83,8 +84,14 @@
   let error = $state<string | null>(null);
   let showCreate = $state(false);
   let newRole = $state({ name: "", description: "" });
-  let selectedRoleId = $state<string | null>(null);
-  let activeRoleTab = $state<"permissions" | "assignments" | "advanced">("permissions");
+  const initialRoleIdQuery = readQueryParam("role");
+  const initialRoleTabQuery = readQueryParam("tab");
+  let selectedRoleId = $state<string | null>(initialRoleIdQuery || null);
+  let activeRoleTab = $state<"permissions" | "assignments" | "advanced">(
+    initialRoleTabQuery === "assignments" || initialRoleTabQuery === "advanced"
+      ? initialRoleTabQuery
+      : "permissions",
+  );
   let search = $state("");
   let selectedGroup = $state("all");
   let permissionQuery = $state("");
@@ -1180,6 +1187,14 @@
   );
 
   let consumedCreateQuery = false;
+
+  $effect(() => {
+    if (roles.length === 0) return;
+    syncQueryParams({
+      role: selectedRoleId || null,
+      tab: activeRoleTab === "permissions" ? null : activeRoleTab,
+    });
+  });
 
   $effect(() => {
     if (!consumedCreateQuery && page.url.searchParams.get("create") === "1") {

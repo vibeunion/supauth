@@ -1243,5 +1243,10 @@ export const en = {
   "confirm.cancel": "Cancel",
   "toast.saved": "Changes saved",
   "toast.deleted": "Deleted",
+  "signIn.previewSignUpOn": "Sign-up enabled",
+  "signIn.previewSignUpOff": "Invite / Sign-in only",
+  "signIn.previewSignUpPrompt": "New user? Create an account link will appear below.",
+  "tenant.domainConfigured": "Configured",
+  "tenant.domainCheckResult": "Verification check result",
   Active: "Active",
 };

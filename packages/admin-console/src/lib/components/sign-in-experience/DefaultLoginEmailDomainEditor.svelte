@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { Button } from "@svadmin/ui";
+  import { Button, FeedbackNotice, StatusPill } from "@svadmin/ui";
   import {
     LOGIN_EMAIL_DOMAIN_CONFIG,
     parseLoginEmailDomainInput,
@@ -81,9 +81,15 @@
 
 <section class="console-card p-6">
   <form onsubmit={saveDomain}>
-    <label for="default-email-domain" class="block font-semibold text-surface-900">
-      {t("signIn.defaultEmailDomain")}
-    </label>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <label for="default-email-domain" class="block font-semibold text-surface-900">
+        {t("signIn.defaultEmailDomain")}
+      </label>
+      <StatusPill
+        tone={savedDomain ? "success" : "neutral"}
+        label={savedDomain || t("Disabled")}
+      />
+    </div>
     <p id="default-email-domain-hint" class="mt-1 text-sm text-surface-500">
       {t("signIn.defaultEmailDomainHint")}
     </p>
@@ -116,7 +122,7 @@
         {t("signIn.defaultEmailDomainInvalid")}
       </p>
     {:else if error}
-      <p class="mt-2 text-sm text-red-600" role="alert">{error}</p>
+      <FeedbackNotice message={error} tone="danger" class="mt-3" />
     {:else if saved}
       <p class="mt-2 text-sm text-green-700" role="status">{t("Saved")}</p>
     {/if}

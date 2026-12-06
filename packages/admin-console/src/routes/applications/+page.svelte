@@ -13,6 +13,7 @@
   import { onMount } from "svelte";
   import { page } from "$app/state";
   import { confirm } from "#lib/confirm-dialog.svelte.js";
+  import { readQueryParam, syncQueryParams } from "#lib/url-query-sync.js";
   import { t } from "#lib/i18n.js";
   import { resolve } from "#lib/sveltekit-paths.js";
   import OneTimeSecret from "#lib/components/OneTimeSecret.svelte";
@@ -54,8 +55,13 @@
   let loading = $state(true);
   let error = $state<string | null>(null);
   let showCreate = $state(false);
-  let applicationSearch = $state("");
-  let clientTypeFilter = $state<"all" | "confidential" | "public">("all");
+  const initialQueryType = readQueryParam("type");
+  let applicationSearch = $state(readQueryParam("q") ?? "");
+  let clientTypeFilter = $state<"all" | "confidential" | "public">(
+    initialQueryType === "confidential" || initialQueryType === "public"
+      ? initialQueryType
+      : "all",
+  );
   const activeFilterCount = $derived(clientTypeFilter === "all" ? 0 : 1);
   const filteredApplications = $derived(
     applications.filter((app) => {
@@ -517,6 +523,13 @@
   }
 
   let consumedCreateQuery = false;
+
+  $effect(() => {
+    syncQueryParams({
+      q: applicationSearch.trim() || null,
+      type: clientTypeFilter === "all" ? null : clientTypeFilter,
+    });
+  });
 
   $effect(() => {
     if (

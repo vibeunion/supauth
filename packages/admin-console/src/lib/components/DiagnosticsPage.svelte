@@ -7,7 +7,7 @@
   import { t } from '#lib/i18n.js';
   import { adminAuthModeLabelKey, securityWarningLabelKey } from '#lib/tenant-settings.js';
   import { getProject, getSecurityStatus, reconcileProject } from '#lib/api/client.js';
-  import { Button, FeedbackNotice } from '@svadmin/ui';
+  import { Button, CopyButton, FeedbackNotice, StatusPill } from '@svadmin/ui';
 
   let project = $state<AdminEndpointResult<'getProject'> | null>(null);
   let security = $state<AdminEndpointResult<'getSecurityStatus'> | null>(null);
@@ -90,13 +90,27 @@
 {:else}
   <div class="space-y-6">
     <DataPanel title={t('Project Reconcile')} headingLevel="h3">
-      <p class="font-mono text-sm text-surface-600 mb-4">{project?.ref || project?.id || project?.project_ref || t('unknown project')}</p>
+      <div class="mb-4 flex flex-wrap items-center gap-2">
+        <p class="font-mono text-sm text-surface-600">{project?.ref || project?.id || project?.project_ref || t('unknown project')}</p>
+        {#if project?.ref || project?.id || project?.project_ref}
+          <CopyButton
+            value={String(project?.ref || project?.id || project?.project_ref)}
+            description="Project ref"
+          />
+        {/if}
+      </div>
       <Button onclick={runReconcile} disabled={running}>
         {running ? t('Reconciling...') : t('Run Reconcile')}
       </Button>
       {#if reconcile}
-        <div class="mt-4 bg-surface-50 border border-surface-200 rounded-lg p-4">
-          <p class="text-sm font-medium text-surface-800">{t('Fully provisioned:')} {reconcile.fully_provisioned ? t('yes') : t('no')}</p>
+        <details open class="mt-4 rounded-lg border border-surface-200 bg-surface-50 p-4">
+          <summary class="flex cursor-pointer items-center justify-between gap-2 text-sm font-medium text-surface-800">
+            <span>{t('Fully provisioned:')} {reconcile.fully_provisioned ? t('yes') : t('no')}</span>
+            <StatusPill
+              tone={reconcile.fully_provisioned ? 'success' : 'warning'}
+              label={reconcile.fully_provisioned ? t('yes') : t('no')}
+            />
+          </summary>
           <div class="mt-3 space-y-2">
             {#each reconcile.results || [] as result (`${result.step}-${result.status}`)}
               <div class="text-xs text-surface-600">
@@ -110,17 +124,35 @@
               </div>
             {/each}
           </div>
-        </div>
+        </details>
       {/if}
     </DataPanel>
 
     <DataPanel title={t('Security Gate')} headingLevel="h3">
       {#if security}
-        <div class="grid grid-cols-2 gap-3 text-sm">
-          <p class="text-surface-600">{t('Admin auth:')} <span class="font-medium text-surface-900">{t(adminAuthModeLabelKey(security.admin_auth_mode))}</span></p>
-          <p class="text-surface-600">{t('Token auth:')} <span class="font-mono text-surface-900">{security.token_auth_allowed ? t('allowed') : t('disabled')}</span></p>
-          <p class="text-surface-600">{t('Rate limit:')} <span class="font-mono text-surface-900">{security.rate_limit_rpm}/min</span></p>
-          <p class="text-surface-600">{t('Brute force protection:')} <span class="font-mono text-surface-900">{security.brute_force_protection ? t('on') : t('off')}</span></p>
+        <div class="grid gap-3 text-sm sm:grid-cols-2">
+          <div class="flex items-center justify-between rounded-lg border border-surface-200 px-3 py-2">
+            <span class="text-surface-600">{t('Admin auth:')}</span>
+            <StatusPill tone="info" label={t(adminAuthModeLabelKey(security.admin_auth_mode))} />
+          </div>
+          <div class="flex items-center justify-between rounded-lg border border-surface-200 px-3 py-2">
+            <span class="text-surface-600">{t('Token auth:')}</span>
+            <StatusPill
+              tone={security.token_auth_allowed ? 'success' : 'neutral'}
+              label={security.token_auth_allowed ? t('allowed') : t('disabled')}
+            />
+          </div>
+          <div class="flex items-center justify-between rounded-lg border border-surface-200 px-3 py-2">
+            <span class="text-surface-600">{t('Rate limit:')}</span>
+            <span class="font-mono font-medium text-surface-900">{security.rate_limit_rpm}/min</span>
+          </div>
+          <div class="flex items-center justify-between rounded-lg border border-surface-200 px-3 py-2">
+            <span class="text-surface-600">{t('Brute force protection:')}</span>
+            <StatusPill
+              tone={security.brute_force_protection ? 'success' : 'warning'}
+              label={security.brute_force_protection ? t('on') : t('off')}
+            />
+          </div>
         </div>
         {#if security.warning_codes?.length}
           <div class="mt-4 space-y-1 bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm text-yellow-800">

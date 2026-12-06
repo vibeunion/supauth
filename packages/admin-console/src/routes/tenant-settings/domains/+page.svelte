@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FeedbackNotice, notification } from '@svadmin/ui';
+  import { CopyButton, FeedbackNotice, StatusPill, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { AdminEndpointResult } from '@supauth/shared';
   import { errorMessage } from '#lib/resource-page.js';
@@ -88,10 +88,22 @@
   <div class="space-y-3">
     {#each domains as domainConfig (domainConfig.id)}
       <article class="console-card flex items-start justify-between gap-4 p-5">
-        <div>
-          <h3 class="font-semibold text-surface-900">{domainConfig.key}</h3>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="font-semibold text-surface-900">{domainConfig.key}</h3>
+            <CopyButton value={domainConfig.key} description={t('tenant.domainName')} />
+            <StatusPill
+              tone={domainChecks[domainConfig.key]?.status === 'verified' ? 'success' : domainChecks[domainConfig.key]?.status === 'error' ? 'danger' : 'info'}
+              label={domainChecks[domainConfig.key]?.status || t('tenant.domainConfigured')}
+            />
+          </div>
           {#if domainChecks[domainConfig.key]}
-            <pre class="mt-2 max-w-2xl overflow-auto rounded-lg bg-surface-50 p-3 text-xs">{JSON.stringify(domainChecks[domainConfig.key], null, 2)}</pre>
+            <details class="mt-2">
+              <summary class="cursor-pointer text-xs font-medium text-brand-700 hover:underline">
+                {t('tenant.domainCheckResult')}
+              </summary>
+              <pre class="mt-2 max-w-2xl overflow-auto rounded-lg bg-surface-50 p-3 text-xs">{JSON.stringify(domainChecks[domainConfig.key], null, 2)}</pre>
+            </details>
           {/if}
         </div>
         <div class="flex gap-3">

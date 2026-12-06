@@ -10,8 +10,8 @@
     updateSignInExperience,
   } from "#lib/api/client.js";
   import { t } from "#lib/i18n.js";
-  import { Button } from '@svadmin/ui';
-  import { Switch } from '@svadmin/ui';
+  import { Button, FeedbackNotice, StatusPill, Switch, notification } from '@svadmin/ui';
+  import SignInExperiencePreview from './SignInExperiencePreview.svelte';
   import { resolveAuthoritativeSignupEnabled } from "./signup-authority.js";
   import DefaultLoginEmailDomainEditor from "./DefaultLoginEmailDomainEditor.svelte";
   import {
@@ -120,6 +120,7 @@
       if (reconciliation.status === "success") {
         applyMethodsSnapshot(reconciliation.readBackValue);
         saved = true;
+        notification.success(t("toast.saved"));
       }
       else reconciliationStatus = reconciliation.status;
     } finally {
@@ -145,11 +146,7 @@
   </Button>
 </div>
 
-{#if error}<div
-    class="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
-  >
-    {error}
-  </div>{/if}
+{#if error}<FeedbackNotice message={error} tone="danger" priority="blocking" class="mb-4" />{/if}
 {#if saved}<div
     class="mb-4 rounded-lg border border-green-200 bg-green-50 p-4 text-green-700"
   >
@@ -168,54 +165,71 @@
   </div>{/if}
 
 {#if loading}
-  <p class="text-surface-400">{t("common.loading")}</p>
+  <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]" aria-busy="true">
+    <div class="h-56 animate-pulse rounded-xl border border-surface-200 bg-white"></div>
+    <div class="h-56 animate-pulse rounded-xl border border-surface-200 bg-white"></div>
+  </div>
 {:else}
-  <div class="space-y-6">
-    <section class="console-card p-6">
-      <h3 class="mb-4 text-lg font-semibold text-surface-900">
-        {t("Sign-in Methods")}
-      </h3>
-      <div class="grid gap-3 lg:grid-cols-2">
-        {#each signInMethods as signInMethod (signInMethod.value)}
-          <label
-            class="flex items-center justify-between rounded-lg border border-surface-200 px-4 py-3"
-          >
-            <span class="text-sm font-medium text-surface-800"
-              >{t(signInMethod.labelKey)}</span
+  <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr] xl:items-start">
+    <div class="space-y-6">
+      <section class="console-card p-6">
+        <div class="mb-4 flex items-center justify-between gap-2">
+          <h3 class="text-lg font-semibold text-surface-900">
+            {t("Sign-in Methods")}
+          </h3>
+          <StatusPill tone="info" label={String(enabledMethods.length)} />
+        </div>
+        <div class="grid gap-3 lg:grid-cols-2">
+          {#each signInMethods as signInMethod (signInMethod.value)}
+            <label
+              class="flex items-center justify-between rounded-lg border border-surface-200 px-4 py-3"
             >
-            <Switch
-              checked={enabledMethods.includes(signInMethod.value)}
-              aria-label={t(signInMethod.labelKey)}
-              onCheckedChange={(checked) => setMethodEnabled(signInMethod.value, checked)}
-            />
-          </label>
-        {/each}
+              <span class="text-sm font-medium text-surface-800"
+                >{t(signInMethod.labelKey)}</span
+              >
+              <Switch
+                checked={enabledMethods.includes(signInMethod.value)}
+                aria-label={t(signInMethod.labelKey)}
+                onCheckedChange={(checked) => setMethodEnabled(signInMethod.value, checked)}
+              />
+            </label>
+          {/each}
+        </div>
+        {#if enabledMethods.length === 0}<p class="mt-3 text-sm text-red-600">
+            {t("signIn.oneMethodRequired")}
+          </p>{/if}
+      </section>
+
+      <section class="console-card p-6">
+        <label class="flex items-center justify-between gap-4">
+          <span>
+            <span class="flex items-center gap-2 font-semibold text-surface-900">
+              <span>{t("Sign-up Enabled")}</span>
+              <StatusPill
+                tone={signUpEnabled ? "success" : "neutral"}
+                label={signUpEnabled ? t("Enabled") : t("Disabled")}
+              />
+            </span>
+            <span class="mt-1 block text-sm text-surface-500"
+              >{t("signIn.signUpRuntimeHint")}</span
+            >
+          </span>
+          <Switch bind:checked={signUpEnabled} aria-label={t("Sign-up Enabled")} />
+        </label>
+      </section>
+
+      <DefaultLoginEmailDomainEditor />
+
+      <div
+        class="rounded-xl border border-blue-200 bg-blue-50 p-5 text-sm leading-6 text-blue-800"
+      >
+        {t("signIn.supabaseMethodBoundary")}
       </div>
-      {#if enabledMethods.length === 0}<p class="mt-3 text-sm text-red-600">
-          {t("signIn.oneMethodRequired")}
-        </p>{/if}
-    </section>
-
-    <section class="console-card p-6">
-      <label class="flex items-center justify-between gap-4">
-        <span>
-          <span class="block font-semibold text-surface-900"
-            >{t("Sign-up Enabled")}</span
-          >
-          <span class="mt-1 block text-sm text-surface-500"
-            >{t("signIn.signUpRuntimeHint")}</span
-          >
-        </span>
-        <Switch bind:checked={signUpEnabled} aria-label={t("Sign-up Enabled")} />
-      </label>
-    </section>
-
-    <DefaultLoginEmailDomainEditor />
-
-    <div
-      class="rounded-xl border border-blue-200 bg-blue-50 p-5 text-sm leading-6 text-blue-800"
-    >
-      {t("signIn.supabaseMethodBoundary")}
     </div>
+
+    <SignInExperiencePreview
+      {signUpEnabled}
+      {enabledMethods}
+    />
   </div>
 {/if}

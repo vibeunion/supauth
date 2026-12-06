@@ -4,6 +4,7 @@
     DataTableShell,
     DetailDrawer,
     FilterToolbar,
+    ListPagination,
     StatusPill,
   } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
@@ -12,6 +13,7 @@
   import { resolve } from "#lib/sveltekit-paths.js";
   import { page } from "$app/state";
   import { confirm } from "#lib/confirm-dialog.svelte.js";
+  import { readQueryParam, syncQueryParams } from "#lib/url-query-sync.js";
   import { t } from "#lib/i18n.js";
   import {
     collectionItems,
@@ -59,12 +61,18 @@
   type UserOperation = KeyedOperation<string, UserMutationContext>;
   type UserResponse = UserView | { user: UserView } | null;
   type PermissionLoadContext = { generation: number; userId: string; applicationId: string };
+  const initialUserSearchQuery = readQueryParam("q") ?? "";
+  const initialUserPageQuery = Number(readQueryParam("page") || "1");
   let users = $state<UserView[]>([]);
   let loading = $state(true);
   let error = $state<unknown>(null);
-  let search = $state("");
-  let searchDraft = $state("");
-  let currentPage = $state(1);
+  let search = $state(initialUserSearchQuery);
+  let searchDraft = $state(initialUserSearchQuery);
+  let currentPage = $state(
+    Number.isInteger(initialUserPageQuery) && initialUserPageQuery > 0
+      ? initialUserPageQuery
+      : 1,
+  );
   let pageSize = 25;
   let totalUsers = $state(0);
   let showCreate = $state(false);
@@ -531,6 +539,13 @@
   }
 
   let consumedCreateQuery = false;
+
+  $effect(() => {
+    syncQueryParams({
+      q: search.trim() || null,
+      page: currentPage > 1 ? currentPage : null,
+    });
+  });
 
   $effect(() => {
     if (
@@ -1178,18 +1193,31 @@
       </tbody>
     </table>
   </DataTableShell>
-  <div class="mt-4 flex items-center justify-between text-sm text-surface-500">
-    <span>{t("pagination.page", { page: currentPage })}</span>
-    <div class="flex gap-2">
+  <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <ListPagination
+      page={currentPage}
+      total={totalUsers}
+      {pageSize}
+      totalPages={Math.max(1, Math.ceil(totalUsers / pageSize))}
+      label={t("Users")}
+      showSummary
+      disabled={loading}
+      onPageChange={changePage}
+      class="flex-1"
+    />
+    <div class="flex justify-end gap-2 sm:hidden">
       <button
+        type="button"
         disabled={loading || currentPage <= 1}
         onclick={() => changePage(currentPage - 1)}
-        class="rounded-lg border border-surface-300 px-3 py-1.5 disabled:opacity-40"
+        class="rounded-lg border border-surface-300 px-3 py-1.5 text-sm text-surface-600 disabled:opacity-40"
         >{t("pagination.previous")}</button
-      ><button
+      >
+      <button
+        type="button"
         disabled={loading || currentPage * pageSize >= totalUsers}
         onclick={() => changePage(currentPage + 1)}
-        class="rounded-lg border border-surface-300 px-3 py-1.5 disabled:opacity-40"
+        class="rounded-lg border border-surface-300 px-3 py-1.5 text-sm text-surface-600 disabled:opacity-40"
         >{t("pagination.next")}</button
       >
     </div>

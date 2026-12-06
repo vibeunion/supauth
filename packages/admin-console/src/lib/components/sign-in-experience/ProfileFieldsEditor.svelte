@@ -8,6 +8,7 @@
   import { confirm } from '#lib/confirm-dialog.svelte.js';
   import { t } from '#lib/i18n.js';
   import { Button, Input, Textarea, notification } from '@svadmin/ui';
+  import SignInExperiencePreview from './SignInExperiencePreview.svelte';
 
   let loading = $state(true);
   let saving = $state(false);
@@ -15,6 +16,18 @@
   let profileFields = $state<AdminEndpointResult<'listTenantConfigs'>['items']>([]);
   let fieldKey = $state('default');
   let fieldDefinition = $state('{\n  "fields": ["name", "email", "phone"]\n}');
+
+  const parsedProfileFieldNames = $derived.by(() => {
+    try {
+      const parsed: unknown = JSON.parse(fieldDefinition);
+      if (parsed && typeof parsed === 'object' && 'fields' in parsed && Array.isArray(parsed.fields)) {
+        return parsed.fields.map((entry) => String(entry));
+      }
+    } catch {
+      // Ignore draft parse errors in preview.
+    }
+    return [];
+  });
 
   async function loadProfileFields() {
     loading = true;
@@ -65,34 +78,40 @@
 
 {#if error}<FeedbackNotice message={error} tone="danger" priority="blocking" class="mb-4" />{/if}
 
-<section class="console-card mb-6 space-y-4 p-6">
+<div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr] xl:items-start">
   <div>
-    <label for="profile-field-key" class="mb-1 block text-sm font-medium text-surface-700">{t('profileFields.key')}</label>
-    <Input id="profile-field-key" bind:value={fieldKey} class="w-full" placeholder="default" />
-  </div>
-  <div>
-    <label for="profile-field-definition" class="mb-1 block text-sm font-medium text-surface-700">{t('profileFields.definition')}</label>
-    <Textarea id="profile-field-definition" bind:value={fieldDefinition} rows={8} class="w-full font-mono" />
-  </div>
-  <Button onclick={saveProfileField} disabled={saving || !fieldKey.trim()}>
-    {saving ? t('Saving...') : t('Save')}
-  </Button>
-</section>
+    <section class="console-card mb-6 space-y-4 p-6">
+      <div>
+        <label for="profile-field-key" class="mb-1 block text-sm font-medium text-surface-700">{t('profileFields.key')}</label>
+        <Input id="profile-field-key" bind:value={fieldKey} class="w-full" placeholder="default" />
+      </div>
+      <div>
+        <label for="profile-field-definition" class="mb-1 block text-sm font-medium text-surface-700">{t('profileFields.definition')}</label>
+        <Textarea id="profile-field-definition" bind:value={fieldDefinition} rows={8} class="w-full font-mono" />
+      </div>
+      <Button onclick={saveProfileField} disabled={saving || !fieldKey.trim()}>
+        {saving ? t('Saving...') : t('Save')}
+      </Button>
+    </section>
 
-{#if loading}
-  <p class="text-surface-400">{t('common.loading')}</p>
-{:else}
-  <div class="space-y-3">
-    {#each profileFields as profileField (profileField.id)}
-      <article class="console-card flex items-start justify-between gap-4 p-5">
-        <div class="min-w-0">
-          <h3 class="font-semibold text-surface-900">{profileField.key}</h3>
-          <pre class="mt-2 overflow-auto rounded-lg bg-surface-50 p-3 text-xs">{JSON.stringify(profileField.value, null, 2)}</pre>
-        </div>
-        <Button onclick={() => removeProfileField(profileField)} variant="destructive" size="sm">{t('Delete')}</Button>
-      </article>
+    {#if loading}
+      <div class="h-24 animate-pulse rounded-xl border border-surface-200 bg-white" aria-busy="true"></div>
     {:else}
-      <div class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center text-surface-500">{t('profileFields.empty')}</div>
-    {/each}
+      <div class="space-y-3">
+        {#each profileFields as profileField (profileField.id)}
+          <article class="console-card flex items-start justify-between gap-4 p-5">
+            <div class="min-w-0">
+              <h3 class="font-semibold text-surface-900">{profileField.key}</h3>
+              <pre class="mt-2 overflow-auto rounded-lg bg-surface-50 p-3 text-xs">{JSON.stringify(profileField.value, null, 2)}</pre>
+            </div>
+            <Button onclick={() => removeProfileField(profileField)} variant="destructive" size="sm">{t('Delete')}</Button>
+          </article>
+        {:else}
+          <div class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center text-surface-500">{t('profileFields.empty')}</div>
+        {/each}
+      </div>
+    {/if}
   </div>
-{/if}
+
+  <SignInExperiencePreview profileFields={parsedProfileFieldNames} />
+</div>

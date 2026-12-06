@@ -1460,4 +1460,9 @@ export const zhCN = {
   "confirm.cancel": "取消",
   "toast.saved": "保存成功",
   "toast.deleted": "已删除",
+  "signIn.previewSignUpOn": "已开放注册",
+  "signIn.previewSignUpOff": "仅登录 / 邀请",
+  "signIn.previewSignUpPrompt": "托管登录页底部将显示「注册新账号」入口。",
+  "tenant.domainConfigured": "已配置",
+  "tenant.domainCheckResult": "域名解析校验结果",
 };

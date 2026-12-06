@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FeedbackNotice, notification } from '@svadmin/ui';
+  import { CopyButton, FeedbackNotice, StatusPill, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { decodeSchema, JsonObjectSchema, type AdminEndpointResult } from '@supauth/shared';
   import { errorMessage } from '#lib/resource-page.js';
@@ -119,11 +119,22 @@
       <div class="bg-white rounded-xl border border-surface-200 p-5">
         <div class="flex items-start justify-between gap-4">
           <div class="min-w-0 flex-1">
-            <p class="font-semibold text-surface-900">{t(`tenant.configType.${tenantConfigType(config)}`)} / {config.key}</p>
-            <pre class="mt-2 max-w-full overflow-auto rounded-lg bg-surface-50 p-3 text-xs">{JSON.stringify(config.value, null, 2)}</pre>
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="font-semibold text-surface-900">{t(`tenant.configType.${tenantConfigType(config)}`)} / {config.key}</p>
+              <CopyButton value={config.key} description={t('tenant.advanced.key')} />
+            </div>
+            <details class="mt-2">
+              <summary class="cursor-pointer text-xs font-medium text-brand-700 hover:underline">
+                {t('JSON value')}
+              </summary>
+              <pre class="mt-2 max-w-full overflow-auto rounded-lg bg-surface-50 p-3 text-xs">{JSON.stringify(config.value, null, 2)}</pre>
+            </details>
           </div>
           <div class="flex items-center gap-3">
-            <span class="text-xs px-2 py-0.5 rounded-full {config.enabled ? 'bg-green-100 text-green-700' : 'bg-surface-100 text-surface-500'}">{config.enabled ? t('Enabled') : t('Disabled')}</span>
+            <StatusPill
+              tone={config.enabled ? 'success' : 'neutral'}
+              label={config.enabled ? t('Enabled') : t('Disabled')}
+            />
             {#if tenantConfigType(config) === 'domain'}
               <button onclick={() => handleDomainCheck(config)} class="text-xs text-brand-600 hover:text-brand-800">{t('Check')}</button>
             {/if}
