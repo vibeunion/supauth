@@ -4,7 +4,7 @@ import { Script } from 'node:vm';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { hostedPageNames, materializeHostedHtml, renderHostedPage } from './build.js';
+import { hostedPageNames, buildHostedScript, materializeHostedHtml, renderHostedPage } from './build.js';
 
 describe('checked hosted page compilation', () => {
   test.each([...hostedPageNames])('%s retains script placement and original resource URLs', async (name) => {
@@ -47,5 +47,19 @@ describe('checked hosted page compilation', () => {
       expect(html).not.toMatch(/<script>(?!\s*<\/script>)/);
     }
     expect(count).toBe(9);
+  });
+
+  test('produces deterministic bundle path comments regardless of caller cwd', async () => {
+    const baseline = await buildHostedScript('logout');
+    const authServerDir = fileURLToPath(new URL('../../../../packages/auth-server', import.meta.url));
+    const buildModuleUrl = new URL('./build.ts', import.meta.url).href;
+    const { stdout } = await promisify(execFile)(
+      'bun',
+      ['-e', `import { buildHostedScript } from ${JSON.stringify(buildModuleUrl)}; process.stdout.write(await buildHostedScript('logout'));`],
+      { cwd: authServerDir, maxBuffer: 16 * 1024 * 1024 },
+    );
+    expect(stdout).toBe(baseline);
+    expect(stdout).toContain('// packages/admin-console/src/hosted/logout.ts');
+    expect(stdout).not.toContain('// ../admin-console/src/hosted/logout.ts');
   });
 });

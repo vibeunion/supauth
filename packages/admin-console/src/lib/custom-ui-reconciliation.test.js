@@ -207,8 +207,8 @@ describe("Custom UI authoritative mutation read-back", () => {
     expect(manual).toContain("clearConfirmedMutations(status)");
     expect(manual).not.toContain("deleteCustomUiCommand");
     expect(manual).not.toContain("deleteCustomUiAssets");
-    expect(acknowledge).toContain('if (!confirm(t("customUi.acknowledgeConfirm"))) return;');
-    expect(acknowledge).toContain('if (!confirm(t("customUi.allowRetryConfirm"))) return;');
+    expect(acknowledge).toContain('if (!(await confirm(t("customUi.acknowledgeConfirm")))) return;');
+    expect(acknowledge).toContain('if (!(await confirm(t("customUi.allowRetryConfirm")))) return;');
     expect(acknowledge).not.toContain("deleteCustomUiCommand");
     expect(acknowledge).not.toContain("deleteCustomUiAssets");
   });

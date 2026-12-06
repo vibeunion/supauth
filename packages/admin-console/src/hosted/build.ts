@@ -8,6 +8,7 @@ export const hostedPageNames = ['authorize', 'claim', 'change-password', 'accoun
 export type HostedPageName = typeof hostedPageNames[number];
 const entryNames = new Set<string>([...hostedPageNames, 'public-api-base']);
 const sourceRoot = new URL('.', import.meta.url);
+const repoRoot = fileURLToPath(new URL('../../../../', sourceRoot));
 const staticRoot = new URL('../../static/', import.meta.url);
 
 export function isHostedEntryName(name: string): boolean {
@@ -16,8 +17,9 @@ export function isHostedEntryName(name: string): boolean {
 
 export async function buildHostedScript(name: string): Promise<string> {
   if (!isHostedEntryName(name)) throw new Error(`Unknown hosted entry: ${name}`);
-  // 用进程边界隔离 Bun 构建类型，避免污染 Kit/Vite 的浏览器类型图。
+  // 固定在仓库根目录编译，确保跨包目录调用生成一致的打包路径注释。
   const { stdout } = await promisify(execFile)('bun', ['--no-env-file', '--no-install', fileURLToPath(new URL('build-runtime.ts', sourceRoot)), name], {
+    cwd: repoRoot,
     maxBuffer: 16 * 1024 * 1024,
   });
   return stdout;

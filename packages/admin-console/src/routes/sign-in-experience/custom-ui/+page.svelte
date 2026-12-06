@@ -22,6 +22,7 @@
   import { t } from "#lib/i18n.js";
   import { createDurableMutationLockStore } from "#lib/mutation-reconciliation.js";
   import { errorMessage } from "#lib/resource-page.js";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { deleteCustomUiCommand } from "#lib/custom-ui-command.js";
 
   const CUSTOM_UI_LOCK_OWNER = "sign-in-experience";
@@ -136,7 +137,8 @@
 
   async function removeCustomUi() {
     if (pageDisposed || !mutationAllowed("delete")) return;
-    if (!confirm(t("customUi.deleteConfirm"))) return;
+    if (!(await confirm(t("customUi.deleteConfirm")))) return;
+    if (pageDisposed || !mutationAllowed("delete")) return;
     const targetId = beginMutation("delete");
     if (!targetId) return;
     try {
@@ -205,10 +207,12 @@
     }
   }
 
-  function acknowledgeUnknownMutation() {
-    if (loading || mutating) return;
-    if (!confirm(t("customUi.acknowledgeConfirm"))) return;
-    if (!confirm(t("customUi.allowRetryConfirm"))) return;
+  async function acknowledgeUnknownMutation() {
+    if (pageDisposed || loading || mutating) return;
+    if (!(await confirm(t("customUi.acknowledgeConfirm")))) return;
+    if (pageDisposed || loading || mutating) return;
+    if (!(await confirm(t("customUi.allowRetryConfirm")))) return;
+    if (pageDisposed || loading || mutating) return;
     for (const lock of Object.values(mutationLocks)) {
       if (!clearMutation(lock.action, lock.targetId)) return;
     }

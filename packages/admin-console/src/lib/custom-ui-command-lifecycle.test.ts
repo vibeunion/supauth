@@ -264,8 +264,13 @@ describe("Custom UI actual page lifecycle", () => {
   test.each(["invalid", "denied"])("transport-free late %s outcome cannot clear a restored lock", async (kind) => {
     const storage = memoryStorage();
     const pending = Promise.withResolvers<CustomUiDeleteOutcome>();
-    const oldPage = pageInstance(storage, { command: () => pending.promise });
+    const started = Promise.withResolvers<void>();
+    const oldPage = pageInstance(storage, { command: () => {
+      started.resolve();
+      return pending.promise;
+    } });
     const execution = oldPage.controls.remove();
+    await started.promise;
     oldPage.dispose();
     const before = structuredClone(oldPage.state);
     const updates = [...oldPage.updates];
