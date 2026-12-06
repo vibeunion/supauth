@@ -179,7 +179,7 @@
       console.error('Admin access-control projection failed', error);
       initialized = false;
       checkingAuth = false;
-      authError = '无法加载管理员权限，请重新登录。';
+      authError = t('auth.accessControlFailed');
       return false;
     }
     initialized = true;
@@ -202,10 +202,10 @@
       return finishAuthenticated();
     }
     if (isMfaRequired(authCheck)) {
-      mfaError = '动态码已验证，但管理员会话尚未提升。请重新登录后重试。';
+      mfaError = t('auth.mfaSessionNotElevated');
       return false;
     }
-    mfaError = authCheck.error?.message || '无法验证管理员权限，请重新登录后重试。';
+    mfaError = authCheck.error?.message || t('auth.verifyPermissionsFailed');
     return false;
   }
 
@@ -218,7 +218,7 @@
       await verifyAdminMfaStepUp({ factorId: mfaFactorId, code: mfaCode.replace(/\s+/g, '') });
       await continueAfterMfaVerification();
     } catch (error) {
-      mfaError = error instanceof Error ? error.message : '动态码验证失败，请重试。';
+      mfaError = error instanceof Error ? error.message : t('auth.mfaVerifyFailed');
     } finally {
       mfaSubmitting = false;
     }
@@ -234,7 +234,7 @@
         issuer: 'SupaAuth Admin',
       });
     } catch (error) {
-      mfaError = error instanceof Error ? error.message : '无法创建 MFA 绑定，请重试。';
+      mfaError = error instanceof Error ? error.message : t('auth.mfaEnrollFailed');
     } finally {
       mfaSubmitting = false;
     }
@@ -252,7 +252,7 @@
       });
       await continueAfterMfaVerification();
     } catch (error) {
-      mfaError = error instanceof Error ? error.message : '动态码验证失败，请重试。';
+      mfaError = error instanceof Error ? error.message : t('auth.mfaVerifyFailed');
     } finally {
       mfaSubmitting = false;
     }
@@ -288,7 +288,7 @@
       <h1 class="text-lg font-semibold text-surface-900">{t('auth.requiredTitle')}</h1>
       <FeedbackNotice class="mt-4 text-left" message={authError} tone="danger" priority="blocking" />
       <Button class="mt-5 w-full" type="button" onclick={retryAuthentication} disabled={checkingAuth} aria-busy={checkingAuth}>
-        {checkingAuth ? '正在重试…' : '重试认证'}
+        {checkingAuth ? t('auth.retrying') : t('auth.retryButton')}
       </Button>
     </div>
   </div>
@@ -296,30 +296,30 @@
   <div class="min-h-screen grid place-items-center bg-surface-50 px-6">
     <div class="w-full max-w-sm rounded-lg border border-surface-200 bg-white p-6 text-center shadow-sm">
       <div role="status" aria-live="polite">
-        <h1 class="text-lg font-semibold text-surface-900">需要双因素认证</h1>
-        <p class="mt-2 text-sm text-surface-500">此管理员账号尚未绑定已验证的 Authenticator。</p>
+        <h1 class="text-lg font-semibold text-surface-900">{t('auth.mfaRequiredTitle')}</h1>
+        <p class="mt-2 text-sm text-surface-500">{t('auth.mfaRequiredDescription')}</p>
       </div>
-      <a class="mt-4 inline-flex rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white" href={resolve('/mfa-enroll')} data-sveltekit-reload>绑定 MFA</a>
+      <a class="mt-4 inline-flex rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white" href={resolve('/mfa-enroll')} data-sveltekit-reload>{t('auth.mfaBindAction')}</a>
     </div>
   </div>
 {:else if !initialized && mfaFactors.length === 0 && mfaEnrollmentRoute}
   <div class="min-h-screen grid place-items-center bg-surface-50 px-6">
     <div class="w-full max-w-sm rounded-lg border border-surface-200 bg-white p-6 text-center shadow-sm">
       <div role="status" aria-live="polite">
-        <h1 class="text-lg font-semibold text-surface-900">绑定管理员 MFA</h1>
-        <p class="mt-2 text-sm text-surface-500">扫描二维码后输入 Authenticator 动态码。验证成功后才会进入管理后台。</p>
+        <h1 class="text-lg font-semibold text-surface-900">{t('auth.mfaEnrollTitle')}</h1>
+        <p class="mt-2 text-sm text-surface-500">{t('auth.mfaEnrollDescription')}</p>
       </div>
       {#if mfaEnrollment}
-        <img class="mx-auto mt-5 h-48 w-48 rounded-md border border-surface-200 bg-white p-2" src={mfaEnrollment.qrCode} alt="管理员 TOTP 二维码" />
+        <img class="mx-auto mt-5 h-48 w-48 rounded-md border border-surface-200 bg-white p-2" src={mfaEnrollment.qrCode} alt={t('auth.mfaQrAlt')} />
         <form class="mt-5" onsubmit={verifyMfaEnrollment}>
-          <label class="block text-left text-sm font-medium text-surface-700" for="admin-mfa-enrollment-code">动态码</label>
+          <label class="block text-left text-sm font-medium text-surface-700" for="admin-mfa-enrollment-code">{t('auth.mfaCodeLabel')}</label>
           <Input id="admin-mfa-enrollment-code" class="mt-1 w-full" bind:value={mfaCode} inputmode="numeric" autocomplete="one-time-code" pattern={'[0-9]{6,8}'} required disabled={mfaSubmitting} />
-          {#if mfaError}<p class="mt-3 text-sm text-red-600" role="alert" aria-live="assertive">{mfaError}</p>{/if}
-          <Button class="mt-5 w-full" type="submit" disabled={mfaSubmitting}>{mfaSubmitting ? '验证中…' : '验证并进入后台'}</Button>
+          {#if mfaError}<FeedbackNotice class="mt-3 text-left" message={mfaError} tone="danger" />{/if}
+          <Button class="mt-5 w-full" type="submit" disabled={mfaSubmitting}>{mfaSubmitting ? t('auth.mfaVerifying') : t('auth.mfaVerifyAndEnter')}</Button>
         </form>
       {:else}
-        {#if mfaError}<p class="mt-3 text-sm text-red-600" role="alert" aria-live="assertive">{mfaError}</p>{/if}
-        <Button class="mt-5 w-full" type="button" onclick={startMfaEnrollment} disabled={mfaSubmitting}>{mfaSubmitting ? '创建中…' : '显示二维码'}</Button>
+        {#if mfaError}<FeedbackNotice class="mt-3 text-left" message={mfaError} tone="danger" />{/if}
+        <Button class="mt-5 w-full" type="button" onclick={startMfaEnrollment} disabled={mfaSubmitting}>{mfaSubmitting ? t('auth.mfaCreating') : t('auth.mfaShowQr')}</Button>
       {/if}
     </div>
   </div>
@@ -327,19 +327,19 @@
   <div class="min-h-screen grid place-items-center bg-surface-50 px-6">
     <form class="w-full max-w-sm rounded-lg border border-surface-200 bg-white p-6 shadow-sm" onsubmit={verifyMfa}>
       <div role="status" aria-live="polite">
-        <h1 class="text-lg font-semibold text-surface-900">验证管理员身份</h1>
-        <p class="mt-2 text-sm text-surface-500">请输入 Authenticator 动态码后继续。</p>
+        <h1 class="text-lg font-semibold text-surface-900">{t('auth.mfaChallengeTitle')}</h1>
+        <p class="mt-2 text-sm text-surface-500">{t('auth.mfaChallengeDescription')}</p>
       </div>
-      <label class="mt-5 block text-sm font-medium text-surface-700" for="admin-mfa-factor">验证器</label>
+      <label class="mt-5 block text-sm font-medium text-surface-700" for="admin-mfa-factor">{t('auth.mfaFactorLabel')}</label>
       <Select id="admin-mfa-factor" class="mt-1 w-full" bind:value={mfaFactorId} disabled={mfaSubmitting}>
         {#each mfaFactors as factor (factor.id)}
           <option value={factor.id}>{factor.label}</option>
         {/each}
       </Select>
-      <label class="mt-4 block text-sm font-medium text-surface-700" for="admin-mfa-code">动态码</label>
+      <label class="mt-4 block text-sm font-medium text-surface-700" for="admin-mfa-code">{t('auth.mfaCodeLabel')}</label>
       <Input id="admin-mfa-code" class="mt-1 w-full" bind:value={mfaCode} inputmode="numeric" autocomplete="one-time-code" pattern={'[0-9]{6,8}'} required disabled={mfaSubmitting} />
-      {#if mfaError}<p class="mt-3 text-sm text-red-600" role="alert" aria-live="assertive">{mfaError}</p>{/if}
-      <Button class="mt-5 w-full" type="submit" disabled={mfaSubmitting}>{mfaSubmitting ? '验证中…' : '验证并继续'}</Button>
+      {#if mfaError}<FeedbackNotice class="mt-3 text-left" message={mfaError} tone="danger" />{/if}
+      <Button class="mt-5 w-full" type="submit" disabled={mfaSubmitting}>{mfaSubmitting ? t('auth.mfaVerifying') : t('auth.mfaVerifyAndContinue')}</Button>
     </form>
   </div>
 {:else if initialized}

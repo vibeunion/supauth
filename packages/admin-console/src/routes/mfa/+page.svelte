@@ -1,5 +1,6 @@
 <script lang="ts">
   import { FeedbackNotice, notification } from "@svadmin/ui";
+  import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import MetricBlock from "@svadmin/ui/components/content/MetricBlock.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
@@ -16,6 +17,7 @@
 
   let users = $state<AdminEndpointResult<"listUsers">["items"]>([]);
   let maximumEnrolledFactors = $state(10);
+  let savedMaximumEnrolledFactors = $state(10);
   let loading = $state(true);
   let saving = $state(false);
   let saved = $state(false);
@@ -53,6 +55,7 @@
         listUsers({ page: 1, limit: 100 }),
       ]);
       maximumEnrolledFactors = authConfig.mfa_max_enrolled_factors ?? 10;
+      savedMaximumEnrolledFactors = maximumEnrolledFactors;
       users = collectionItems<AdminEndpointResult<"listUsers">["items"][number]>(userResponse);
     } catch (requestError) {
       error = requestError;
@@ -70,6 +73,7 @@
         mfa_max_enrolled_factors: maximumEnrolledFactors,
       });
       await loadMfaStatus();
+      savedMaximumEnrolledFactors = maximumEnrolledFactors;
       saved = true;
       notification.success(t("toast.saved"));
     } catch (requestError) {
@@ -138,3 +142,13 @@
     >
   </div>
 </RequestState>
+
+<UnsavedChangesBar
+  dirty={!loading && Number(maximumEnrolledFactors) !== savedMaximumEnrolledFactors}
+  {saving}
+  onSave={saveFactorLimit}
+  onDiscard={() => {
+    maximumEnrolledFactors = savedMaximumEnrolledFactors;
+    saved = false;
+  }}
+/>

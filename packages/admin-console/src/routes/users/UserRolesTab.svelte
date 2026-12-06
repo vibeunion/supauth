@@ -61,7 +61,7 @@
         >
       </div>
     {:else if !applicationsLoaded}
-      <p class="text-sm text-surface-400">{t("Loading...")}</p>
+      <div class="h-9 animate-pulse rounded-lg bg-surface-100" aria-busy="true" aria-label={t("Loading...")}></div>
     {:else}
       <select
         id="drawer-application-context"
@@ -85,8 +85,9 @@
     class="divide-y divide-surface-100 rounded-xl border border-surface-200 bg-white"
   >
     {#if rolesPermissionsLoading}
-      <div class="px-4 py-6 text-center text-sm text-surface-400">
-        {t("Loading...")}
+      <div class="space-y-2 p-4" aria-busy="true" aria-label={t("Loading...")}>
+        <div class="h-4 w-40 animate-pulse rounded bg-surface-100"></div>
+        <div class="h-3 w-56 animate-pulse rounded bg-surface-100"></div>
       </div>
     {:else}
       {#each roles as assignment (roleKey(assignment))}
@@ -123,9 +124,12 @@
   </p>
   {#if rolesPermissionsLoading}
     <div
-      class="rounded-xl border border-surface-200 bg-white px-4 py-6 text-center text-sm text-surface-400"
+      class="space-y-2 rounded-xl border border-surface-200 bg-white p-4"
+      aria-busy="true"
+      aria-label={t("Loading...")}
     >
-      {t("Loading...")}
+      <div class="h-10 animate-pulse rounded-lg bg-surface-100"></div>
+      <div class="h-10 animate-pulse rounded-lg bg-surface-100"></div>
     </div>
   {:else if permissions.length}
     <div class="grid gap-2">

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { CopyButton, DataTableShell, FeedbackNotice, StatusPill } from '@svadmin/ui';
+  import { CopyButton, DataTableShell, FeedbackNotice, StatusPill, notification } from '@svadmin/ui';
+  import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { OrganizationView, OrganizationMemberView, OrganizationApplicationView, OrganizationJitView, ResourceLoadContext, Operation, DurableMutationLocks, CollectionPayload } from "#lib/management-view-types.js";
   import type { SdkEndpointResult } from "@supauth/shared";
@@ -66,6 +67,12 @@
   let jitAvailable = $state(false);
   let branding = $state<SdkEndpointResult<"getOrganizationBranding">>({ logo_url: "", primary_color: "" });
   let organizationForm = $state({ name: "", description: "" });
+  let settingsBaseline = $state({
+    name: "",
+    description: "",
+    jitEnabled: false,
+    jitDomains: "",
+  });
   let inviteEmail = $state("");
   let newMember = $state({ user_id: "", role: "member" });
   let newApplication = $state({ app_id: "" });
@@ -235,6 +242,36 @@
     jitAvailable = settings.jitEnabled;
     jit = settings.jitResponse;
     jitDomains = settings.jitDomainValues.join(", ");
+    settingsBaseline = {
+      name: settings.organizationResponse.name || "",
+      description: settings.organizationResponse.description || "",
+      jitEnabled: settings.jitResponse.enabled === true,
+      jitDomains: settings.jitDomainValues.join(", "),
+    };
+  }
+
+  let settingsDirty = $derived(
+    activeTab === "settings" &&
+      !loading &&
+      Boolean(organization) &&
+      (organizationForm.name !== settingsBaseline.name ||
+        organizationForm.description !== settingsBaseline.description ||
+        (jitAvailable &&
+          (Boolean(jit.enabled) !== settingsBaseline.jitEnabled ||
+            jitDomains !== settingsBaseline.jitDomains))),
+  );
+
+  function discardSettings() {
+    organizationForm = {
+      name: settingsBaseline.name,
+      description: settingsBaseline.description,
+    };
+    if (jitAvailable) {
+      jit = { ...jit, enabled: settingsBaseline.jitEnabled };
+      jitDomains = settingsBaseline.jitDomains;
+    }
+    saved = false;
+    reconciliationStatus = null;
   }
 
   function applyOrganizationIdentity(organizationResponse: OrganizationView) {
@@ -394,6 +431,7 @@
       if (!isCurrentMutation(operation)) return;
       if (reconciliation.status === "success") {
         applyOrganizationSettings(reconciliation.readBackValue);
+        notification.success(t("toast.saved"));
       }
       applySettingsSaveStatus(reconciliation);
     } finally {
@@ -831,3 +869,13 @@
     </section>
   {/if}
 </RequestState>
+
+{#if activeTab === "settings"}
+  <UnsavedChangesBar
+    dirty={settingsDirty}
+    {saving}
+    disabled={!organizationForm.name.trim()}
+    onSave={saveSettings}
+    onDiscard={discardSettings}
+  />
+{/if}

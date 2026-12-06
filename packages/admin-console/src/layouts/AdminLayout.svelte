@@ -467,6 +467,7 @@
       <div class="flex items-center gap-1">
         <button
           type="button"
+          data-mobile-quick-jump-trigger
           aria-label={t('layout.quickJump')}
           onclick={() => (quickJumpOpen = true)}
           class="inline-flex h-10 items-center gap-1 rounded-lg border border-surface-200 px-2.5 text-xs font-medium text-surface-600 hover:bg-surface-50"
@@ -537,7 +538,7 @@
               type="button"
               data-quick-jump-trigger
               onclick={() => (quickJumpOpen = true)}
-              class="inline-flex items-center gap-2 rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-surface-600 shadow-2xs transition-colors hover:border-surface-300 hover:text-surface-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+              class="hidden md:inline-flex items-center gap-2 rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-surface-600 shadow-2xs transition-colors hover:border-surface-300 hover:text-surface-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               <span>{t('layout.quickJump')}</span>
               <kbd class="rounded border border-surface-200 bg-surface-50 px-1.5 py-0.5 font-mono text-[10px] text-surface-500">⌘K</kbd>

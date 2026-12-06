@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { CopyButton, FeedbackNotice, StatusPill } from "@svadmin/ui";
+  import { CopyButton, FeedbackNotice, StatusPill, notification } from "@svadmin/ui";
+  import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { decodeSchema, JsonObjectSchema, type AdminEndpointResult, type JsonValue } from "@supauth/shared";
   import { errorMessage } from "#lib/resource-page.js";
@@ -78,6 +79,10 @@
     uri: "",
     secret: "",
     secret_configured: false,
+  });
+  let savedHookConfig = $state({
+    enabled: false,
+    uri: "",
   });
   let hookConfigLoading = $state(true);
   let hookConfigSaving = $state(false);
@@ -169,6 +174,10 @@
     try {
       const authoritativeConfig = await getCustomAccessTokenHookConfig();
       hookConfig = { ...authoritativeConfig, secret: "" };
+      savedHookConfig = {
+        enabled: Boolean(authoritativeConfig.enabled),
+        uri: (authoritativeConfig.uri || "").trim(),
+      };
     } catch {
       hookConfigError = t("jwt.hookConfigLoadFailed");
     } finally {
@@ -210,7 +219,12 @@
         ...(normalizedSecret ? { secret: normalizedSecret } : {}),
       });
       hookConfig = { ...savedConfig, secret: "" };
+      savedHookConfig = {
+        enabled: Boolean(savedConfig.enabled),
+        uri: (savedConfig.uri || "").trim(),
+      };
       hookConfigMessage = t("jwt.hookConfigSaved");
+      notification.success(t("toast.saved"));
       await loadHookStatus();
     } catch (requestError) {
       // Show the API error message if available, otherwise a generic message
@@ -221,6 +235,24 @@
     } finally {
       hookConfigSaving = false;
     }
+  }
+
+  let hookConfigDirty = $derived(
+    !hookConfigLoading &&
+      (hookConfig.enabled !== savedHookConfig.enabled ||
+        hookConfig.uri.trim() !== savedHookConfig.uri ||
+        hookConfig.secret.trim() !== ""),
+  );
+
+  function discardHookConfig() {
+    hookConfig = {
+      ...hookConfig,
+      enabled: savedHookConfig.enabled,
+      uri: savedHookConfig.uri,
+      secret: "",
+    };
+    hookConfigError = "";
+    hookConfigMessage = "";
   }
 
   onMount(() => {
@@ -556,3 +588,10 @@
     {/if}
   </section>
 </div>
+
+<UnsavedChangesBar
+  dirty={hookConfigDirty}
+  saving={hookConfigSaving}
+  onSave={saveHookConfig}
+  onDiscard={discardHookConfig}
+/>

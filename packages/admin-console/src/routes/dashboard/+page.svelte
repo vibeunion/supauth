@@ -258,7 +258,7 @@
         <div
           role="group"
           aria-label={t("dashboard.perspective.label")}
-          class="inline-flex rounded-lg border border-surface-200 bg-white p-0.5 shadow-2xs"
+          class="inline-flex sm:hidden rounded-lg border border-surface-200 bg-white p-0.5 shadow-2xs"
         >
           {#each CONSOLE_PERSPECTIVES as item (item.id)}
             <button

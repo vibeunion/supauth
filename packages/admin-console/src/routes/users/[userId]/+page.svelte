@@ -1,7 +1,7 @@
 <script lang="ts">
   import SectionHeader from "@svadmin/ui/components/content/SectionHeader.svelte";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import { CopyButton, DataTableShell, StatusPill } from '@svadmin/ui';
+  import { CopyButton, DataTableShell, StatusPill, notification } from '@svadmin/ui';
   import DataPanel from "@svadmin/ui/components/content/DataPanel.svelte";
   import DescriptionList from "@svadmin/ui/components/content/DescriptionList.svelte";
   import type { UserView, UserRoleView, UserPermissionView, ApplicationView, OrganizationView, AuditEntryView, UserGrantView, CapabilitiesView } from "#lib/management-view-types.js";
@@ -225,6 +225,7 @@
       if (isSuspended()) await unsuspendUser(userId);
       else await suspendUser(userId, {});
       await loadUser();
+      notification.success(t("toast.updated"));
     } catch (requestError) {
       error = requestError;
     }

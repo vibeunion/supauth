@@ -1966,18 +1966,10 @@
                 </fieldset>
               </RequestState>
 
-              <div
-                class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
-              >
-                {t("roles.auditHint")}
-              </div>
+              <FeedbackNotice message={t("roles.auditHint")} tone="warning" class="mt-4" />
 
               {#if assignmentMessage}
-                <div
-                  class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"
-                >
-                  {assignmentMessage}
-                </div>
+                <FeedbackNotice message={assignmentMessage} tone="info" class="mt-4" />
               {/if}
               <div class="mt-5 flex items-center justify-between gap-3">
                 <h5 class="text-sm font-semibold text-surface-900">

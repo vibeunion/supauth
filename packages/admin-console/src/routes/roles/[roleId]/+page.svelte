@@ -1,6 +1,6 @@
 <script lang="ts">
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import { CopyButton, DataTableShell, FeedbackNotice } from '@svadmin/ui';
+  import { CopyButton, DataTableShell, FeedbackNotice, notification } from '@svadmin/ui';
   import type { RoleView, PermissionView, AssignmentView, ResourceLoadContext, Operation, DurableMutationLocks, CollectionPayload } from "#lib/management-view-types.js";
   import { onMount } from "svelte";
   import { page } from "$app/state";
@@ -225,7 +225,10 @@
     error = null;
     try {
       await command(operation.ownerContext, operation);
-      if (isCurrentMutation(operation)) await loadRoleData();
+      if (isCurrentMutation(operation)) {
+        await loadRoleData();
+        notification.success(t("toast.saved"));
+      }
     } catch (requestError) {
       if (isCurrentMutation(operation)) error = requestError;
     } finally {
@@ -289,7 +292,10 @@
         permissionId,
         operation.ownerContext.resourceId,
       )) return;
-      if (isCurrentMutation(operation)) permissions = listedPermissions;
+      if (isCurrentMutation(operation)) {
+        permissions = listedPermissions;
+        notification.success(t("toast.deleted"));
+      }
     } catch (requestError) {
       if (isCurrentMutation(operation)) {
         error = deletionMayHaveCommitted
@@ -352,7 +358,10 @@
         targetId,
         operation.ownerContext.resourceId,
       )) return;
-      if (isCurrentMutation(operation)) assignments = listedAssignments;
+      if (isCurrentMutation(operation)) {
+        assignments = listedAssignments;
+        notification.success(t("toast.deleted"));
+      }
     } catch (requestError) {
       if (isCurrentMutation(operation)) {
         error = revocationMayHaveCommitted

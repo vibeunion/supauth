@@ -1,6 +1,6 @@
 <script lang="ts">
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import { CopyButton, DataTableShell, FeedbackNotice } from '@svadmin/ui';
+  import { CopyButton, DataTableShell, FeedbackNotice, notification } from '@svadmin/ui';
   import type { WebhookView, WebhookDeliveryView, WebhookAction, ResourceLoadContext, Operation, DurableMutationLocks, CollectionPayload } from "#lib/management-view-types.js";
   import type { AdminEndpointResult } from "@supauth/shared";
   import { onMount } from "svelte";
@@ -247,7 +247,10 @@
     error = null;
     try {
       await command(operation.ownerContext.resourceId);
-      if (isCurrentMutation(operation)) await loadWebhookData();
+      if (isCurrentMutation(operation)) {
+        await loadWebhookData();
+        notification.success(t("toast.saved"));
+      }
     } catch (requestError) {
       if (isCurrentMutation(operation)) error = requestError;
     } finally {
@@ -330,7 +333,10 @@
         }
         return;
       }
-      if (isCurrentMutation(operation)) webhook = commandAck;
+      if (isCurrentMutation(operation)) {
+        webhook = commandAck;
+        notification.success(t("toast.updated"));
+      }
     } catch (requestError) {
       if (rotationMayHaveCommitted) {
         recordWebhookMutationUnknown("rotate", operation.ownerContext.resourceId);
@@ -518,7 +524,10 @@
         }
         return;
       }
-      if (isCurrentMutation(operation)) deliveries = afterDeliveries;
+      if (isCurrentMutation(operation)) {
+        deliveries = afterDeliveries;
+        notification.success(t("toast.updated"));
+      }
     } catch (requestError) {
       if (replayMayHaveCommitted) {
         recordWebhookMutationUnknown("replay", mutationResourceId);

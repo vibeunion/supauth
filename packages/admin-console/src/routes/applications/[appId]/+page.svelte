@@ -16,6 +16,7 @@
   import { resolve } from "#lib/sveltekit-paths.js";
   import { page } from "$app/state";
   import DetailTabs from "#lib/components/DetailTabs.svelte";
+  import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
   import OneTimeSecret from "#lib/components/OneTimeSecret.svelte";
   import { AdminApiError } from "#lib/admin-api.js";
@@ -51,6 +52,7 @@
     listResources,
     rotateApplicationSecret,
     updateApplication,
+    updateApplicationAccessControl,
     updateApplicationConsent,
     updateApplicationSignInExperience,
   } from "#lib/api/client.js";
@@ -89,6 +91,12 @@
     grant_types: [],
     token_endpoint_auth_method: "client_secret_basic",
   });
+  let applicationFormBaseline = $state({
+    client_name: "",
+    redirect_uris: "",
+    grant_types: [] as string[],
+    token_endpoint_auth_method: "client_secret_basic",
+  });
   let branding = $state<BrandingForm>({
     enabled: false,
     page_title: "",
@@ -109,6 +117,9 @@
     enabled: false,
     organization_required: false,
     allowed_organization_ids: [],
+  });
+  let accessControlBaseline = $state({
+    organization_required: false,
   });
   let newBinding = $state({ resource_id: "", scope_id: "" });
   let revealedSecret = $state("");
@@ -265,12 +276,17 @@
   }
 
   function initializeApplicationForm(applicationResponse: ApplicationView) {
-    applicationForm = {
+    const nextForm = {
       client_name: applicationResponse.client_name || "",
       redirect_uris: (applicationResponse.redirect_uris || []).join(", "),
       grant_types: supportedOAuthGrantTypes(applicationResponse.grant_types),
       token_endpoint_auth_method:
         applicationResponse.token_endpoint_auth_method || "client_secret_basic",
+    };
+    applicationForm = nextForm;
+    applicationFormBaseline = {
+      ...nextForm,
+      grant_types: [...nextForm.grant_types],
     };
   }
 
@@ -308,6 +324,48 @@
 
   function initializeAccessControl(accessControlResponse: ApplicationAccessControlView) {
     accessControl = { ...accessControl, ...accessControlResponse };
+    accessControlBaseline = {
+      organization_required: Boolean(accessControl.organization_required),
+    };
+  }
+
+  let settingsDirty = $derived(
+    activeTab === "settings" &&
+      !loading &&
+      Boolean(application) &&
+      (applicationForm.client_name !== applicationFormBaseline.client_name ||
+        applicationForm.redirect_uris !== applicationFormBaseline.redirect_uris ||
+        applicationForm.token_endpoint_auth_method !==
+          applicationFormBaseline.token_endpoint_auth_method ||
+        JSON.stringify(applicationForm.grant_types) !==
+          JSON.stringify(applicationFormBaseline.grant_types)),
+  );
+
+  let rulesDirty = $derived(
+    activeTab === "rules" &&
+      !loading &&
+      Boolean(application) &&
+      accessControl.organization_required !== accessControlBaseline.organization_required,
+  );
+
+  function saveAccessControl() {
+    return runMutation((ownerId) =>
+      updateApplicationAccessControl(ownerId, accessControl),
+    );
+  }
+
+  function discardActiveTabChanges() {
+    if (activeTab === "settings") {
+      applicationForm = {
+        ...applicationFormBaseline,
+        grant_types: [...applicationFormBaseline.grant_types],
+      };
+    } else if (activeTab === "rules") {
+      accessControl = {
+        ...accessControl,
+        organization_required: accessControlBaseline.organization_required,
+      };
+    }
   }
 
   function resetRelatedData() {
@@ -1009,3 +1067,15 @@
     />
   {/if}
 </RequestState>
+
+{#if activeTab === "settings" || activeTab === "rules"}
+  <UnsavedChangesBar
+    dirty={activeTab === "settings" ? settingsDirty : rulesDirty}
+    {saving}
+    disabled={activeTab === "settings"
+      ? !applicationForm.client_name.trim() || applicationForm.grant_types.length === 0
+      : false}
+    onSave={activeTab === "settings" ? saveApplication : saveAccessControl}
+    onDiscard={discardActiveTabChanges}
+  />
+{/if}
