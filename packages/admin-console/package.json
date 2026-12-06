@@ -11,6 +11,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "test": "bun run typecheck:tooling && bun test --isolate src scripts",
+    "test:ui-smoke": "node ./scripts/ui-smoke-check.mjs",
     "preview": "vite preview",
     "check": "bun run typecheck:tooling && svelte-kit sync && svelte-check --tsgo-experimental-api --tsconfig ./jsconfig.json",
     "typecheck": "bun run typecheck:tooling && svelte-kit sync && svelte-check --tsgo-experimental-api --tsconfig ./jsconfig.json --threshold error",

@@ -6,6 +6,8 @@
   import { page } from "$app/state";
   import { resolve } from "#lib/sveltekit-paths.js";
   import { confirm } from "#lib/confirm-dialog.svelte.js";
+  import RoleSummaryCards from "#lib/components/roles/RoleSummaryCards.svelte";
+  import RoleCoveragePanel from "#lib/components/roles/RoleCoveragePanel.svelte";
   import { readQueryParam, syncQueryParams } from "#lib/url-query-sync.js";
   import { t } from "#lib/i18n.js";
   import {
@@ -1234,36 +1236,12 @@
     </div>
   {/if}
 
-  <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
-    <div class="rounded-2xl border border-surface-200 bg-white px-4 py-3 shadow-sm">
-      <p class="text-xs font-medium uppercase tracking-wide text-surface-400">
-        {t("roles.totalRoles")}
-      </p>
-      <p class="mt-1 text-2xl font-bold text-surface-950">{totals.roles}</p>
-    </div>
-    <div class="rounded-2xl border border-surface-200 bg-white px-4 py-3 shadow-sm">
-      <p class="text-xs font-medium uppercase tracking-wide text-surface-400">
-        {t("roles.uniquePermissions")}
-      </p>
-      <p class="mt-1 text-2xl font-bold text-surface-950">
-        {totals.permissions}
-      </p>
-    </div>
-    <div class="rounded-2xl border border-surface-200 bg-white px-4 py-3 shadow-sm">
-      <p class="text-xs font-medium uppercase tracking-wide text-surface-400">
-        {t("roles.highRiskRoles")}
-      </p>
-      <p class="mt-1 text-2xl font-bold text-red-600">{totals.highRisk}</p>
-    </div>
-    <div class="rounded-2xl border border-surface-200 bg-white px-4 py-3 shadow-sm">
-      <p class="text-xs font-medium uppercase tracking-wide text-surface-400">
-        {t("roles.customPermissions")}
-      </p>
-      <p class="mt-1 text-2xl font-bold text-surface-950">
-        {totals.customCount}
-      </p>
-    </div>
-  </div>
+  <RoleSummaryCards
+    rolesCount={totals.roles}
+    uniquePermissionsCount={totals.permissions}
+    highRiskRolesCount={totals.highRisk}
+    customPermissionsCount={totals.customCount}
+  />
 
   <details class="group rounded-2xl border border-surface-200 bg-white p-4 shadow-sm">
     <summary class="flex cursor-pointer list-none items-center justify-between gap-3">
@@ -1692,61 +1670,14 @@
           </div>
 
           {#if activeRoleTab === "permissions"}
-          <div
-            class="rounded-2xl border border-surface-200 bg-white p-5 shadow-sm"
-          >
-            <div
-              class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
-            >
-              <div>
-                <h4 class="text-lg font-semibold text-surface-950">
-                  {t("roles.coverageMap")}
-                </h4>
-                <p class="text-sm text-surface-500">
-                  {t("roles.coverageHint")}
-                </p>
-              </div>
-              <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <select
-                  bind:value={selectedGroup}
-                  class="rounded-xl border border-surface-300 bg-white px-3 py-2 text-sm"
-                >
-                  <option value="all">{t("roles.allGroups")}</option>
-                  {#each catalogByGroup as entry (entry.group)}
-                    <option value={entry.group}>{entry.label}</option>
-                  {/each}
-                </select>
-                <input
-                  bind:value={permissionQuery}
-                  class="rounded-xl border border-surface-300 px-3 py-2 text-sm"
-                  placeholder={t("roles.searchPermissions")}
-                />
-              </div>
-            </div>
-
-            <div class="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {#each selectedCoverage as coverage (coverage.group)}
-                <div class="min-w-[180px] rounded-xl border border-surface-200 p-3">
-                  <div class="flex items-center justify-between gap-3">
-                    <span class="text-sm font-semibold text-surface-800"
-                      >{t(`perm.group.${coverage.group}`)}</span
-                    >
-                    <span class="text-xs text-surface-500"
-                      >{coverage.ownedCount}/{coverage.total}</span
-                    >
-                  </div>
-                  <div
-                    class="mt-2 h-2 overflow-hidden rounded-full bg-surface-100"
-                  >
-                    <div
-                      class="h-full rounded-full bg-brand-500"
-                      style:width={`${coverage.total ? Math.round((coverage.ownedCount / coverage.total) * 100) : 0}%`}
-                    ></div>
-                  </div>
-                </div>
-              {/each}
-            </div>
-          </div>
+          <RoleCoveragePanel
+            {selectedGroup}
+            {permissionQuery}
+            catalogGroups={catalogByGroup}
+            coverageEntries={selectedCoverage}
+            onSelectGroup={(group) => (selectedGroup = group)}
+            onQueryChange={(query) => (permissionQuery = query)}
+          />
 
           <div class="flex flex-wrap items-center justify-end gap-2">
             <button
