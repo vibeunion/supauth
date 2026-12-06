@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import { CopyButton, DetailDrawer, FeedbackNotice, FilterToolbar } from '@svadmin/ui';
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { OrganizationView, KeyedOperation, CollectionPayload } from "#lib/management-view-types.js";
   import { onMount } from "svelte";
   import { resolve } from "#lib/sveltekit-paths.js";
@@ -466,50 +467,38 @@
   });
 </script>
 
-<div class="mb-6">
-  <div>
-    <h2 class="text-3xl font-bold text-surface-950">
-      {t("organizations.title")}
-    </h2>
-    <p class="mt-2 text-sm text-surface-500">{t("organizations.subtitle")}</p>
-  </div>
+<div class="mb-5 flex flex-wrap items-start justify-between gap-4">
+  <ContentPageHeader
+    title={t("organizations.title")}
+    description={t("organizations.subtitle")}
+    headingLevel="h2"
+  />
+  {#if !showCreate}
+    <button
+      type="button"
+      disabled={!mutationStorageReady || organizationResourceBusy("new")}
+      onclick={() => (showCreate = true)}
+      class="shrink-0 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >+ {t("organizations.new")}</button
+    >
+  {/if}
 </div>
 
-<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-  <div class="rounded-xl border border-surface-200 bg-surface-50 p-3">
-    <form onsubmit={applySearch} class="flex flex-wrap items-end gap-2">
-      <label
-        for="organization-search"
-        class="block text-sm font-medium text-surface-700"
-      >
-        <span class="mb-1 block">{t("organizations.search")}</span>
-      <input
-        id="organization-search"
-        bind:value={searchDraft}
-        aria-label={t("organizations.searchPlaceholder")}
-        placeholder={t("organizations.searchPlaceholder")}
-        class="w-64 max-w-full rounded-lg border border-surface-300 px-3 py-2 text-sm"
-      />
-      </label>
+<form onsubmit={applySearch} class="mb-5">
+  <FilterToolbar
+    bind:query={searchDraft}
+    placeholder={t("organizations.searchPlaceholder")}
+    clearLabel={t("audit.clearFilters")}
+  >
+    {#snippet actions()}
       <button
         type="submit"
         class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
         >{t("organizations.search")}</button
       >
-    </form>
-  </div>
-  {#if !showCreate}
-    <div class="border-l border-surface-200 pl-4">
-      <button
-        type="button"
-        disabled={!mutationStorageReady || organizationResourceBusy("new")}
-        onclick={() => (showCreate = true)}
-        class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >+ {t("organizations.new")}</button
-      >
-    </div>
-  {/if}
-</div>
+    {/snippet}
+  </FilterToolbar>
+</form>
 
 {#if mutationStorageError}
   <FeedbackNotice message={mutationStorageError} tone="danger" priority="blocking" class="mb-4" />
@@ -544,85 +533,88 @@
   </section>
 {/if}
 
-{#if showCreate}
-  <section class="console-card mb-6 p-6">
-    <h3 class="text-lg font-semibold text-surface-900">
-      {t("organizations.new")}
-    </h3>
-    <div class="mt-4 grid gap-4 md:grid-cols-2">
-      <div>
-        <label
-          for="org-name"
-          class="mb-1 block text-sm font-medium text-surface-700"
-          >{t("organizations.name")}</label
-        ><input
-          id="org-name"
-          bind:value={newOrganization.name}
-          class="w-full"
-          required
-        />
-      </div>
-      <div>
-        <label
-          for="org-slug"
-          class="mb-1 block text-sm font-medium text-surface-700"
-          >{t("organizations.slug")}</label
-        ><input
-          id="org-slug"
-          bind:value={newOrganization.slug}
-          class="w-full"
-          required
-          minlength="2"
-          maxlength="120"
-          pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-          oninput={() => (slugTouched = true)}
-          aria-invalid={visibleOrganizationSlugIssue ? "true" : "false"}
-          aria-describedby="org-slug-help org-slug-error"
-        />
-        <p id="org-slug-help" class="mt-1 text-xs text-surface-500">
-          {t("organizations.slugHelp")}
+<DetailDrawer
+  open={showCreate}
+  title={t("organizations.new")}
+  width="max-w-lg w-full"
+  onClose={() => {
+    showCreate = false;
+    slugTouched = false;
+  }}
+>
+  <div class="grid gap-4 md:grid-cols-2">
+    <div>
+      <label
+        for="org-name"
+        class="mb-1 block text-sm font-medium text-surface-700"
+        >{t("organizations.name")}</label
+      ><input
+        id="org-name"
+        bind:value={newOrganization.name}
+        class="w-full"
+        required
+      />
+    </div>
+    <div>
+      <label
+        for="org-slug"
+        class="mb-1 block text-sm font-medium text-surface-700"
+        >{t("organizations.slug")}</label
+      ><input
+        id="org-slug"
+        bind:value={newOrganization.slug}
+        class="w-full"
+        required
+        minlength="2"
+        maxlength="120"
+        pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+        oninput={() => (slugTouched = true)}
+        aria-invalid={visibleOrganizationSlugIssue ? "true" : "false"}
+        aria-describedby="org-slug-help org-slug-error"
+      />
+      <p id="org-slug-help" class="mt-1 text-xs text-surface-500">
+        {t("organizations.slugHelp")}
+      </p>
+      {#if visibleOrganizationSlugIssue}
+        <p id="org-slug-error" class="mt-1 text-xs text-red-600" role="alert">
+          {t(`organizations.slugError.${visibleOrganizationSlugIssue}`)}
         </p>
-        {#if visibleOrganizationSlugIssue}
-          <p id="org-slug-error" class="mt-1 text-xs text-red-600" role="alert">
-            {t(`organizations.slugError.${visibleOrganizationSlugIssue}`)}
-          </p>
-        {/if}
-      </div>
-      <div class="md:col-span-2">
-        <label
-          for="org-description"
-          class="mb-1 block text-sm font-medium text-surface-700"
-          >{t("organizations.description")}</label
-        ><input
-          id="org-description"
-          bind:value={newOrganization.description}
-          class="w-full"
-        />
-      </div>
+      {/if}
     </div>
-    <div class="mt-4 flex items-center justify-end gap-3 border-t border-surface-200 pt-4">
-      <button
-        type="button"
-        onclick={() => {
-          showCreate = false;
-          slugTouched = false;
-        }}
-        class="rounded-lg border border-surface-300 px-4 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50"
-        >{t("common.cancel")}</button
-      >
-      <button
-        type="button"
-        disabled={!newOrganization.name.trim() ||
-          Boolean(newOrganizationSlugIssue) ||
-          !mutationStorageReady ||
-          organizationResourceBusy("new")}
-        onclick={createNewOrganization}
-        class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >{t("organizations.create")}</button
-      >
+    <div class="md:col-span-2">
+      <label
+        for="org-description"
+        class="mb-1 block text-sm font-medium text-surface-700"
+        >{t("organizations.description")}</label
+      ><input
+        id="org-description"
+        bind:value={newOrganization.description}
+        class="w-full"
+      />
     </div>
-  </section>
-{/if}
+  </div>
+  <div class="mt-6 flex items-center justify-end gap-3 border-t border-surface-200 pt-4">
+    <button
+      type="button"
+      onclick={() => {
+        showCreate = false;
+        slugTouched = false;
+      }}
+      class="rounded-lg border border-surface-300 px-4 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50"
+      >{t("common.cancel")}</button
+    >
+    <button
+      type="button"
+      disabled={!newOrganization.name.trim() ||
+        Boolean(newOrganizationSlugIssue) ||
+        !mutationStorageReady ||
+        organizationResourceBusy("new")}
+      onclick={createNewOrganization}
+      class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >{t("organizations.create")}</button
+    >
+  </div>
+</DetailDrawer>
 
 <RequestState
   {loading}
@@ -637,23 +629,52 @@
       {#each organizations as organization (organization.id)}
         <article class="console-card console-card-hover p-5">
           <div class="flex items-start justify-between gap-4">
-            <a
-              href={resolve(
-                `/organizations/${encodeURIComponent(organization.id)}/settings`,
-              )}
-              class="min-w-0"
-            >
-              <h3 class="truncate font-semibold text-surface-950">
-                {organization.name}
-              </h3>
-              <p class="mt-1 line-clamp-2 text-sm text-surface-500">
-                {organization.description ||
-                  t("organizations.optionalDescription")}
-              </p>
-              <p class="mt-3 font-mono text-xs text-surface-400">
-                {organization.id}
-              </p>
-            </a>
+            <div class="min-w-0">
+              <a
+                href={resolve(
+                  `/organizations/${encodeURIComponent(organization.id)}/settings`,
+                )}
+                class="block min-w-0"
+              >
+                <h3 class="truncate font-semibold text-surface-950 hover:text-brand-600">
+                  {organization.name}
+                </h3>
+                <p class="mt-1 line-clamp-2 text-sm text-surface-500">
+                  {organization.description ||
+                    t("organizations.optionalDescription")}
+                </p>
+              </a>
+              <div class="mt-3 flex flex-wrap items-center gap-3 font-mono text-xs text-surface-400">
+                {#if organization.slug}
+                  <span class="inline-flex items-center gap-1 rounded bg-surface-100 px-1.5 py-0.5 text-surface-600">
+                    {organization.slug}
+                    <CopyButton value={organization.slug} description={t("organizations.slug")} />
+                  </span>
+                {/if}
+                <span class="inline-flex items-center gap-1">
+                  <span class="truncate">{organization.id}</span>
+                  <CopyButton value={organization.id} description={t("organizations.title")} />
+                </span>
+              </div>
+              <div class="mt-2.5 flex flex-wrap items-center gap-3 text-xs">
+                <a
+                  href={resolve(
+                    `/organizations/${encodeURIComponent(organization.id)}/members`,
+                  )}
+                  class="font-medium text-brand-700 hover:underline"
+                >
+                  {t("organizations.members")}
+                </a>
+                <a
+                  href={resolve(
+                    `/audit-logs?resource_type=organization&resource_id=${encodeURIComponent(organization.id)}`,
+                  )}
+                  class="font-medium text-surface-600 hover:text-surface-900 hover:underline"
+                >
+                  {t("organizations.auditLogs")}
+                </a>
+              </div>
+            </div>
             <button
               type="button"
               disabled={!mutationStorageReady ||

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import { CopyButton, DataTableShell, FeedbackNotice, StatusPill } from '@svadmin/ui';
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { ApplicationView, AssignmentView, AuditEntryView, OrganizationView, ApplicationBindingView, ResourceView, ApplicationConsentView, ApplicationAccessControlView, ApplicationBrandingView, ResourceLoadContext, Operation, DurableMutationLocks, CollectionPayload } from "#lib/management-view-types.js";
   import { adminEndpoints, decodeSchema } from "@supauth/shared";
   import { onMount } from "svelte";
@@ -784,11 +785,25 @@
     >← {t("Back to Applications")}</a
   >
   <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
-    <div>
-      <h2 class="text-3xl font-bold text-surface-950">
-        {application?.client_name || appId}
-      </h2>
-      <p class="mt-1 font-mono text-xs text-surface-500">{appId}</p>
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-3">
+        <ContentPageHeader
+          title={application?.client_name || appId}
+          headingLevel="h2"
+        />
+        {#if application}
+          <StatusPill
+            tone={application.client_type === "public" ? "info" : "neutral"}
+            label={application.client_type === "public"
+              ? t("applications.filterTypePublic")
+              : t("applications.filterTypeConfidential")}
+          />
+        {/if}
+      </div>
+      <div class="mt-2 flex items-center gap-2 font-mono text-xs text-surface-500">
+        <span>{appId}</span>
+        <CopyButton value={appId} description={t("Client ID")} />
+      </div>
     </div>
     <button
       disabled={saving || !mutationStorageReady || deletionOutcomeUnknown}
@@ -964,22 +979,22 @@
     >
   {:else if activeTab === "logs"}
     <RequestState empty={logs.length === 0} emptyTitle="No audit log entries"
-      ><div class="console-card overflow-hidden">
-        <table>
-          <thead
+      ><DataTableShell caption={t("applications.auditLogs")} count={logs.length}>
+        <table class="w-full text-sm">
+          <thead class="border-b border-surface-200 bg-surface-50"
             ><tr
-              ><th>{t("Time")}</th><th>{t("Event")}</th><th>{t("Actor")}</th
+              ><th class="px-4 py-3 text-left font-medium text-surface-600">{t("Time")}</th><th class="px-4 py-3 text-left font-medium text-surface-600">{t("Event")}</th><th class="px-4 py-3 text-left font-medium text-surface-600">{t("Actor")}</th
               ></tr
             ></thead
           ><tbody
-            >{#each logs as log (log.id)}<tr
-                ><td>{timestamp(log.created_at || log.createdAt)}</td><td
+            >{#each logs as log (log.id)}<tr class="border-b border-surface-100"
+                ><td class="px-4 py-3 text-surface-600">{timestamp(log.created_at || log.createdAt)}</td><td class="px-4 py-3 font-medium text-surface-900"
                   >{log.event_type || log.eventType}</td
-                ><td>{log.actor_id || log.actorId || "-"}</td></tr
+                ><td class="px-4 py-3 font-mono text-xs text-surface-500">{log.actor_id || log.actorId || "-"}</td></tr
               >{/each}</tbody
           >
         </table>
-      </div></RequestState
+      </DataTableShell></RequestState
     >
   {:else if activeTab === "branding"}
     <section class="console-card p-6">

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FeedbackNotice, StatusPill } from '@svadmin/ui';
+  import { CopyButton, DataTableShell, DetailDrawer, FeedbackNotice, FilterToolbar, StatusPill } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { WebhookView, WebhookDeliveryView, WebhookAction, DurableMutationLocks, KeyedOperation, CollectionPayload, WebhookEventCatalogEntry } from "#lib/management-view-types.js";
   import type { AdminEndpointResult } from "@supauth/shared";
@@ -59,6 +59,22 @@
   let mutationStorageError = $state<string | null>(null);
   let creating = $state(false);
   let pageDisposed = false;
+  let webhookSearch = $state("");
+  let webhookStatusFilter = $state<"all" | "active" | "disabled">("all");
+  const activeWebhookFilterCount = $derived(webhookStatusFilter === "all" ? 0 : 1);
+  const filteredWebhooks = $derived(
+    webhooks.filter((wh) => {
+      if (webhookStatusFilter === "active" && !wh.enabled) return false;
+      if (webhookStatusFilter === "disabled" && wh.enabled) return false;
+      const term = webhookSearch.trim().toLowerCase();
+      if (!term) return true;
+      const haystack = [wh.url, wh.id, ...(wh.events || [])]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(term);
+    }),
+  );
   let selectableEvents = $derived(
     webhookEventChoices(availableEventCatalog, availableEvents),
   );
@@ -953,75 +969,98 @@
   </div>
 {/if}
 
-{#if showCreate}
-  <div class="bg-white rounded-xl border border-surface-200 p-6 mb-6">
-    <h3 class="text-lg font-semibold text-surface-800 mb-4">
-      {t("New Webhook")}
-    </h3>
-    <fieldset class="space-y-4" disabled={creating}>
-      <div>
-        <label
-          for="new-webhook-url"
-          class="block text-sm font-medium text-surface-700 mb-1"
-          >{t("URL")}</label
-        >
-        <input
-          id="new-webhook-url"
-          bind:value={newWebhook.url}
-          class="w-full px-3 py-2 border border-surface-300 rounded-lg text-sm"
-          placeholder="https://example.com/webhook"
-        />
-      </div>
-      <div>
-        <p class="block text-sm font-medium text-surface-700 mb-2">
-          {t("webhooks.events")}
-        </p>
-        <div class="grid gap-2 md:grid-cols-2">
-          {#each selectableEvents as event (event.type)}
-            <label
-              class="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2 {newWebhook.events.includes(event.type)
-                ? 'border-brand-300 bg-brand-50'
-                : 'border-surface-200 bg-white'}"
-            >
-              <input
-                type="checkbox"
-                value={event.type}
-                bind:group={newWebhook.events}
-                class="mt-0.5"
-              />
-              <span class="min-w-0">
-                <code class="text-xs font-semibold text-surface-800">{event.type}</code>
-                <span class="mt-0.5 block text-xs text-surface-500">
-                  {t(`webhooks.event.${event.type}`)}
-                </span>
+<DetailDrawer
+  open={showCreate}
+  title={t("New Webhook")}
+  width="max-w-xl w-full"
+  onClose={() => (showCreate = false)}
+>
+  <fieldset class="space-y-4" disabled={creating}>
+    <div>
+      <label
+        for="new-webhook-url"
+        class="block text-sm font-medium text-surface-700 mb-1"
+        >{t("URL")}</label
+      >
+      <input
+        id="new-webhook-url"
+        bind:value={newWebhook.url}
+        class="w-full px-3 py-2 border border-surface-300 rounded-lg text-sm"
+        placeholder="https://example.com/webhook"
+      />
+    </div>
+    <div>
+      <p class="block text-sm font-medium text-surface-700 mb-2">
+        {t("webhooks.events")}
+      </p>
+      <div class="grid gap-2 md:grid-cols-2">
+        {#each selectableEvents as event (event.type)}
+          <label
+            class="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2 {newWebhook.events.includes(event.type)
+              ? 'border-brand-300 bg-brand-50'
+              : 'border-surface-200 bg-white'}"
+          >
+            <input
+              type="checkbox"
+              value={event.type}
+              bind:group={newWebhook.events}
+              class="mt-0.5"
+            />
+            <span class="min-w-0">
+              <code class="text-xs font-semibold text-surface-800">{event.type}</code>
+              <span class="mt-0.5 block text-xs text-surface-500">
+                {t(`webhooks.event.${event.type}`)}
               </span>
-            </label>
-          {/each}
-        </div>
+            </span>
+          </label>
+        {/each}
       </div>
-      <aside class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-        <p class="font-semibold">{t("webhooks.signingTitle")}</p>
-        <p class="mt-1 leading-6">{t("webhooks.signingDescription")}</p>
-        <p class="mt-2 font-mono text-xs">webhook-id · webhook-timestamp · webhook-signature</p>
-      </aside>
-      <div class="flex items-center gap-3 border-t border-surface-200 pt-4">
-        <button
-          disabled={creating ||
-            !mutationStorageReady ||
-            webhookMutationLocked("create", "new") ||
-            !newWebhook.url.trim() ||
-            newWebhook.events.length === 0}
-          onclick={handleCreate}
-          class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >{creating ? t("Loading...") : t("Create")}</button
+    </div>
+    <aside class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+      <p class="font-semibold">{t("webhooks.signingTitle")}</p>
+      <p class="mt-1 leading-6">{t("webhooks.signingDescription")}</p>
+      <p class="mt-2 font-mono text-xs">webhook-id · webhook-timestamp · webhook-signature</p>
+    </aside>
+    <div class="flex items-center justify-end gap-3 border-t border-surface-200 pt-4">
+      <button
+        type="button"
+        onclick={() => (showCreate = false)}
+        class="rounded-lg border border-surface-300 px-4 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50"
+      >{t("Cancel")}</button>
+      <button
+        disabled={creating ||
+          !mutationStorageReady ||
+          webhookMutationLocked("create", "new") ||
+          !newWebhook.url.trim() ||
+          newWebhook.events.length === 0}
+        onclick={handleCreate}
+        class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >{creating ? t("Loading...") : t("Create")}</button
+      >
+    </div>
+  </fieldset>
+</DetailDrawer>
+
+{#if !loading && webhooks.length > 0}
+  <div class="mb-4">
+    <FilterToolbar
+      bind:query={webhookSearch}
+      placeholder={t("webhooks.searchPlaceholder")}
+      clearLabel={t("audit.clearFilters")}
+      activeFilterCount={activeWebhookFilterCount}
+    >
+      {#snippet filters()}
+        <select
+          bind:value={webhookStatusFilter}
+          aria-label={t("Last status")}
+          class="h-9 rounded-lg border border-surface-300 bg-white px-3 text-sm text-surface-800"
         >
-        <button
-          type="button"
-          onclick={() => (showCreate = false)}
-          class="rounded-lg border border-surface-300 px-4 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50"
-        >{t("Cancel")}</button>
-      </div>
-    </fieldset>
+          <option value="all">{t("webhooks.filterAll")}</option>
+          <option value="active">{t("Active")}</option>
+          <option value="disabled">{t("Disabled")}</option>
+        </select>
+      {/snippet}
+    </FilterToolbar>
   </div>
 {/if}
 
@@ -1033,32 +1072,82 @@
   emptyTitle="No webhooks configured"
   emptyDescription="Webhooks notify external systems on events like user.created, application.created"
 >
-  <div class="space-y-3">
-    {#each webhooks as wh (wh.id)}
-      <div class="bg-white rounded-xl border border-surface-200 p-5">
-        <div class="flex items-start justify-between">
-          <div>
-            <a
-              href={resolve(`/webhooks/${encodeURIComponent(wh.id)}/settings`)}
-              class="font-mono text-sm text-surface-900 break-all hover:text-brand-700"
-              >{wh.url}</a
-            >
-            <div class="flex flex-wrap gap-1 mt-2">
-              {#each wh.events || [] as evt (evt)}
-                <span
-                  class="px-2 py-0.5 bg-brand-50 text-brand-700 rounded text-xs font-medium"
-                  >{evt}</span
+  {#if filteredWebhooks.length === 0}
+    <div class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center">
+      <p class="text-sm text-surface-500">{t("webhooks.noMatches")}</p>
+      <button
+        type="button"
+        onclick={() => {
+          webhookSearch = "";
+          webhookStatusFilter = "all";
+        }}
+        class="mt-3 rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
+      >
+        {t("audit.clearFilters")}
+      </button>
+    </div>
+  {:else}
+  <DataTableShell
+    caption={t("webhooks.tableCaption")}
+    count={filteredWebhooks.length}
+    stickyActions
+  >
+    <table class="min-w-[64rem] w-full text-sm">
+      <thead class="border-b border-surface-200 bg-surface-50">
+        <tr>
+          <th class="px-4 py-3 text-left font-medium text-surface-600">
+            {t("webhooks.columnEndpoint")}
+          </th>
+          <th class="px-4 py-3 text-left font-medium text-surface-600">
+            {t("webhooks.columnHealth")}
+          </th>
+          <th class="min-w-[24rem] whitespace-nowrap px-4 py-3 text-right font-medium text-surface-600">
+            {t("webhooks.columnActions")}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each filteredWebhooks as wh (wh.id)}
+          <tr class="border-b border-surface-100 hover:bg-surface-50/70">
+            <td class="max-w-[26rem] px-4 py-3.5 align-top">
+              <div class="flex items-start gap-2">
+                <a
+                  href={resolve(`/webhooks/${encodeURIComponent(wh.id)}/settings`)}
+                  class="font-mono text-sm font-medium text-surface-900 break-all hover:text-brand-700"
+                  >{wh.url}</a
                 >
-              {/each}
-            </div>
-            <div
-              class="grid gap-2 mt-3 text-xs text-surface-600 sm:grid-cols-2 xl:grid-cols-4"
-            >
-              <div
-                class="rounded-lg bg-surface-50 border border-surface-200 p-2"
-              >
-                <p class="font-medium text-surface-700">{t("Last delivery")}</p>
+                <CopyButton value={wh.url} description={t("URL")} />
+              </div>
+              <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                {#each wh.events || [] as evt (evt)}
+                  <span
+                    class="rounded bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700"
+                    >{evt}</span
+                  >
+                {/each}
+              </div>
+              <div class="mt-2 flex items-center gap-3 text-xs text-surface-500">
+                <span class="font-mono">{wh.id}</span>
+                <a
+                  href={resolve(
+                    `/audit-logs?resource_type=webhook&resource_id=${encodeURIComponent(wh.id)}`,
+                  )}
+                  class="font-medium text-brand-700 hover:underline"
+                >
+                  {t("webhooks.auditLogs")}
+                </a>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 align-top text-xs text-surface-600">
+              <div class="space-y-1">
                 <p>
+                  <span class="font-medium text-surface-700">{t("Last status")}:</span>
+                  {diagnosticState(wh.id).loaded
+                    ? deliveryStatus(diagnosticState(wh.id).last)
+                    : t("Not reported")}
+                </p>
+                <p>
+                  <span class="font-medium text-surface-700">{t("Last delivery")}:</span>
                   {diagnosticState(wh.id).loaded
                     ? formatTime(
                         getField(
@@ -1071,173 +1160,164 @@
                       )
                     : t("Not reported")}
                 </p>
-              </div>
-              <div
-                class="rounded-lg bg-surface-50 border border-surface-200 p-2"
-              >
-                <p class="font-medium text-surface-700">{t("Last status")}</p>
                 <p>
-                  {diagnosticState(wh.id).loaded
-                    ? deliveryStatus(diagnosticState(wh.id).last)
-                    : t("Not reported")}
-                </p>
-              </div>
-              <div
-                class="rounded-lg bg-surface-50 border border-surface-200 p-2"
-              >
-                <p class="font-medium text-surface-700">
-                  {t("Recent failures")}
-                </p>
-                <p>
+                  <span class="font-medium text-surface-700">{t("Recent failures")}:</span>
                   {diagnosticState(wh.id).loading
                     ? t("Loading...")
                     : diagnosticState(wh.id).loaded
                       ? diagnosticState(wh.id).failures
                       : t("Not reported")}
                 </p>
+                <p>
+                  <span class="font-medium text-surface-700">{t("Signing")}:</span>
+                  {signingState(wh)}
+                  {#if wh.signing_key_id || wh.signingKeyId}
+                    <code class="ml-1 rounded bg-surface-100 px-1 py-0.5 text-[11px] text-surface-500">
+                      {wh.signing_key_id || wh.signingKeyId}
+                    </code>
+                  {/if}
+                </p>
+                <p class="text-surface-500">
+                  {t("Signature check:")}
+                  {diagnosticState(wh.id).loaded
+                    ? logSignatureState(diagnosticState(wh.id).last)
+                    : t("Not reported")}
+                </p>
               </div>
-              <div
-                class="rounded-lg bg-surface-50 border border-surface-200 p-2"
-              >
-                <p class="font-medium text-surface-700">{t("Signing")}</p>
-                <p>{signingState(wh)}</p>
-                {#if wh.signing_key_id || wh.signingKeyId}
-                  <p class="mt-1 font-mono text-[11px] text-surface-500">
-                    {wh.signing_key_id || wh.signingKeyId}
-                  </p>
+            </td>
+            <td class="min-w-[24rem] whitespace-nowrap px-4 py-3.5 text-right align-top">
+              <div class="inline-flex flex-wrap items-center justify-end gap-2">
+                <StatusPill
+                  label={wh.enabled ? t("Active") : t("Disabled")}
+                  tone={wh.enabled ? "success" : "neutral"}
+                />
+                <fieldset
+                  class="contents"
+                  disabled={!mutationStorageReady ||
+                    webhookMutationLocked("toggle", wh.id)}
+                >
+                  <button
+                    onclick={() => handleToggle(wh)}
+                    disabled={webhookPending(wh.id)}
+                    class="rounded-lg border border-brand-200 px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {wh.enabled ? t("Disable") : t("Enable")}
+                  </button>
+                </fieldset>
+                <fieldset
+                  class="contents"
+                  disabled={!mutationStorageReady ||
+                    webhookMutationLocked("test", wh.id)}
+                >
+                  <button
+                    onclick={() => handleTest(wh.id)}
+                    disabled={webhookPending(wh.id)}
+                    class="rounded-lg border border-surface-300 px-2 py-1 text-xs font-medium text-surface-700 hover:bg-surface-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >{t("Test")}</button
+                  >
+                </fieldset>
+                <button
+                  onclick={() => handleRefreshDiagnostics(wh.id)}
+                  disabled={webhookPending(wh.id)}
+                  class="rounded-lg border border-surface-300 px-2 py-1 text-xs font-medium text-surface-700 hover:bg-surface-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >{webhookPending(wh.id)
+                    ? t("Loading...")
+                    : t("Refresh logs")}</button
+                >
+                <fieldset
+                  class="contents"
+                  disabled={!mutationStorageReady ||
+                    replayLastLocked(wh.id)}
+                >
+                  <button
+                    onclick={() => handleReplayLast(wh.id)}
+                    disabled={webhookPending(wh.id)}
+                    class="rounded-lg border px-2 py-1 text-xs font-medium {canRetryLast(wh.id)
+                      ? 'border-red-200 text-red-600 hover:bg-red-50'
+                      : 'border-surface-300 text-surface-700 hover:bg-surface-50'} disabled:cursor-not-allowed disabled:opacity-50"
+                    >{canRetryLast(wh.id)
+                      ? t("Retry failed")
+                      : t("Replay last")}</button
+                  >
+                </fieldset>
+                <fieldset
+                  class="contents"
+                  disabled={!mutationStorageReady ||
+                    webhookMutationLocked("rotate", wh.id)}
+                >
+                  <button
+                    onclick={() => handleRotateSecret(wh.id)}
+                    disabled={webhookPending(wh.id)}
+                    class="rounded-lg border border-surface-300 px-2 py-1 text-xs font-medium text-surface-700 hover:bg-surface-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >{t("Rotate Secret")}</button
+                  >
+                </fieldset>
+                <fieldset
+                  class="contents"
+                  disabled={!mutationStorageReady ||
+                    webhookMutationLocked("delete", wh.id)}
+                >
+                  <button
+                    onclick={() => handleDelete(wh.id)}
+                    disabled={webhookPending(wh.id)}
+                    class="rounded-lg border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >{t("Delete")}</button
+                  >
+                </fieldset>
+              </div>
+            </td>
+          </tr>
+          {#if webhookUnknownLocks(wh.id).length > 0 || diagnostics[wh.id]}
+            <tr class="border-b border-surface-100 bg-surface-50/70">
+              <td colspan="3" class="px-4 py-3">
+                {#each webhookUnknownLocks(wh.id) as unknownLock (`${unknownLock.action}:${unknownLock.resourceId}`)}
+                  <div
+                    class="mb-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"
+                    role="alert"
+                  >
+                    <p>
+                      {t(
+                        "A webhook action has an unknown outcome. Reconcile the authoritative webhook or delivery state before allowing it again.",
+                      )}
+                      <code class="ml-1">{unknownLock.action}</code>
+                    </p>
+                    <button
+                      onclick={() =>
+                        acknowledgeWebhookMutation(
+                          unknownLock.action,
+                          unknownLock.resourceId,
+                        )}
+                      class="mt-2 font-semibold underline"
+                      >{t("I reconciled the state; allow this action again")}</button
+                    >
+                  </div>
+                {/each}
+                {#if diagnostics[wh.id]}
+                  <div
+                    class="rounded-lg border border-surface-200 bg-white p-3"
+                  >
+                    <p class="text-xs font-medium text-surface-700">
+                      {t("Diagnostic:")}
+                      {diagnosticState(wh.id).status}
+                    </p>
+                    {#each diagnosticState(wh.id).logs as log, index (log.id || `${wh.id}-${index}`)}
+                      <p class="mt-1 text-xs text-surface-500">
+                        {log.eventType ||
+                          log.event_type ||
+                          log.event ||
+                          t("unknown event")} · {formatTime(
+                          log.createdAt || log.created_at,
+                        )} · {deliverySucceeded(log) ? t("delivered") : t("failed")}
+                      </p>
+                    {/each}
+                  </div>
                 {/if}
-              </div>
-            </div>
-            <p class="mt-2 text-xs text-surface-500">
-              {t("Signature check:")}
-              {diagnosticState(wh.id).loaded
-                ? logSignatureState(diagnosticState(wh.id).last)
-                : t("Not reported")}
-            </p>
-          </div>
-          <div class="flex items-center gap-3">
-            <StatusPill
-              label={wh.enabled ? t("Active") : t("Disabled")}
-              tone={wh.enabled ? "success" : "neutral"}
-            />
-            <fieldset
-              class="contents"
-              disabled={!mutationStorageReady ||
-                webhookMutationLocked("toggle", wh.id)}
-            >
-              <button
-                onclick={() => handleToggle(wh)}
-                disabled={webhookPending(wh.id)}
-                class="text-xs text-brand-600 hover:text-brand-800 disabled:cursor-not-allowed disabled:text-surface-400"
-              >
-                {wh.enabled ? t("Disable") : t("Enable")}
-              </button>
-            </fieldset>
-            <fieldset
-              class="contents"
-              disabled={!mutationStorageReady ||
-                webhookMutationLocked("rotate", wh.id)}
-            >
-              <button
-                onclick={() => handleRotateSecret(wh.id)}
-                disabled={webhookPending(wh.id)}
-                class="text-xs text-surface-600 hover:text-surface-800 disabled:cursor-not-allowed disabled:text-surface-400"
-                >{t("Rotate Secret")}</button
-              >
-            </fieldset>
-            <fieldset
-              class="contents"
-              disabled={!mutationStorageReady ||
-                webhookMutationLocked("test", wh.id)}
-            >
-              <button
-                onclick={() => handleTest(wh.id)}
-                disabled={webhookPending(wh.id)}
-                class="text-xs text-surface-600 hover:text-surface-800 disabled:cursor-not-allowed disabled:text-surface-400"
-                >{t("Test")}</button
-              >
-            </fieldset>
-            <button
-              onclick={() => handleRefreshDiagnostics(wh.id)}
-              disabled={webhookPending(wh.id)}
-              class="text-xs text-surface-600 hover:text-surface-800 disabled:cursor-not-allowed disabled:text-surface-400"
-              >{webhookPending(wh.id)
-                ? t("Loading...")
-                : t("Refresh logs")}</button
-            >
-            <fieldset
-              class="contents"
-              disabled={!mutationStorageReady ||
-                replayLastLocked(wh.id)}
-            >
-              <button
-                onclick={() => handleReplayLast(wh.id)}
-                disabled={webhookPending(wh.id)}
-                class="text-xs {canRetryLast(wh.id)
-                  ? 'text-red-600 hover:text-red-800'
-                  : 'text-surface-600 hover:text-surface-800'} disabled:cursor-not-allowed disabled:text-surface-400"
-                >{canRetryLast(wh.id)
-                  ? t("Retry failed")
-                  : t("Replay last")}</button
-              >
-            </fieldset>
-            <fieldset
-              class="contents"
-              disabled={!mutationStorageReady ||
-                webhookMutationLocked("delete", wh.id)}
-            >
-              <button
-                onclick={() => handleDelete(wh.id)}
-                disabled={webhookPending(wh.id)}
-                class="text-xs text-red-500 hover:text-red-700 disabled:cursor-not-allowed disabled:text-surface-400"
-                >{t("Delete")}</button
-              >
-            </fieldset>
-          </div>
-        </div>
-        {#each webhookUnknownLocks(wh.id) as unknownLock (`${unknownLock.action}:${unknownLock.resourceId}`)}
-          <div
-            class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"
-            role="alert"
-          >
-            <p>
-              {t(
-                "A webhook action has an unknown outcome. Reconcile the authoritative webhook or delivery state before allowing it again.",
-              )}
-              <code class="ml-1">{unknownLock.action}</code>
-            </p>
-            <button
-              onclick={() =>
-                acknowledgeWebhookMutation(
-                  unknownLock.action,
-                  unknownLock.resourceId,
-                )}
-              class="mt-2 font-semibold underline"
-              >{t("I reconciled the state; allow this action again")}</button
-            >
-          </div>
+              </td>
+            </tr>
+          {/if}
         {/each}
-        {#if diagnostics[wh.id]}
-          <div
-            class="mt-3 rounded-lg border border-surface-200 bg-surface-50 p-3"
-          >
-            <p class="text-xs font-medium text-surface-700">
-              {t("Diagnostic:")}
-              {diagnosticState(wh.id).status}
-            </p>
-            {#each diagnosticState(wh.id).logs as log, index (log.id || `${wh.id}-${index}`)}
-              <p class="text-xs text-surface-500 mt-1">
-                {log.eventType ||
-                  log.event_type ||
-                  log.event ||
-                  t("unknown event")} · {formatTime(
-                  log.createdAt || log.created_at,
-                )} · {deliverySucceeded(log) ? t("delivered") : t("failed")}
-              </p>
-            {/each}
-          </div>
-        {/if}
-      </div>
-    {/each}
-  </div>
+      </tbody>
+    </table>
+  </DataTableShell>
+  {/if}
 </RequestState>

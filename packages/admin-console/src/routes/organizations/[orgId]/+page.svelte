@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import { CopyButton, DataTableShell, FeedbackNotice, StatusPill } from '@svadmin/ui';
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { OrganizationView, OrganizationMemberView, OrganizationApplicationView, OrganizationJitView, ResourceLoadContext, Operation, DurableMutationLocks, CollectionPayload } from "#lib/management-view-types.js";
   import type { SdkEndpointResult } from "@supauth/shared";
   import type { DeepReadonly } from "#lib/authoritative-settings-readback.js";
@@ -574,10 +575,16 @@
     class="text-sm font-medium text-brand-700 hover:text-brand-900"
     >← {t("organizations.title")}</a
   >
-  <h2 class="mt-4 text-3xl font-bold text-surface-950">
-    {organization?.name || orgId}
-  </h2>
-  <p class="mt-1 font-mono text-xs text-surface-500">{orgId}</p>
+  <div class="mt-4">
+    <ContentPageHeader
+      title={organization?.name || orgId}
+      headingLevel="h2"
+    />
+    <div class="mt-2 flex items-center gap-2 font-mono text-xs text-surface-500">
+      <span>{orgId}</span>
+      <CopyButton value={orgId} description={t("organizations.title")} />
+    </div>
+  </div>
 </div>
 
 <DetailTabs
@@ -585,11 +592,9 @@
   {activeTab}
   basePath={`/organizations/${encodeURIComponent(orgId)}`}
 />
-{#if saved}<div
-    class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-700"
-  >
-    {t("Saved")}
-  </div>{/if}
+{#if saved}
+  <FeedbackNotice message={t("Saved")} tone="info" class="mb-4" />
+{/if}
 {#if reconciliationStatus}<div
     class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900"
     role="alert"
@@ -680,17 +685,17 @@
         </div>
       </section>
       <RequestState empty={members.length === 0} emptyTitle="No members"
-        ><div class="console-card overflow-hidden">
-          <table>
-            <thead
-              ><tr><th>{t("Users")}</th><th>{t("Roles")}</th><th></th></tr
+        ><DataTableShell caption={t("detail.members")} count={members.length}>
+          <table class="w-full text-sm">
+            <thead class="border-b border-surface-200 bg-surface-50"
+              ><tr><th class="px-4 py-3 text-left font-medium text-surface-600">{t("Users")}</th><th class="px-4 py-3 text-left font-medium text-surface-600">{t("Roles")}</th><th class="px-4 py-3 text-right font-medium text-surface-600"></th></tr
               ></thead
             ><tbody
               >{#each members as member (member.id)}{@const memberUserId =
-                  member.user_id}<tr
-                  ><td>{member.email || memberUserId}</td><td
-                    >{member.role || member.role_name || "-"}</td
-                  ><td class="text-right"
+                  member.user_id}<tr class="border-b border-surface-100"
+                  ><td class="px-4 py-3 font-medium text-surface-900">{member.email || memberUserId}</td><td class="px-4 py-3"
+                    ><StatusPill tone="neutral" label={member.role || member.role_name || "-"} /></td
+                  ><td class="px-4 py-3 text-right"
                     ><button
                       disabled={saving ||
                         !mutationStorageReady ||
@@ -708,7 +713,7 @@
                 >{/each}</tbody
             >
           </table>
-        </div></RequestState
+        </DataTableShell></RequestState
       >
       <section class="console-card p-5">
         <h3 class="font-semibold text-surface-900">
@@ -728,11 +733,15 @@
           >
         </div>
         <div class="mt-4 space-y-2">
-          {#each invitations as invitation (invitation.id)}<p
-              class="rounded-lg bg-surface-50 px-3 py-2 text-sm text-surface-600"
+          {#each invitations as invitation (invitation.id)}<div
+              class="flex items-center justify-between gap-3 rounded-lg bg-surface-50 px-3 py-2 text-sm text-surface-600"
             >
-              {invitation.email} · {invitation.status}
-            </p>{/each}
+              <span>{invitation.email}</span>
+              <StatusPill
+                tone={invitation.status === "accepted" ? "success" : "info"}
+                label={invitation.status}
+              />
+            </div>{/each}
         </div>
       </section>
     </div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { FeedbackNotice, StatusPill } from "@svadmin/ui";
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { decodeSchema, JsonObjectSchema, type AdminEndpointResult } from "@supauth/shared";
   import type { SettingsMutationOptions } from "#lib/authoritative-settings-readback.js";
   import type { MutationReconciliation } from "#lib/mutation-reconciliation.js";
@@ -403,22 +405,19 @@
 </script>
 
 <div class="mb-6">
-  <p class="text-xs font-semibold uppercase tracking-[0.14em] text-brand-600">
+  <p class="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-brand-600">
     {t("nav.section.authentication")}
   </p>
-  <h2 class="mt-2 text-3xl font-bold text-surface-950">
-    {t("security.title")}
-  </h2>
-  <p class="mt-2 text-sm text-surface-500">
-    {t("security.description")}
-  </p>
+  <ContentPageHeader
+    title={t("security.title")}
+    description={t("security.description")}
+    headingLevel="h2"
+  />
 </div>
 <DetailTabs {tabs} {activeTab} basePath="/security" />
-{#if saved}<div
-    class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-700"
-  >
-    {t("Saved")}
-  </div>{/if}
+{#if saved}
+  <FeedbackNotice message={t("Saved")} tone="info" class="mb-4" />
+{/if}
 {#if reconciliationStatus}<div
     class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900"
     role="alert"
@@ -543,14 +542,14 @@
             {t("security.blocklistDescription")}
           </p>
         </div>
-        <span
-          class={blocklistForm.hook_registered && blocklistForm.hook_verified
-            ? "rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
-            : "rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700"}
-          >{blocklistForm.hook_registered && blocklistForm.hook_verified
+        <StatusPill
+          tone={blocklistForm.hook_registered && blocklistForm.hook_verified
+            ? "success"
+            : "warning"}
+          label={blocklistForm.hook_registered && blocklistForm.hook_verified
             ? t("security.blocklistActive")
-            : t("security.blocklistNotEffective")}</span
-        >
+            : t("security.blocklistNotEffective")}
+        />
       </div>
       {#if blocklistForm.hook_reason_code}
         <p class="mt-3 text-xs text-amber-700">

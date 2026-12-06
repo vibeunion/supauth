@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import { DetailDrawer, FeedbackNotice, FilterToolbar, StatusPill } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { ConnectorView, ConnectorFactoryView, DurableMutationLocks, CollectionPayload, KeyedOperation } from "#lib/management-view-types.js";
   import { adminEndpoints, decodeSchema, Type } from "@supauth/shared";
@@ -31,6 +31,20 @@
   let selectedFactory = $state<ConnectorFactoryView | null>(null);
   let factoryForm = $state<Record<string, string>>({});
   let creatingFactory = $state(false);
+  let connectorSearch = $state("");
+  let connectorStatusFilter = $state<"all" | "enabled" | "disabled">("all");
+  const activeConnectorFilterCount = $derived(connectorStatusFilter === "all" ? 0 : 1);
+  const filteredConnectors = $derived(
+    connectors.filter((connector) => {
+      if (connectorStatusFilter === "enabled" && !connector.enabled) return false;
+      if (connectorStatusFilter === "disabled" && connector.enabled) return false;
+      const term = connectorSearch.trim().toLowerCase();
+      if (!term) return true;
+      return `${connector.id} ${connector.name || ""} ${connectorDisplayName(connector.id)}`
+        .toLowerCase()
+        .includes(term);
+    }),
+  );
   type ConnectorLocks = DurableMutationLocks<"create" | "toggle">;
   let mutationLocks = $state<ConnectorLocks>({});
   let mutationStorageReady = $state(false);
@@ -613,25 +627,18 @@
     {/if}
   </div>
 
-  {#if selectedFactory}
-    <section class="console-card mb-8 p-6">
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <h3 class="font-semibold text-surface-900">{selectedFactory.name}</h3>
-          <p class="mt-1 text-sm text-surface-500">
-            {factorySchema(selectedFactory).notes ||
-              t(
-                "Configure the inbound identity provider with the typed factory schema.",
-              )}
-          </p>
-        </div>
-        <button
-          type="button"
-          onclick={cancelFactoryConfiguration}
-          class="text-sm text-surface-500">{t("Cancel")}</button
-        >
-      </div>
-      <div class="mt-4 grid gap-4 md:grid-cols-2">
+  <DetailDrawer
+    open={selectedFactory !== null}
+    title={selectedFactory?.name || t("connector.factory.configure")}
+    description={selectedFactory
+      ? factorySchema(selectedFactory).notes ||
+        t("Configure the inbound identity provider with the typed factory schema.")
+      : ""}
+    width="max-w-xl w-full"
+    onClose={cancelFactoryConfiguration}
+  >
+    {#if selectedFactory}
+      <div class="grid gap-4 md:grid-cols-2">
         {#if (factorySchema(selectedFactory).one_of || []).length > 0}
           <div class="md:col-span-2">
             <p class="text-sm font-medium text-surface-700">
@@ -680,14 +687,22 @@
           </div>
         {/each}
       </div>
-      <button
-        disabled={creatingFactory || !mutationStorageReady || factoryCreateOutcomeUnknown}
-        onclick={saveFactoryConnector}
-        class="mt-5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-        >{creatingFactory ? t("Loading...") : t("Save")}</button
-      >
-    </section>
-  {/if}
+      <div class="mt-6 flex items-center justify-end gap-3 border-t border-surface-200 pt-4">
+        <button
+          type="button"
+          onclick={cancelFactoryConfiguration}
+          class="rounded-lg border border-surface-300 px-4 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50"
+          >{t("Cancel")}</button
+        >
+        <button
+          disabled={creatingFactory || !mutationStorageReady || factoryCreateOutcomeUnknown}
+          onclick={saveFactoryConnector}
+          class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+          >{creatingFactory ? t("Loading...") : t("Save")}</button
+        >
+      </div>
+    {/if}
+  </DetailDrawer>
 
   {#if connectors.length === 0}
     <div
@@ -701,28 +716,60 @@
       </p>
     </div>
   {:else}
+    <div class="mb-5">
+      <FilterToolbar
+        bind:query={connectorSearch}
+        placeholder={t("connectors.searchPlaceholder")}
+        clearLabel={t("audit.clearFilters")}
+        activeFilterCount={activeConnectorFilterCount}
+      >
+        {#snippet filters()}
+          <select
+            bind:value={connectorStatusFilter}
+            aria-label={t("Last status")}
+            class="h-9 rounded-lg border border-surface-300 bg-white px-3 text-sm text-surface-800"
+          >
+            <option value="all">{t("connectors.filterAll")}</option>
+            <option value="enabled">{t("Enabled")}</option>
+            <option value="disabled">{t("Disabled")}</option>
+          </select>
+        {/snippet}
+      </FilterToolbar>
+    </div>
+    {#if filteredConnectors.length === 0}
+      <div class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center">
+        <p class="text-sm text-surface-500">{t("connectors.noMatches")}</p>
+        <button
+          type="button"
+          onclick={() => {
+            connectorSearch = "";
+            connectorStatusFilter = "all";
+          }}
+          class="mt-3 rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
+        >
+          {t("audit.clearFilters")}
+        </button>
+      </div>
+    {:else}
     <!-- International -->
     <h3 class="text-lg font-semibold text-surface-800 mb-3">
       {t("Social Connectors")}
     </h3>
-    <div class="grid grid-cols-4 gap-3 mb-8">
-      {#each connectors.filter((c) => !chinaConnectors.includes(c.id)) as connector (connector.id)}
+    <div class="grid grid-cols-1 gap-3 mb-8 sm:grid-cols-2 lg:grid-cols-4">
+      {#each filteredConnectors.filter((c) => !chinaConnectors.includes(c.id)) as connector (connector.id)}
         <div
           class="bg-white rounded-lg border {connector.enabled
             ? 'border-green-300 bg-green-50'
             : 'border-surface-200'} p-4"
         >
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center justify-between gap-2 mb-2">
             <span class="font-medium text-surface-900 capitalize"
               >{connectorDisplayName(connector.id)}</span
             >
-            <span
-              class="text-xs px-2 py-0.5 rounded-full {connector.enabled
-                ? 'bg-green-100 text-green-700'
-                : 'bg-surface-100 text-surface-500'}"
-            >
-              {connector.enabled ? t("Enabled") : t("Disabled")}
-            </span>
+            <StatusPill
+              label={connector.enabled ? t("Enabled") : t("Disabled")}
+              tone={connector.enabled ? "success" : "neutral"}
+            />
           </div>
           <div class="flex gap-2">
             <button
@@ -756,8 +803,8 @@
     <h3 class="text-lg font-semibold text-surface-800 mb-3">
       {t("China Connectors")}
     </h3>
-    <div class="grid grid-cols-4 gap-3">
-      {#each connectors.filter( (c) => chinaConnectors.includes(c.id), ) as connector (connector.id)}
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {#each filteredConnectors.filter( (c) => chinaConnectors.includes(c.id), ) as connector (connector.id)}
         <div
           class="bg-white rounded-lg border {connector.enabled
             ? 'border-green-300 bg-green-50'
@@ -765,13 +812,10 @@
         >
           <div class="mb-2 flex items-center justify-between gap-2">
             <span class="min-w-0 truncate font-medium text-surface-900" title={connectorDisplayName(connector.id)}>{connectorDisplayName(connector.id)}</span>
-            <span
-              class="shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs {connector.enabled
-                ? 'bg-green-100 text-green-700'
-                : 'bg-surface-100 text-surface-500'}"
-            >
-              {connector.enabled ? t("Enabled") : t("Disabled")}
-            </span>
+            <StatusPill
+              label={connector.enabled ? t("Enabled") : t("Disabled")}
+              tone={connector.enabled ? "success" : "neutral"}
+            />
           </div>
           <div class="flex gap-2">
             <button
@@ -800,5 +844,6 @@
         </div>
       {/each}
     </div>
+    {/if}
   {/if}
 {/if}
