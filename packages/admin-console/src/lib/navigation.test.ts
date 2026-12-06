@@ -129,6 +129,7 @@ describe('admin navigation', () => {
       'action:new-user',
       'action:new-role',
       'action:toggle-locale',
+      'action:shortcuts',
     ]);
   });
 });

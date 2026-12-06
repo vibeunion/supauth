@@ -40,6 +40,7 @@
     resolveConsoleBreadcrumbs,
     resolveConsolePath,
   } from '#lib/navigation.js';
+  import type { KeyboardShortcutEntry } from '@svadmin/ui/components/KeyboardShortcutsModal.svelte';
   import { initializeAdminAuthProvider, supaoauthAuthProvider } from '#lib/providers/auth.js';
 
   const NAV_COLLAPSED_STORAGE_KEY = 'supaoauth.admin.nav-collapsed.v1';
@@ -49,6 +50,7 @@
   let logoutError = $state('');
   let mobileNavigationOpen = $state(false);
   let quickJumpOpen = $state(false);
+  let shortcutsOpen = $state(false);
   let collapsedSections = $state<Record<string, boolean>>({});
   let currentIdentity = $state<Identity | null>(null);
   let identityRoles = $state<string[]>([]);
@@ -70,6 +72,57 @@
     return [
       ...buildConsoleQuickJumpItems(base, t),
       ...buildConsoleCommandActions(base, t),
+    ];
+  });
+  const consoleShortcuts = $derived.by<KeyboardShortcutEntry[]>(() => {
+    void localeState.current;
+    return [
+      {
+        id: 'quick-jump',
+        category: t('shortcuts.category.navigation'),
+        label: t('shortcuts.quickJump'),
+        description: t('shortcuts.quickJumpDesc'),
+        keys: ['⌘', 'K'],
+        action: () => {
+          shortcutsOpen = false;
+          quickJumpOpen = true;
+        },
+      },
+      {
+        id: 'focus-search',
+        category: t('shortcuts.category.navigation'),
+        label: t('shortcuts.focusSearch'),
+        description: t('shortcuts.focusSearchDesc'),
+        keys: ['/'],
+      },
+      {
+        id: 'save-form',
+        category: t('shortcuts.category.actions'),
+        label: t('shortcuts.saveForm'),
+        description: t('shortcuts.saveFormDesc'),
+        keys: ['⌘', 'S'],
+      },
+      {
+        id: 'menu-navigation',
+        category: t('shortcuts.category.actions'),
+        label: t('shortcuts.menuNavigation'),
+        description: t('shortcuts.menuNavigationDesc'),
+        keys: ['↑', '↓'],
+      },
+      {
+        id: 'close-overlay',
+        category: t('shortcuts.category.actions'),
+        label: t('shortcuts.closeOverlay'),
+        description: t('shortcuts.closeOverlayDesc'),
+        keys: ['Esc'],
+      },
+      {
+        id: 'open-shortcuts',
+        category: t('shortcuts.category.navigation'),
+        label: t('shortcuts.openHelp'),
+        description: t('shortcuts.openHelpDesc'),
+        keys: ['?'],
+      },
     ];
   });
 
@@ -208,6 +261,10 @@
       void toggleConsoleLocale();
       return;
     }
+    if (actionId === 'action:shortcuts') {
+      shortcutsOpen = true;
+      return;
+    }
     void goto(resolveConsolePath(actionId, base));
   }
 
@@ -270,12 +327,28 @@
       !event.ctrlKey &&
       !event.altKey &&
       !quickJumpOpen &&
+      !shortcutsOpen &&
       !confirmDialogState.open &&
       !mobileNavigationOpen &&
       !isEditableTarget(event.target)
     ) {
       event.preventDefault();
       focusMainSearchInput();
+      return;
+    }
+
+    if (
+      event.key === '?' &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !quickJumpOpen &&
+      !confirmDialogState.open &&
+      !mobileNavigationOpen &&
+      !isEditableTarget(event.target)
+    ) {
+      event.preventDefault();
+      shortcutsOpen = !shortcutsOpen;
       return;
     }
 
@@ -619,6 +692,21 @@
       actions={quickJumpActions}
       placeholder={t('layout.quickJumpPlaceholder')}
       onExecuteAction={handleQuickJumpExecute}
+    />
+  {/await}
+{/if}
+
+{#if shortcutsOpen}
+  {#await import('@svadmin/ui/components/KeyboardShortcutsModal.svelte') then shortcutsModule}
+    {@const KeyboardShortcutsModal = shortcutsModule.default}
+    <KeyboardShortcutsModal
+      bind:open={shortcutsOpen}
+      shortcuts={consoleShortcuts}
+      includeBuiltins={false}
+      includeRegistered={false}
+      enableGlobalTrigger={false}
+      title={t('shortcuts.title')}
+      subtitle={t('shortcuts.subtitle')}
     />
   {/await}
 {/if}

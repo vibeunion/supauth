@@ -207,5 +207,11 @@ export function buildConsoleCommandActions(basePath, translate) {
       category,
       description: translate("layout.action.toggleLocaleDesc"),
     },
+    {
+      id: "action:shortcuts",
+      label: translate("layout.action.shortcuts"),
+      category,
+      description: translate("layout.action.shortcutsDesc"),
+    },
   ];
 }

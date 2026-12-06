@@ -78,11 +78,17 @@
   type PermissionLoadContext = { generation: number; userId: string; applicationId: string };
   const initialUserSearchQuery = readQueryParam("q") ?? "";
   const initialUserPageQuery = Number(readQueryParam("page") || "1");
+  const initialUserStatusQuery = readQueryParam("status");
   let users = $state<UserView[]>([]);
   let loading = $state(true);
   let error = $state<unknown>(null);
   let search = $state(initialUserSearchQuery);
   let searchDraft = $state(initialUserSearchQuery);
+  let statusFilter = $state<"all" | "active" | "suspended">(
+    initialUserStatusQuery === "active" || initialUserStatusQuery === "suspended"
+      ? initialUserStatusQuery
+      : "all",
+  );
   let currentPage = $state(
     Number.isInteger(initialUserPageQuery) && initialUserPageQuery > 0
       ? initialUserPageQuery
@@ -422,7 +428,13 @@
     );
   }
 
-  const filteredUsers = $derived(users);
+  const filteredUsers = $derived(
+    users.filter((candidate) => {
+      if (statusFilter === "active") return !isSuspended(candidate);
+      if (statusFilter === "suspended") return isSuspended(candidate);
+      return true;
+    }),
+  );
   const selectedUserIdSet = $derived(new Set(selectedUserIds));
   const selectedUsers = $derived(
     filteredUsers.filter((candidate) => selectedUserIdSet.has(candidate.id)),
@@ -499,6 +511,7 @@
   $effect(() => {
     syncQueryParams({
       q: search.trim() || null,
+      status: statusFilter !== "all" ? statusFilter : null,
       page: currentPage > 1 ? currentPage : null,
     });
   });
@@ -531,6 +544,7 @@
   function clearUserSearch() {
     searchDraft = "";
     search = "";
+    statusFilter = "all";
     currentPage = 1;
     load();
   }
@@ -1007,13 +1021,26 @@
     placeholder={t("users.searchPlaceholder")}
     clearLabel={t("audit.clearFilters")}
   >
+    {#snippet filters()}
+      <select
+        data-users-status-filter
+        aria-label={t("users.filterStatusLabel")}
+        bind:value={statusFilter}
+        class="h-9 rounded-lg border border-surface-300 bg-white px-3 text-sm text-surface-700"
+      >
+        <option value="all">{t("users.filterStatusAll")}</option>
+        <option value="active">{t("users.filterStatusActive")}</option>
+        <option value="suspended">{t("users.filterStatusSuspended")}</option>
+      </select>
+    {/snippet}
+
     {#snippet actions()}
       <button
         type="submit"
         class="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
         >{t("Apply")}</button
       >
-      {#if search}
+      {#if search || statusFilter !== "all"}
         <button
           type="button"
           onclick={clearUserSearch}

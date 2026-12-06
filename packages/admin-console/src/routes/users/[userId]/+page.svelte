@@ -4,7 +4,8 @@
   import { CopyButton, DataTableShell, StatusPill, notification } from '@svadmin/ui';
   import DataPanel from "@svadmin/ui/components/content/DataPanel.svelte";
   import DescriptionList from "@svadmin/ui/components/content/DescriptionList.svelte";
-  import type { UserView, UserRoleView, UserPermissionView, ApplicationView, OrganizationView, AuditEntryView, UserGrantView, CapabilitiesView } from "#lib/management-view-types.js";
+  import type { UserView, UserRoleView, UserPermissionView, ApplicationView, OrganizationView, AuditEntryView, UserGrantView, CapabilitiesView, RoleView } from "#lib/management-view-types.js";
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { base, resolve } from "#lib/sveltekit-paths.js";
   import { resolveConsolePath } from "#lib/navigation.js";
@@ -15,14 +16,19 @@
   import { t } from "#lib/i18n.js";
   import { collectionItems, tabFromRoute } from "#lib/resource-page.js";
   import {
+    assignRole,
+    deleteUser,
     getUser,
     getUserPermissions,
     getUserRoles,
     getCapabilities,
     listApplications,
+    listRoles,
     listUserGrants,
     listUserLogs,
     listUserOrganizations,
+    resetUserMfa,
+    revokeRole,
     suspendUser,
     unsuspendUser,
   } from "#lib/api/client.js";
@@ -47,6 +53,8 @@
 
   let user = $state<UserView | null>(null);
   let roles = $state<UserRoleView[]>([]);
+  let availableRoles = $state<RoleView[]>([]);
+  let assignRoleId = $state("");
   let permissions = $state<UserPermissionView[]>([]);
   let applications = $state<ApplicationView[]>([]);
   let selectedApplicationId = $state("");
@@ -183,7 +191,7 @@
       if (loadContext.tab === "settings") {
         void loadUserCapabilities(loadContext);
       } else if (loadContext.tab === "roles") {
-        const [applicationResponse, roleResponse, permissionResponse] =
+        const [applicationResponse, roleResponse, permissionResponse, catalogRoleResponse] =
           await Promise.all([
             listApplications(),
             getUserRoles(
@@ -195,12 +203,16 @@
               undefined,
               loadContext.applicationId || undefined,
             ),
+            listRoles().catch(() => null),
           ]);
         if (!isCurrentLoad(loadContext)) return;
         applications = collectionItems<ApplicationView>(applicationResponse);
         roles = collectionItems<UserRoleView>(roleResponse);
         permissions =
           permissionResponse?.permissions || collectionItems(permissionResponse);
+        availableRoles = catalogRoleResponse
+          ? collectionItems<RoleView>(catalogRoleResponse)
+          : [];
       } else if (loadContext.tab === "logs") {
         const logResponse = await listUserLogs(loadContext.userId, { limit: 50 });
         if (isCurrentLoad(loadContext)) logs = collectionItems<AuditEntryView>(logResponse);
@@ -230,6 +242,76 @@
       error = requestError;
     }
     saving = false;
+  }
+
+  async function handleDeleteUser() {
+    if (saving) return;
+    if (!(await confirm(t("users.deleteConfirm")))) return;
+    saving = true;
+    error = null;
+    try {
+      await deleteUser(userId);
+      notification.success(t("toast.deleted"));
+      await goto(resolve("/users"));
+    } catch (requestError) {
+      error = requestError;
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function handleResetMfaFactor(factorId: string) {
+    if (saving || !factorId) return;
+    if (!(await confirm(t("users.detail.resetMfaConfirm")))) return;
+    saving = true;
+    error = null;
+    try {
+      await resetUserMfa(userId, factorId);
+      await loadUser();
+      notification.success(t("toast.deleted"));
+    } catch (requestError) {
+      error = requestError;
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function handleAssignUserRole() {
+    if (saving || !assignRoleId) return;
+    saving = true;
+    error = null;
+    try {
+      await assignRole(assignRoleId, {
+        user_id: userId,
+        ...(selectedApplicationId ? { application_id: selectedApplicationId } : {}),
+      });
+      assignRoleId = "";
+      await loadUser();
+      notification.success(t("toast.saved"));
+    } catch (requestError) {
+      error = requestError;
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function handleRevokeUserRole(assignment: UserRoleView) {
+    const role = roleFromAssignment(assignment);
+    const targetRoleId = role?.id || role?.role_id || "";
+    const targetAssignmentId = assignment?.id || assignment?.assignment_id || "";
+    if (saving || !targetRoleId || !targetAssignmentId) return;
+    if (!(await confirm(t("users.detail.revokeRoleConfirm")))) return;
+    saving = true;
+    error = null;
+    try {
+      await revokeRole(targetRoleId, targetAssignmentId);
+      await loadUser();
+      notification.success(t("toast.deleted"));
+    } catch (requestError) {
+      error = requestError;
+    } finally {
+      saving = false;
+    }
   }
 
   let lastLoadKey = "";
@@ -278,9 +360,17 @@
               if (!isSuspended() && !(await confirm(t("users.suspendConfirm")))) return;
               void toggleSuspension();
             }}
-            class="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+            class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-sm font-medium text-surface-700 hover:bg-surface-50 disabled:opacity-50"
           >
             {isSuspended() ? t("users.restore") : t("Suspend")}
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onclick={() => void handleDeleteUser()}
+            class="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+          >
+            {t("users.delete")}
           </button>
         {/if}
       </div>
@@ -310,13 +400,25 @@
       <DataPanel title={t("users.mfaFactors")} description={t("mfa.supabaseBoundary")} headingLevel="h3">
         <div class="mt-4 space-y-2">
           {#each (user?.factors || []).filter((factor) => factor.factor_type === "totp") as factor (factor.id)}
-            <div class="rounded-lg border border-surface-200 px-3 py-2">
-              <p class="text-sm font-medium text-surface-900">
-                TOTP · {factor.friendly_name || factor.id}
-              </p>
-              <p class="mt-1 text-xs text-surface-500">
-                {factor.status || "-"}
-              </p>
+            <div class="flex items-center justify-between gap-3 rounded-lg border border-surface-200 px-3 py-2">
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-surface-900">
+                  TOTP · {factor.friendly_name || factor.id}
+                </p>
+                <p class="mt-1 text-xs text-surface-500">
+                  {factor.status || "-"}
+                </p>
+              </div>
+              {#if factor.id}
+                <button
+                  type="button"
+                  disabled={saving}
+                  onclick={() => void handleResetMfaFactor(factor.id || "")}
+                  class="shrink-0 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                >
+                  {t("users.detail.resetMfa")}
+                </button>
+              {/if}
             </div>
           {:else}
             <p class="rounded-lg bg-surface-50 p-4 text-sm text-surface-500">
@@ -375,36 +477,93 @@
     </div>
   {:else if activeTab === "roles"}
     <RequestState>
-      <section class="console-card p-4">
-        <label
-          for="user-application-context"
-          class="mb-1 block text-sm font-medium text-surface-700"
-          >{t("users.applicationContext")}</label
-        >
-        <select
-          id="user-application-context"
-          bind:value={selectedApplicationId}
-          class="w-full max-w-lg rounded-lg border border-surface-300 bg-white px-3 py-2 text-sm"
-        >
-          <option value="">{t("users.projectWide")}</option>
-          {#each applications as application (applicationId(application))}
-            <option value={applicationId(application)}>
-              {applicationLabel(application)}
-            </option>
-          {/each}
-        </select>
+      <section class="console-card grid gap-4 p-4 md:grid-cols-2">
+        <div>
+          <label
+            for="user-application-context"
+            class="mb-1 block text-sm font-medium text-surface-700"
+            >{t("users.applicationContext")}</label
+          >
+          <select
+            id="user-application-context"
+            bind:value={selectedApplicationId}
+            class="w-full rounded-lg border border-surface-300 bg-white px-3 py-2 text-sm"
+          >
+            <option value="">{t("users.projectWide")}</option>
+            {#each applications as application (applicationId(application))}
+              <option value={applicationId(application)}>
+                {applicationLabel(application)}
+              </option>
+            {/each}
+          </select>
+        </div>
+        {#if availableRoles.length > 0}
+          <div data-user-detail-assign-role>
+            <label
+              for="user-assign-role"
+              class="mb-1 block text-sm font-medium text-surface-700"
+              >{t("users.detail.assignRole")}</label
+            >
+            <div class="flex gap-2">
+              <select
+                id="user-assign-role"
+                bind:value={assignRoleId}
+                disabled={saving}
+                class="min-w-0 flex-1 rounded-lg border border-surface-300 bg-white px-3 py-2 text-sm"
+              >
+                <option value="">{t("users.detail.selectRole")}</option>
+                {#each availableRoles as roleOption (roleOption.id)}
+                  <option value={roleOption.id}>{roleOption.name}</option>
+                {/each}
+              </select>
+              <button
+                type="button"
+                disabled={saving || !assignRoleId}
+                onclick={() => void handleAssignUserRole()}
+                class="shrink-0 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+              >
+                {t("users.detail.assignRole")}
+              </button>
+            </div>
+          </div>
+        {/if}
       </section>
       {#if roles.length}
         <div class="space-y-3">
           {#each roles as assignment (roleKey(assignment))}
             {@const role = roleFromAssignment(assignment)}
-            <div class="console-card p-4">
-              <p class="font-semibold text-surface-900">
-                {role.name || role.role_name || role.role_id}
-              </p>
-              <p class="mt-1 text-sm text-surface-500">
-                {role.description || ""}
-              </p>
+            {@const targetRoleId = role?.id || role?.role_id || ""}
+            {@const targetAssignmentId = assignment?.id || assignment?.assignment_id || ""}
+            <div class="console-card flex items-start justify-between gap-4 p-4">
+              <div class="min-w-0">
+                {#if targetRoleId}
+                  <a
+                    href={resolve(`/roles/${encodeURIComponent(targetRoleId)}/general`)}
+                    class="font-semibold text-brand-700 hover:underline"
+                  >
+                    {role.name || role.role_name || role.role_id}
+                  </a>
+                {:else}
+                  <p class="font-semibold text-surface-900">
+                    {role.name || role.role_name || role.role_id}
+                  </p>
+                {/if}
+                {#if role.description}
+                  <p class="mt-1 text-sm text-surface-500">
+                    {role.description}
+                  </p>
+                {/if}
+              </div>
+              {#if targetRoleId && targetAssignmentId}
+                <button
+                  type="button"
+                  disabled={saving}
+                  onclick={() => void handleRevokeUserRole(assignment)}
+                  class="shrink-0 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                >
+                  {t("Revoke")}
+                </button>
+              {/if}
             </div>
           {/each}
         </div>
