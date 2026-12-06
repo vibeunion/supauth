@@ -7,6 +7,7 @@ import {
   factory,
   integrity,
   responseForRequest,
+  sso,
 } from '../packages/sdks/typescript/src/__tests__/domain-fixtures.js';
 
 const smokeEnabled = process.env['RUN_ADMIN_SMOKE_BROWSER'] === '1';
@@ -126,6 +127,45 @@ function mockAdminApiPayload(url: URL, method: string): unknown {
     return {
       events: ['user.created'],
       catalog: [{ type: 'user.created', guarantee: 'post_mutation' }],
+    };
+  }
+  if (apiPath === '/v1/sign-in-experience/custom-ui-assets' && method === 'GET') {
+    return {
+      status: 'disabled',
+      configured: false,
+      enabled: false,
+      lifecycle_state: null,
+      assets_id: null,
+      content_sha256: null,
+      uploaded_at: null,
+      file_count: 0,
+      files: [],
+      cleanup_pending: false,
+      audit_pending: false,
+    };
+  }
+  if (apiPath.startsWith('/v1/enterprise-sso/') && method === 'GET') {
+    return sso;
+  }
+  if (apiPath === '/v1/capabilities' && method === 'GET') {
+    return {
+      runtime_mode: 'gotrue',
+      capabilities: {
+        rbac: {
+          available: true,
+          reason_code: null,
+          source: 'supacloud',
+          version: null,
+          last_verified_at: '2026-09-08T00:00:00.000Z',
+        },
+        tenant_collaborators_v1: {
+          available: true,
+          reason_code: null,
+          source: 'supacloud',
+          version: null,
+          last_verified_at: '2026-09-08T00:00:00.000Z',
+        },
+      },
     };
   }
   if (apiPath === '/v1/audit/integrity') {
@@ -283,15 +323,34 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
         { path: '/admin/users', waitFor: 'table', screenshotName: 'users.png' },
         { path: '/admin/users/user-one/roles', waitFor: '[data-user-detail-assign-role]', screenshotName: 'user-detail.png' },
         { path: '/admin/roles', waitFor: 'h2' },
+        { path: '/admin/roles/role-one/general', waitFor: 'h2' },
         { path: '/admin/webhooks', waitFor: 'table' },
+        { path: '/admin/webhooks/webhook-one/settings', waitFor: 'h2' },
         { path: '/admin/organizations', waitFor: 'h2', screenshotName: 'organizations.png' },
+        { path: '/admin/organizations/org-one/settings', waitFor: 'h2' },
+        { path: '/admin/api-resources', waitFor: 'table' },
+        { path: '/admin/api-resources/resource-one/general', waitFor: 'h2' },
         { path: '/admin/connectors', waitFor: 'h2' },
         { path: '/admin/enterprise-sso', waitFor: 'table' },
+        { path: '/admin/enterprise-sso/sso-one/connection', waitFor: 'h2' },
+        { path: '/admin/mfa', waitFor: 'h2' },
+        { path: '/admin/organization-template', waitFor: 'h2' },
         { path: '/admin/security/password', waitFor: 'h2' },
         { path: '/admin/customize-jwt', waitFor: 'h2' },
         { path: '/admin/audit-logs', waitFor: 'table', screenshotName: 'audit-logs.png' },
+        { path: '/admin/audit-logs/audit-one', waitFor: 'h2' },
+        { path: '/admin/sign-in-experience/branding', waitFor: 'h2' },
         { path: '/admin/sign-in-experience/sign-up-and-sign-in', waitFor: 'h2', screenshotName: 'sign-in-methods.png' },
+        { path: '/admin/sign-in-experience/collect-user-profile', waitFor: 'h2' },
+        { path: '/admin/sign-in-experience/account-center', waitFor: 'h2' },
+        { path: '/admin/sign-in-experience/content', waitFor: 'h2' },
+        { path: '/admin/sign-in-experience/custom-ui', waitFor: 'h2' },
+        { path: '/admin/tenant-settings/settings', waitFor: 'h2' },
+        { path: '/admin/tenant-settings/domains', waitFor: 'h2' },
+        { path: '/admin/tenant-settings/members', waitFor: 'table' },
         { path: '/admin/tenant-settings/oidc-configs', waitFor: 'h2' },
+        { path: '/admin/tenant-settings/diagnostics', waitFor: 'h2' },
+        { path: '/admin/tenant-settings/advanced', waitFor: 'h2' },
       ];
 
       for (const route of routes) {
@@ -469,6 +528,16 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
       await apiSearchInput.waitFor({ state: 'visible', timeout: 10_000 });
       expect(await apiSearchInput.inputValue()).toBe('orders');
 
+      // 8. AuditLogs string bigint count singular ("1 event") and Dashboard clean context strip + singular connectors/orgs
+      await page.goto(`${baseUrl}/admin/audit-logs`, { waitUntil: 'networkidle' });
+      await page.getByText('1 event').first().waitFor({ timeout: 10_000 });
+      expect(await page.locator('main').innerText()).not.toContain('1 events');
+
+      await page.goto(`${baseUrl}/admin/dashboard`, { waitUntil: 'networkidle' });
+      await page.getByText('1/1 connector · 1 org').first().waitFor({ timeout: 10_000 });
+      const contextStripText = await page.locator('main .rounded-lg').first().innerText();
+      expect(contextStripText).not.toContain('N/A');
+
       expect(unmatchedApiErrors).toEqual([]);
       expect(pageErrors).toEqual([]);
     } finally {
@@ -482,7 +551,9 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
       const mobileRoutes: ReadonlyArray<{ path: string; waitFor: string; screenshotName?: string }> = [
         { path: '/admin/dashboard', waitFor: 'h2', screenshotName: 'mobile-dashboard.png' },
         { path: '/admin/applications', waitFor: 'table' },
+        { path: '/admin/applications/client-one/guide', waitFor: '[data-application-guide]' },
         { path: '/admin/users', waitFor: 'table', screenshotName: 'mobile-users.png' },
+        { path: '/admin/users/user-one/roles', waitFor: '[data-user-detail-assign-role]' },
         { path: '/admin/roles', waitFor: 'h2', screenshotName: 'mobile-roles.png' },
         { path: '/admin/webhooks', waitFor: 'table' },
         { path: '/admin/audit-logs', waitFor: 'table' },
