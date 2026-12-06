@@ -529,6 +529,20 @@
     }
   }
 
+  let consumedCreateQuery = false;
+
+  $effect(() => {
+    if (
+      !consumedCreateQuery &&
+      mutationStorageReady &&
+      !userResourceBusy("new") &&
+      page.url.searchParams.get("create") === "1"
+    ) {
+      consumedCreateQuery = true;
+      showCreate = true;
+    }
+  });
+
   onMount(() => {
     restoreUserMutationLocks();
     void load();

@@ -139,3 +139,37 @@ export function buildConsoleQuickJumpItems(basePath, translate) {
     })),
   );
 }
+
+/**
+ * @param {string} basePath
+ * @param {(key: string) => string} translate
+ */
+export function buildConsoleCommandActions(basePath, translate) {
+  const category = translate("layout.action.category");
+  return [
+    {
+      id: "action:new-application",
+      label: translate("layout.action.newApplication"),
+      category,
+      description: `${translate("layout.action.newApplicationDesc")} (${resolveConsolePath("/applications?create=1", basePath)})`,
+    },
+    {
+      id: "action:new-user",
+      label: translate("layout.action.newUser"),
+      category,
+      description: `${translate("layout.action.newUserDesc")} (${resolveConsolePath("/users?create=1", basePath)})`,
+    },
+    {
+      id: "action:new-role",
+      label: translate("layout.action.newRole"),
+      category,
+      description: `${translate("layout.action.newRoleDesc")} (${resolveConsolePath("/roles?create=1", basePath)})`,
+    },
+    {
+      id: "action:toggle-locale",
+      label: translate("layout.action.toggleLocale"),
+      category,
+      description: translate("layout.action.toggleLocaleDesc"),
+    },
+  ];
+}

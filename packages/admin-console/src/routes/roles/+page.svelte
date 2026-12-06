@@ -3,6 +3,7 @@
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { RoleView, PermissionView, UserView, ApplicationView, OrganizationView, AssignmentView, ResourceLoadContext, Operation, KeyedOperation, CollectionPage, CollectionPayload, ValueEvent } from "#lib/management-view-types.js";
   import { onDestroy, onMount, tick } from "svelte";
+  import { page } from "$app/state";
   import { resolve } from "#lib/sveltekit-paths.js";
   import { t } from "#lib/i18n.js";
   import {
@@ -1175,6 +1176,15 @@
       }))
       .filter((option) => option.id) : [],
   );
+
+  let consumedCreateQuery = false;
+
+  $effect(() => {
+    if (!consumedCreateQuery && page.url.searchParams.get("create") === "1") {
+      consumedCreateQuery = true;
+      showCreate = true;
+    }
+  });
 
   onMount(load);
   onDestroy(() => mutationTracker.invalidate());

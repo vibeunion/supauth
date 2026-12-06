@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  buildConsoleCommandActions,
   buildConsoleQuickJumpItems,
   isNavigationEntryActive,
   navigationSections,
@@ -77,5 +78,52 @@ describe('admin navigation', () => {
       category: 'nav.section.overview',
       description: '/admin/get-started',
     });
+  });
+
+  it('resolves 3-level detail breadcrumbs across dynamic admin routes and command actions', () => {
+    const tr = (key: string) => key;
+    expect(resolveConsoleBreadcrumbs('/admin/users/usr-1/roles', '/admin', tr)).toEqual([
+      { label: 'nav.section.users' },
+      { label: 'nav.users', href: '/admin/users' },
+      { label: 'roles' },
+    ]);
+    expect(resolveConsoleBreadcrumbs('/admin/roles/role-1/permissions', '/admin', tr)).toEqual([
+      { label: 'nav.section.authorization' },
+      { label: 'nav.roles', href: '/admin/roles' },
+      { label: 'permissions' },
+    ]);
+    expect(resolveConsoleBreadcrumbs('/admin/webhooks/wh-1/deliveries', '/admin', tr)).toEqual([
+      { label: 'nav.section.developer' },
+      { label: 'nav.webhooks', href: '/admin/webhooks' },
+      { label: 'deliveries' },
+    ]);
+    expect(resolveConsoleBreadcrumbs('/admin/api-resources/res-1/general', '/admin', tr)).toEqual([
+      { label: 'nav.section.authorization' },
+      { label: 'nav.resources', href: '/admin/api-resources' },
+      { label: 'general' },
+    ]);
+    expect(resolveConsoleBreadcrumbs('/admin/enterprise-sso/sso-1/connection', '/admin', tr)).toEqual([
+      { label: 'nav.section.authentication' },
+      { label: 'nav.enterpriseSso', href: '/admin/enterprise-sso' },
+      { label: 'connection' },
+    ]);
+    expect(resolveConsoleBreadcrumbs('/admin/organizations/org-1/settings', '/admin', tr)).toEqual([
+      { label: 'nav.section.users' },
+      { label: 'nav.organizations', href: '/admin/organizations' },
+      { label: 'settings' },
+    ]);
+    expect(resolveConsoleBreadcrumbs('/admin/audit-logs/log-42', '/admin', tr)).toEqual([
+      { label: 'nav.section.developer' },
+      { label: 'nav.audit', href: '/admin/audit-logs' },
+      { label: 'log-42' },
+    ]);
+
+    const actions = buildConsoleCommandActions('/admin', tr);
+    expect(actions.map((action) => action.id)).toEqual([
+      'action:new-application',
+      'action:new-user',
+      'action:new-role',
+      'action:toggle-locale',
+    ]);
   });
 });

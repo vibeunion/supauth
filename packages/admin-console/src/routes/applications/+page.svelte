@@ -11,6 +11,7 @@
   import type { ApplicationView, DurableMutationLocks, RotationState, ValueEvent, CollectionPayload } from "#lib/management-view-types.js";
   import { adminEndpoints, decodeSchema, type SdkEndpointInput } from "@supauth/shared";
   import { onMount } from "svelte";
+  import { page } from "$app/state";
   import { t } from "#lib/i18n.js";
   import { resolve } from "#lib/sveltekit-paths.js";
   import OneTimeSecret from "#lib/components/OneTimeSecret.svelte";
@@ -513,6 +514,20 @@
       }
     }
   }
+
+  let consumedCreateQuery = false;
+
+  $effect(() => {
+    if (
+      !consumedCreateQuery &&
+      mutationStorageReady &&
+      !applicationMutationLocked("create", "new") &&
+      page.url.searchParams.get("create") === "1"
+    ) {
+      consumedCreateQuery = true;
+      showCreate = true;
+    }
+  });
 
   onMount(() => {
     restoreApplicationMutationLocks();

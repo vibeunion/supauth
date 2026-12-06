@@ -9,6 +9,7 @@
   import { createAdminLogoutController } from '#lib/admin-logout.js';
   import { brand, loadBrand } from '#lib/brand.svelte.js';
   import {
+    buildConsoleCommandActions,
     buildConsoleQuickJumpItems,
     isNavigationEntryActive,
     navigationSections,
@@ -37,7 +38,10 @@
   const breadcrumbs = $derived(
     resolveConsoleBreadcrumbs(page.url.pathname, base, t),
   );
-  const quickJumpActions = $derived(buildConsoleQuickJumpItems(base, t));
+  const quickJumpActions = $derived([
+    ...buildConsoleQuickJumpItems(base, t),
+    ...buildConsoleCommandActions(base, t),
+  ]);
 
   const logoutController = createAdminLogoutController({
     initializeProvider: initializeAdminAuthProvider,
@@ -129,6 +133,29 @@
 
   function handleQuickJumpExecute(actionId: string) {
     quickJumpOpen = false;
+    if (actionId === 'action:new-application') {
+      void goto(resolveConsolePath('/applications?create=1', base));
+      return;
+    }
+    if (actionId === 'action:new-user') {
+      void goto(resolveConsolePath('/users?create=1', base));
+      return;
+    }
+    if (actionId === 'action:new-role') {
+      void goto(resolveConsolePath('/roles?create=1', base));
+      return;
+    }
+    if (actionId === 'action:toggle-locale') {
+      try {
+        const stored = window.localStorage.getItem('supaoauth.locale') || document.documentElement.lang || '';
+        const nextLocale = stored.toLowerCase().startsWith('zh') ? 'en' : 'zh-CN';
+        window.localStorage.setItem('supaoauth.locale', nextLocale);
+      } catch {
+        // Ignore storage write failures.
+      }
+      window.location.reload();
+      return;
+    }
     void goto(resolveConsolePath(actionId, base));
   }
 

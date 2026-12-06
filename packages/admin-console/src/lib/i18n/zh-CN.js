@@ -1500,4 +1500,13 @@ export const zhCN = {
   "roles.tabPermissions": "权限目录",
   "roles.tabAssignments": "角色分配",
   "roles.tabAdvanced": "高级与撤销",
+  "layout.action.category": "快捷操作",
+  "layout.action.newApplication": "新建应用",
+  "layout.action.newApplicationDesc": "前往应用列表并打开注册抽屉",
+  "layout.action.newUser": "新建用户",
+  "layout.action.newUserDesc": "前往用户列表并打开创建抽屉",
+  "layout.action.newRole": "新建角色",
+  "layout.action.newRoleDesc": "前往角色工作区并打开新建表单",
+  "layout.action.toggleLocale": "切换控制台语言（中文 / EN）",
+  "layout.action.toggleLocaleDesc": "在简体中文与英文之间切换界面语言",
 };
