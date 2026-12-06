@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/vibeunion/supauth/compare/sdk-typescript-v0.9.0...sdk-typescript-v0.9.1) (2026-12-06)
+
+
+### Elegance & Refactoring
+
+* split remaining large auth routes, hosted views, SDK transport, and tooling scripts ([f1e2d43](https://github.com/vibeunion/supauth/commit/f1e2d4346b28ec00599f7be3c1a3d00a04cf0dbd))
+
 ## [0.9.0](https://github.com/vibeunion/supauth/compare/sdk-typescript-v0.8.0...sdk-typescript-v0.9.0) (2026-11-17)
 
 

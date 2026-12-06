@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.13.0](https://github.com/vibeunion/supauth/compare/auth-server-v0.12.0...auth-server-v0.13.0) (2026-12-06)
+
+
+### Features
+
+* **auth:** support default login email domains ([89fcb38](https://github.com/vibeunion/supauth/commit/89fcb38b207b3ee7bb398fabb1a8d4d1506c7448))
+* **hosted:** add en/zh-CN localization for hosted account, change-password, and logout pages ([8e52ffd](https://github.com/vibeunion/supauth/commit/8e52ffdb9b1d497ccad4b00c17447ddead9c9a21))
+* **hosted:** remove inline onclick, add language switcher, and complete hosted en/zh-CN localization ([381a80f](https://github.com/vibeunion/supauth/commit/381a80f95ba5353db173db92e534bca0187a4250))
+
+
+### Bug Fixes
+
+* **auth:** 托管退出页按 global scope 撤销 SSO 会话 ([#147](https://github.com/vibeunion/supauth/issues/147)) ([018c769](https://github.com/vibeunion/supauth/commit/018c76973d12bc2f185be8896f08daddcbbc3e6b))
+* **hosted:** close missing style tag in account.html and add Chromium E2E smoke suite ([ad3e660](https://github.com/vibeunion/supauth/commit/ad3e66074f35b191765d92f3258624b99e27958c))
+* **hosted:** guard documentElement access in minimal DOM environments ([8ca2110](https://github.com/vibeunion/supauth/commit/8ca21105ce3036090b7b5b188b2fe900117135f0))
+* **hosted:** load public-api-base before hosted authorize script ([7d23439](https://github.com/vibeunion/supauth/commit/7d23439bac5b0549c9b183abd1b79b9f6768c9f7))
+* **security:** harden auth-server webhooks, auth sessions, CORS, and self-contained docs ([0c17260](https://github.com/vibeunion/supauth/commit/0c17260bd46f941f095ddf8440e5fbb6e14a8176))
+
+
+### Elegance & Refactoring
+
+* **auth-server:** split adapter, account self-service, and sign-in custom-ui modules ([88f7586](https://github.com/vibeunion/supauth/commit/88f7586018d956a87d0a7560e4aeb67dd855095b))
+* split admin api client, installer, adapter, and hosted helpers ([d7e748a](https://github.com/vibeunion/supauth/commit/d7e748a1cf74ae7c25fb99210b7e033579c56afe))
+* split remaining large auth routes, hosted views, SDK transport, and tooling scripts ([f1e2d43](https://github.com/vibeunion/supauth/commit/f1e2d4346b28ec00599f7be3c1a3d00a04cf0dbd))
+
+
+### Miscellaneous Chores
+
+* **auth:** update generated hosted-pages bundle after dependency alignment ([c1b4170](https://github.com/vibeunion/supauth/commit/c1b417045948cdae4638954fe65f875fefde4a0d))
+* **deps:** upgrade SupaCloud and SVAdmin dependencies and prune obsolete patches ([891799d](https://github.com/vibeunion/supauth/commit/891799d482f21ef9680be109ad0fa6cf580995b0))
+* **deps:** upgrade SupaCloud, SVAdmin UI, Tailwind, and jose patch releases ([ea1fe09](https://github.com/vibeunion/supauth/commit/ea1fe090094520f2669202d97548f7c51e1f1fb1))
+* **openapi:** refresh reviewed baseline for tenant-config sign_in ([8dc10a3](https://github.com/vibeunion/supauth/commit/8dc10a3361f0277f3571cc367286c1a7e9061d0b))
+
 ## [0.12.0](https://github.com/vibeunion/supauth/compare/auth-server-v0.11.0...auth-server-v0.12.0) (2026-11-17)
 
 
