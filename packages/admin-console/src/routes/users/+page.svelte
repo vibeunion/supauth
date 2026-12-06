@@ -3,6 +3,7 @@
     CopyButton,
     DataTableShell,
     DetailDrawer,
+    EmptyState,
     FeedbackNotice,
     FilterToolbar,
     ListPagination,
@@ -934,13 +935,28 @@
     <div class="h-12 animate-pulse rounded bg-surface-100"></div>
   </div>
 {:else if filteredUsers.length === 0}
-  <div
-    class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center"
+  <EmptyState
+    title={t("No users found")}
+    {...(search ? { description: t("users.searchPlaceholder") } : {})}
+    class="rounded-xl border border-surface-200 bg-surface-50 p-8"
   >
-    <p class="text-surface-500">
-      {search ? t("users.searchPlaceholder") : t("No users found")}
-    </p>
-  </div>
+    {#snippet extra()}
+      {#if search}
+        <button
+          type="button"
+          onclick={() => {
+            search = "";
+            searchDraft = "";
+            currentPage = 1;
+            void load();
+          }}
+          class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
+        >
+          {t("audit.clearFilters")}
+        </button>
+      {/if}
+    {/snippet}
+  </EmptyState>
 {:else}
   <DataTableShell
     caption={t("users.tableCaption")}

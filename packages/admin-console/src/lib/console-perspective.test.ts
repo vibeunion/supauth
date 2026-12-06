@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   CONSOLE_PERSPECTIVES,
   isConsolePerspective,
+  perspectiveCollapsedNavSections,
   perspectiveSectionDefaults,
   recommendedPerspective,
 } from './console-perspective';
@@ -39,5 +40,16 @@ describe('console perspective recommendations and defaults', () => {
   test('exposes valid perspective catalog entries', () => {
     expect(CONSOLE_PERSPECTIVES.map((entry) => entry.id).every(isConsolePerspective)).toBe(true);
     expect(isConsolePerspective('unknown')).toBe(false);
+  });
+
+  test('computes non-restrictive sidebar collapse hints per perspective', () => {
+    expect(perspectiveCollapsedNavSections('overview')).toEqual({});
+    expect(perspectiveCollapsedNavSections('developer')).toEqual({
+      'nav.section.users': true,
+      'nav.section.tenant': true,
+    });
+    expect(perspectiveCollapsedNavSections('security')).toEqual({
+      'nav.section.tenant': true,
+    });
   });
 });

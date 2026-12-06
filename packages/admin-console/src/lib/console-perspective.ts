@@ -140,6 +140,27 @@ export function perspectiveSectionDefaults(perspective: ConsolePerspective): Per
   };
 }
 
+/**
+ * Returns non-restrictive default sidebar collapse hints tailored to the active perspective.
+ * Active routes and manual user toggles always remain expandable.
+ */
+export function perspectiveCollapsedNavSections(
+  perspective: ConsolePerspective,
+): Record<string, boolean> {
+  if (perspective === 'developer') {
+    return {
+      'nav.section.users': true,
+      'nav.section.tenant': true,
+    };
+  }
+  if (perspective === 'security') {
+    return {
+      'nav.section.tenant': true,
+    };
+  }
+  return {};
+}
+
 export function readStoredPerspective(): ConsolePerspective | null {
   try {
     if (typeof globalThis.localStorage === 'undefined') return null;

@@ -3,6 +3,7 @@
     CopyButton,
     DataTableShell,
     DetailDrawer,
+    EmptyState,
     FeedbackNotice,
     FilterToolbar,
     StatusPill,
@@ -717,28 +718,39 @@
     <div class="h-12 animate-pulse rounded bg-surface-100"></div>
   </div>
 {:else if applications.length === 0}
-  <div
-    class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center"
+  <EmptyState
+    title={t("No applications yet")}
+    description={t('Click "New Application" to register your first app')}
+    class="rounded-xl border border-surface-200 bg-surface-50 p-8"
   >
-    <p class="text-surface-500">{t("No applications yet")}</p>
-    <p class="mt-2 text-sm text-surface-400">
-      {t('Click "New Application" to register your first app')}
-    </p>
-  </div>
+    {#snippet extra()}
+      <button
+        type="button"
+        onclick={() => (showCreate = true)}
+        class="rounded-lg bg-brand-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-brand-700"
+      >
+        {`+ ${t("New Application")}`}
+      </button>
+    {/snippet}
+  </EmptyState>
 {:else if filteredApplications.length === 0}
-  <div class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center">
-    <p class="text-sm text-surface-500">{t("applications.noMatches")}</p>
-    <button
-      type="button"
-      onclick={() => {
-        applicationSearch = "";
-        clientTypeFilter = "all";
-      }}
-      class="mt-3 rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
-    >
-      {t("audit.clearFilters")}
-    </button>
-  </div>
+  <EmptyState
+    title={t("applications.noMatches")}
+    class="rounded-xl border border-surface-200 bg-surface-50 p-8"
+  >
+    {#snippet extra()}
+      <button
+        type="button"
+        onclick={() => {
+          applicationSearch = "";
+          clientTypeFilter = "all";
+        }}
+        class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
+      >
+        {t("audit.clearFilters")}
+      </button>
+    {/snippet}
+  </EmptyState>
 {:else}
   <DataTableShell
     caption={t("applications.tableCaption")}

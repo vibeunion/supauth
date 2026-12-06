@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CopyButton, DataTableShell, DetailDrawer, FeedbackNotice, FilterToolbar, StatusPill, notification } from '@svadmin/ui';
+  import { CopyButton, DataTableShell, DetailDrawer, EmptyState, FeedbackNotice, FilterToolbar, StatusPill, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { ConnectorView, EnterpriseSsoView, DurableMutationLocks, CollectionPayload } from "#lib/management-view-types.js";
   import { decodeSchema, Type } from "@supauth/shared";
@@ -7,6 +7,7 @@
   import { resolve } from "#lib/sveltekit-paths.js";
   import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { t } from "#lib/i18n.js";
+  import { readQueryParam, syncQueryParams } from "#lib/url-query-sync.js";
   import { createDurableMutationLockStore } from "#lib/mutation-reconciliation.js";
   import {
     completeCollectionItems,
@@ -27,7 +28,10 @@
   let error = $state<string | null>(null);
   let showCreate = $state(false);
   let creating = $state(false);
-  let ssoSearch = $state("");
+  let ssoSearch = $state(readQueryParam("q") ?? "");
+  $effect(() => {
+    syncQueryParams({ q: ssoSearch.trim() || null });
+  });
   const filteredConfigs = $derived(
     configs.filter((config) => {
       const term = ssoSearch.trim().toLowerCase();
@@ -480,11 +484,35 @@
     <div class="h-12 animate-pulse rounded bg-surface-100"></div>
   </div>
 {:else if configs.length === 0}
-  <div
-    class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center"
+  <EmptyState
+    title={t("No enterprise SSO configuration")}
+    class="rounded-xl border border-surface-200 bg-surface-50 p-8"
   >
-    <p class="text-surface-500">{t("No enterprise SSO configuration")}</p>
-  </div>
+    {#snippet extra()}
+      <button
+        type="button"
+        onclick={startCreate}
+        class="rounded-lg bg-brand-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-brand-700"
+      >
+        + {t("New SSO")}
+      </button>
+    {/snippet}
+  </EmptyState>
+{:else if filteredConfigs.length === 0}
+  <EmptyState
+    title={t("sso.searchPlaceholder")}
+    class="rounded-xl border border-surface-200 bg-surface-50 p-8"
+  >
+    {#snippet extra()}
+      <button
+        type="button"
+        onclick={() => (ssoSearch = "")}
+        class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
+      >
+        {t("audit.clearFilters")}
+      </button>
+    {/snippet}
+  </EmptyState>
 {:else}
   <DataTableShell
     caption={t("sso.tableCaption")}

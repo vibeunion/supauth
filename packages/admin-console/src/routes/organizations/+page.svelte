@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CopyButton, DetailDrawer, FeedbackNotice, FilterToolbar, notification } from '@svadmin/ui';
+  import { CopyButton, DetailDrawer, FeedbackNotice, FilterToolbar, ListPagination, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { OrganizationView, KeyedOperation, CollectionPayload } from "#lib/management-view-types.js";
   import { onMount } from "svelte";
@@ -13,6 +13,7 @@
     listOrganizations,
   } from "#lib/api/client.js";
   import { t } from "#lib/i18n.js";
+  import { readQueryParam, syncQueryParams } from "#lib/url-query-sync.js";
   import {
     organizationDraft,
     organizationSlugIssue,
@@ -44,9 +45,13 @@
   let showCreate = $state(false);
   let newOrganization = $state({ name: "", slug: "", description: "" });
   let slugTouched = $state(false);
-  let search = $state("");
-  let searchDraft = $state("");
-  let currentPage = $state(1);
+  const initialOrgSearch = readQueryParam("q") ?? "";
+  let search = $state(initialOrgSearch);
+  let searchDraft = $state(initialOrgSearch);
+  const parsedPage = Number(readQueryParam("page"));
+  let currentPage = $state(
+    Number.isInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1,
+  );
   let pageLimit = $state(25);
   let totalOrganizations = $state(0);
   let organizationMutationLocks = $state<Record<string, OrganizationMutationLock>>({});
@@ -378,11 +383,16 @@
     event.preventDefault();
     search = searchDraft.trim();
     currentPage = 1;
+    syncQueryParams({ q: search || null, page: null });
     void loadOrganizations();
   }
 
   function changePage(nextPage: number) {
     currentPage = nextPage;
+    syncQueryParams({
+      q: search.trim() || null,
+      page: nextPage > 1 ? String(nextPage) : null,
+    });
     void loadOrganizations();
   }
 
@@ -690,30 +700,23 @@
         </article>
       {/each}
     </div>
-    <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+    <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <p class="text-sm text-surface-500">
         {t("organizations.resultCount", { count: totalOrganizations })}
       </p>
-      <div class="flex items-center gap-3">
-        <span class="text-sm text-surface-500">
-          {t("pagination.pageOf", {
-            page: currentPage,
-            pages: Math.max(1, Math.ceil(totalOrganizations / pageLimit)),
-          })}
-        </span>
-        <button
-          onclick={() => changePage(currentPage - 1)}
-          disabled={loading || currentPage <= 1}
-          class="rounded-lg border border-surface-300 px-3 py-1.5 text-sm font-medium text-surface-700 disabled:cursor-not-allowed disabled:opacity-40"
-          >{t("audit.previousPage")}</button
-        >
-        <button
-          onclick={() => changePage(currentPage + 1)}
-          disabled={loading || currentPage * pageLimit >= totalOrganizations}
-          class="rounded-lg border border-surface-300 px-3 py-1.5 text-sm font-medium text-surface-700 disabled:cursor-not-allowed disabled:opacity-40"
-          >{t("audit.nextPage")}</button
-        >
-      </div>
+      <ListPagination
+        page={currentPage}
+        total={totalOrganizations}
+        rangeStart={totalOrganizations === 0 || organizations.length === 0 ? 0 : (currentPage - 1) * pageLimit + 1}
+        rangeEnd={totalOrganizations === 0 || organizations.length === 0 ? 0 : Math.min(totalOrganizations, (currentPage - 1) * pageLimit + organizations.length)}
+        pageSize={pageLimit}
+        totalPages={Math.max(1, Math.ceil(totalOrganizations / pageLimit))}
+        label={t("organizations.title")}
+        showSummary
+        disabled={loading}
+        onPageChange={changePage}
+        class="flex-1 sm:justify-end"
+      />
     </div>
   {/if}
 </RequestState>

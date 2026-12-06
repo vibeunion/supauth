@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CopyButton, DataTableShell, FeedbackNotice, FilterToolbar, StatusPill, notification } from '@svadmin/ui';
+  import { CopyButton, DataTableShell, EmptyState, FeedbackNotice, FilterToolbar, StatusPill, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import WebhookCreateDrawer from "./WebhookCreateDrawer.svelte";
   import WebhookDeliveriesPanel from "./WebhookDeliveriesPanel.svelte";
@@ -18,6 +18,7 @@
   import { resolve } from "#lib/sveltekit-paths.js";
   import RequestState from "#lib/components/RequestState.svelte";
   import { t } from "#lib/i18n.js";
+  import { readQueryParam, syncQueryParams } from "#lib/url-query-sync.js";
   import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { toggleWebhookCommand } from "#lib/webhook-toggle-command.js";
   import {
@@ -67,8 +68,17 @@
   let mutationStorageError = $state<string | null>(null);
   let creating = $state(false);
   let pageDisposed = false;
-  let webhookSearch = $state("");
-  let webhookStatusFilter = $state<"all" | "active" | "disabled">("all");
+  const initialStatus = readQueryParam("status");
+  let webhookSearch = $state(readQueryParam("q") ?? "");
+  let webhookStatusFilter = $state<"all" | "active" | "disabled">(
+    initialStatus === "active" || initialStatus === "disabled" ? initialStatus : "all",
+  );
+  $effect(() => {
+    syncQueryParams({
+      q: webhookSearch.trim() || null,
+      status: webhookStatusFilter === "all" ? null : webhookStatusFilter,
+    });
+  });
   const activeWebhookFilterCount = $derived(webhookStatusFilter === "all" ? 0 : 1);
   const filteredWebhooks = $derived(
     webhooks.filter((wh) => {
@@ -939,19 +949,23 @@
   emptyDescription="Webhooks notify external systems on events like user.created, application.created"
 >
   {#if filteredWebhooks.length === 0}
-    <div class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center">
-      <p class="text-sm text-surface-500">{t("webhooks.noMatches")}</p>
-      <button
-        type="button"
-        onclick={() => {
-          webhookSearch = "";
-          webhookStatusFilter = "all";
-        }}
-        class="mt-3 rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
-      >
-        {t("audit.clearFilters")}
-      </button>
-    </div>
+    <EmptyState
+      title={t("webhooks.noMatches")}
+      class="rounded-xl border border-surface-200 bg-surface-50 p-8"
+    >
+      {#snippet extra()}
+        <button
+          type="button"
+          onclick={() => {
+            webhookSearch = "";
+            webhookStatusFilter = "all";
+          }}
+          class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
+        >
+          {t("audit.clearFilters")}
+        </button>
+      {/snippet}
+    </EmptyState>
   {:else}
   <DataTableShell
     caption={t("webhooks.tableCaption")}

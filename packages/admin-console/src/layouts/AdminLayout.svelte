@@ -17,6 +17,16 @@
   import { brand, loadBrand } from '#lib/brand.svelte.js';
   import { localeState, syncInitialLocale, toggleConsoleLocale } from '#lib/locale.svelte.js';
   import {
+    CONSOLE_PERSPECTIVES,
+    perspectiveCollapsedNavSections,
+    type ConsolePerspective,
+  } from '#lib/console-perspective.js';
+  import {
+    initConsolePerspective,
+    perspectiveState,
+    setConsolePerspective,
+  } from '#lib/perspective.svelte.js';
+  import {
     cancelConfirmDialog,
     confirmDialogState,
     registerConfirmDialogHost,
@@ -42,6 +52,7 @@
   let collapsedSections = $state<Record<string, boolean>>({});
   let currentIdentity = $state<Identity | null>(null);
   let identityRoles = $state<string[]>([]);
+  let hasStoredCollapsedSections = false;
   let mobileNavigationTrigger = $state<HTMLButtonElement>();
   let mobileNavigationCloseButton = $state<HTMLButtonElement>();
   let restoreFocusAfterNavigation = false;
@@ -82,7 +93,10 @@
   function loadCollapsedSections() {
     try {
       const raw = window.localStorage.getItem(NAV_COLLAPSED_STORAGE_KEY);
-      if (!raw) return;
+      if (!raw) {
+        hasStoredCollapsedSections = false;
+        return;
+      }
       const parsed: unknown = JSON.parse(raw);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         const next: Record<string, boolean> = {};
@@ -90,6 +104,7 @@
           if (typeof value === 'boolean') next[key] = value;
         }
         collapsedSections = next;
+        hasStoredCollapsedSections = true;
       }
     } catch {
       // Ignore storage read errors.
@@ -124,7 +139,16 @@
     persistCollapsedSections(next);
   }
 
+  function selectGlobalPerspective(next: ConsolePerspective) {
+    setConsolePerspective(next, true);
+    const defaults = perspectiveCollapsedNavSections(next);
+    collapsedSections = defaults;
+    hasStoredCollapsedSections = true;
+    persistCollapsedSections(defaults);
+  }
+
   async function loadCurrentIdentity() {
+    let identityPermissions: string[] = [];
     try {
       const authProvider = getAuthProvider({ optional: true }) ?? supaoauthAuthProvider;
       const [identityResult, permissionResult] = await Promise.allSettled([
@@ -137,16 +161,32 @@
       if (
         permissionResult.status === 'fulfilled' &&
         permissionResult.value &&
-        typeof permissionResult.value === 'object' &&
-        'roles' in permissionResult.value &&
-        Array.isArray(permissionResult.value.roles)
+        typeof permissionResult.value === 'object'
       ) {
-        identityRoles = permissionResult.value.roles.filter(
-          (role): role is string => typeof role === 'string' && role.length > 0,
-        );
+        if (
+          'roles' in permissionResult.value &&
+          Array.isArray(permissionResult.value.roles)
+        ) {
+          identityRoles = permissionResult.value.roles.filter(
+            (role): role is string => typeof role === 'string' && role.length > 0,
+          );
+        }
+        if (
+          'permissions' in permissionResult.value &&
+          Array.isArray(permissionResult.value.permissions)
+        ) {
+          identityPermissions = permissionResult.value.permissions.filter(
+            (perm): perm is string => typeof perm === 'string' && perm.length > 0,
+          );
+        }
       }
     } catch {
       // Graceful fallback when identity probe fails.
+    } finally {
+      const resolved = initConsolePerspective(identityRoles, identityPermissions);
+      if (!hasStoredCollapsedSections) {
+        collapsedSections = perspectiveCollapsedNavSections(resolved);
+      }
     }
   }
 
@@ -191,10 +231,51 @@
       .filter((target) => target instanceof HTMLElement);
   }
 
+  function isEditableTarget(target: EventTarget | null) {
+    if (!(target instanceof HTMLElement)) return false;
+    if (target.isContentEditable) return true;
+    const tag = target.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  }
+
+  function focusMainSearchInput() {
+    const main = document.getElementById('admin-main-content');
+    if (!main) return;
+    const candidates = Array.from(
+      main.querySelectorAll('input[type="search"], input[placeholder]'),
+    );
+    for (const candidate of candidates) {
+      if (
+        candidate instanceof HTMLInputElement &&
+        !candidate.disabled &&
+        candidate.offsetParent !== null
+      ) {
+        candidate.focus();
+        candidate.select();
+        return;
+      }
+    }
+  }
+
   function handleWindowKeydown(event: KeyboardEvent) {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       quickJumpOpen = !quickJumpOpen;
+      return;
+    }
+
+    if (
+      event.key === '/' &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !quickJumpOpen &&
+      !confirmDialogState.open &&
+      !mobileNavigationOpen &&
+      !isEditableTarget(event.target)
+    ) {
+      event.preventDefault();
+      focusMainSearchInput();
       return;
     }
 
@@ -420,6 +501,29 @@
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-surface-200/80 pb-3">
           <Breadcrumbs items={breadcrumbs} class="mb-0" />
           <div class="flex items-center gap-2">
+            <div
+              role="group"
+              data-global-perspective
+              aria-label={t('layout.perspective.label')}
+              class="hidden rounded-lg border border-surface-200 bg-white p-0.5 shadow-2xs sm:inline-flex"
+            >
+              {#each CONSOLE_PERSPECTIVES as item (item.id)}
+                <button
+                  type="button"
+                  data-global-perspective-option={item.id}
+                  aria-pressed={perspectiveState.current === item.id}
+                  onclick={() => selectGlobalPerspective(item.id)}
+                  class={[
+                    'rounded-md px-2 py-1 text-[11px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600',
+                    perspectiveState.current === item.id
+                      ? 'bg-brand-600 text-white'
+                      : 'text-surface-600 hover:bg-surface-50 hover:text-surface-900',
+                  ].join(' ')}
+                >
+                  {t(item.labelKey)}
+                </button>
+              {/each}
+            </div>
             <button
               type="button"
               data-locale-toggle

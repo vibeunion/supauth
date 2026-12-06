@@ -25,11 +25,13 @@
   import {
     CONSOLE_PERSPECTIVES,
     perspectiveSectionDefaults,
-    readStoredPerspective,
-    recommendedPerspective,
-    writeStoredPerspective,
     type ConsolePerspective,
   } from "#lib/console-perspective.js";
+  import {
+    initConsolePerspective,
+    perspectiveState,
+    setConsolePerspective,
+  } from "#lib/perspective.svelte.js";
   import { t } from "#lib/i18n.js";
   import { collectionItems, errorMessage } from "#lib/resource-page.js";
   import { resolve } from "#lib/sveltekit-paths.js";
@@ -61,7 +63,7 @@
   let capabilitiesLoading = $state(true);
   let capabilitiesError = $state<unknown>(null);
 
-  let perspective = $state<ConsolePerspective>("overview");
+  let perspective = $derived(perspectiveState.current);
   let oidcEndpointsOpen = $state(false);
   let protocolParamsOpen = $state(false);
   let waitingCapabilitiesOpen = $state(false);
@@ -116,11 +118,10 @@
   let compatAllPassed = $derived(compatTotal > 0 && compatPassed === compatTotal);
 
   function applyPerspective(next: ConsolePerspective, persist = true) {
-    perspective = next;
+    setConsolePerspective(next, persist);
     const defaults = perspectiveSectionDefaults(next);
     oidcEndpointsOpen = defaults.showOidcEndpoints;
     protocolParamsOpen = defaults.showProtocolCapabilities;
-    if (persist) writeStoredPerspective(next);
   }
 
   function toggleAllTechnicalDetails() {
@@ -143,27 +144,25 @@
   }
 
   async function resolveInitialPerspective() {
-    const stored = readStoredPerspective();
-    if (stored) {
-      applyPerspective(stored, false);
-      return;
-    }
+    let roles: string[] = [];
+    let permissions: string[] = [];
     try {
       const authProvider = getAuthProvider({ optional: true });
       const snapshot = await authProvider?.getPermissions?.();
       if (snapshot && typeof snapshot === "object") {
         const record = snapshot as { roles?: unknown; permissions?: unknown };
-        const roles = Array.isArray(record.roles)
+        roles = Array.isArray(record.roles)
           ? record.roles.filter((entry): entry is string => typeof entry === "string")
           : [];
-        const permissions = Array.isArray(record.permissions)
+        permissions = Array.isArray(record.permissions)
           ? record.permissions.filter((entry): entry is string => typeof entry === "string")
           : [];
-        applyPerspective(recommendedPerspective(roles, permissions), false);
       }
     } catch {
       // Keep default overview perspective if permission hint fails.
     }
+    const resolved = initConsolePerspective(roles, permissions);
+    applyPerspective(resolved, false);
   }
 
   async function loadDashboard() {

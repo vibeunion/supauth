@@ -3,6 +3,7 @@
     CopyButton,
     DataTableShell,
     DetailDrawer,
+    EmptyState,
     FeedbackNotice,
     FilterToolbar,
     StatusPill,
@@ -13,6 +14,7 @@
   import { auditText, type AuditEntry } from "./audit-view.js";
   import { onMount } from "svelte";
   import { resolve } from "#lib/sveltekit-paths.js";
+  import { syncQueryParams } from "#lib/url-query-sync.js";
   import { auditResourcePath } from "#lib/audit-resource.js";
   import AuditLogDetail from "#lib/components/AuditLogDetail.svelte";
   import {
@@ -159,6 +161,14 @@
     error = null;
     cursorHistory = [];
     currentCursor = null;
+    syncQueryParams({
+      event_type: filter.event_type.trim() || null,
+      resource_type: filter.resource_type.trim() || null,
+      resource_id: filter.resource_id.trim() || null,
+      actor_id: filter.actor_id.trim() || null,
+      from: filter.from.trim() || null,
+      to: filter.to.trim() || null,
+    });
     return loadPage(null);
   }
 
@@ -186,6 +196,14 @@
     };
     cursorHistory = [];
     currentCursor = null;
+    syncQueryParams({
+      event_type: null,
+      resource_type: null,
+      resource_id: null,
+      actor_id: null,
+      from: null,
+      to: null,
+    });
     await loadPage(null);
   }
 
@@ -421,9 +439,22 @@
     <div class="h-10 animate-pulse rounded bg-surface-100"></div>
   </div>
 {:else if entries.length === 0}
-  <div class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center">
-    <p class="text-surface-500">{t("No audit log entries")}</p>
-  </div>
+  <EmptyState
+    title={t("No audit log entries")}
+    class="rounded-xl border border-surface-200 bg-surface-50 p-8"
+  >
+    {#snippet extra()}
+      {#if filter.event_type || activeFilterCount > 0}
+        <button
+          type="button"
+          onclick={resetFilters}
+          class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
+        >
+          {t("audit.clearFilters")}
+        </button>
+      {/if}
+    {/snippet}
+  </EmptyState>
 {:else}
   <DataTableShell caption={t("audit.tableCaption")} count={total} stickyActions>
     {#snippet toolbar()}

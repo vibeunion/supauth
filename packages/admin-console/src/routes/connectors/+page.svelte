@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { DetailDrawer, FeedbackNotice, FilterToolbar, StatusPill, notification } from '@svadmin/ui';
+  import { DetailDrawer, EmptyState, FeedbackNotice, FilterToolbar, StatusPill, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { ConnectorView, ConnectorFactoryView, DurableMutationLocks, CollectionPayload, KeyedOperation } from "#lib/management-view-types.js";
   import { adminEndpoints, decodeSchema, Type } from "@supauth/shared";
   import { onMount } from "svelte";
   import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { t } from "#lib/i18n.js";
+  import { readQueryParam, syncQueryParams } from "#lib/url-query-sync.js";
   import { createDurableMutationLockStore } from "#lib/mutation-reconciliation.js";
   import {
     completeCollectionItems,
@@ -32,8 +33,19 @@
   let selectedFactory = $state<ConnectorFactoryView | null>(null);
   let factoryForm = $state<Record<string, string>>({});
   let creatingFactory = $state(false);
-  let connectorSearch = $state("");
-  let connectorStatusFilter = $state<"all" | "enabled" | "disabled">("all");
+  const initialConnectorStatus = readQueryParam("status");
+  let connectorSearch = $state(readQueryParam("q") ?? "");
+  let connectorStatusFilter = $state<"all" | "enabled" | "disabled">(
+    initialConnectorStatus === "enabled" || initialConnectorStatus === "disabled"
+      ? initialConnectorStatus
+      : "all",
+  );
+  $effect(() => {
+    syncQueryParams({
+      q: connectorSearch.trim() || null,
+      status: connectorStatusFilter === "all" ? null : connectorStatusFilter,
+    });
+  });
   const activeConnectorFilterCount = $derived(connectorStatusFilter === "all" ? 0 : 1);
   const filteredConnectors = $derived(
     connectors.filter((connector) => {
@@ -714,16 +726,13 @@
   </DetailDrawer>
 
   {#if connectors.length === 0}
-    <div
-      class="bg-surface-50 rounded-xl border border-surface-200 p-8 text-center"
-    >
-      <p class="text-surface-500">{t("No connectors available")}</p>
-      <p class="text-sm text-surface-400 mt-2">
-        {t(
-          "Connectors are configured through SupaCloud. Check your project settings.",
-        )}
-      </p>
-    </div>
+    <EmptyState
+      title={t("No connectors available")}
+      description={t(
+        "Connectors are configured through SupaCloud. Check your project settings.",
+      )}
+      class="rounded-xl border border-surface-200 bg-surface-50 p-8"
+    />
   {:else}
     <div class="mb-5">
       <FilterToolbar
@@ -746,19 +755,23 @@
       </FilterToolbar>
     </div>
     {#if filteredConnectors.length === 0}
-      <div class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center">
-        <p class="text-sm text-surface-500">{t("connectors.noMatches")}</p>
-        <button
-          type="button"
-          onclick={() => {
-            connectorSearch = "";
-            connectorStatusFilter = "all";
-          }}
-          class="mt-3 rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
-        >
-          {t("audit.clearFilters")}
-        </button>
-      </div>
+      <EmptyState
+        title={t("connectors.noMatches")}
+        class="rounded-xl border border-surface-200 bg-surface-50 p-8"
+      >
+        {#snippet extra()}
+          <button
+            type="button"
+            onclick={() => {
+              connectorSearch = "";
+              connectorStatusFilter = "all";
+            }}
+            class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
+          >
+            {t("audit.clearFilters")}
+          </button>
+        {/snippet}
+      </EmptyState>
     {:else}
     <!-- International -->
     <h3 class="text-lg font-semibold text-surface-800 mb-3">
