@@ -13,6 +13,7 @@ describe('checked hosted page compilation', () => {
     const sourceScripts = [...source.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)];
     const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)];
     expect(scripts).toHaveLength(sourceScripts.length);
+    expect([...html.matchAll(/<style\b/g)]).toHaveLength([...html.matchAll(/<\/style>/g)].length);
     expect(html).not.toContain('data-hosted-entry');
     expect([...html.matchAll(/<script src="([^"]+)"/g)].map((match) => match[1]))
       .toEqual([...source.matchAll(/<script src="([^"]+)"/g)].map((match) => match[1]));
