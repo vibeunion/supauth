@@ -40,10 +40,19 @@ jobs:
       - name: Install dependencies
         run: bun install
 
+      - name: Create account claim test database
+        run: >-
+          bun -e "import { SQL } from 'bun';
+          const sql = new SQL('postgres://postgres:postgres@127.0.0.1:5432/postgres');
+          await sql.unsafe('CREATE DATABASE supauth_account_claim_test');
+          await sql.close();"
+
       - name: Check code and GoTrue-only OpenAPI compatibility
         env:
           RUN_AUTHORIZATION_POSTGRES_TESTS: '1'
           AUTHORIZATION_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/supauth_authorization_test
+          RUN_ACCOUNT_CLAIM_POSTGRES_TESTS: '1'
+          ACCOUNT_CLAIM_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/supauth_account_claim_test
         run: bun run check
 
       - name: Build and verify SupaCloud app artifact
