@@ -1,4 +1,4 @@
-import { requiredElement, requiredInput, htmlElements, errorRecord, textValue } from "./dom.js";
+import { requiredElement, htmlElements, errorRecord, textValue } from "./dom.js";
 import {
   sdkEndpoints, readContract, decodeSchema, AccountConfigSchema, AccountConfigResponseSchema,
   accountResponses, validateAccountRequest, type AccountConfig, type ProviderLinking,
@@ -6,15 +6,20 @@ import {
 } from './contracts.js';
 import type { Static, TSchema } from '@supauth/shared';
 import type { AuthChangeEvent, Session } from '@supabase/auth-js';
-
-type UrlValidation = { ok: true; url: string | null } | { ok: false };
-type AccountModule = {
-  name: string; path: string; list: HTMLElement; emptyText: string; action: string;
-};
+import {
+  AccountRequestError,
+  accountBffErrorCode,
+  accountRequestHeaders,
+  authErrorEndsSession,
+  itemId,
+  itemLabel,
+  providerAuthorizationRedirect,
+  readableError,
+  sanitizedDeleteAccountConfig,
+  type AccountModule,
+} from './account-helpers.js';
 
 const apiBase = (window.__SUPAOAUTH_PUBLIC_API_BASE__ || '/v1/public').replace(/\/$/, '');
-const HOSTED_LOOPBACK_AUTHORITY_PATTERN = /^(?:localhost|127(?:\.\d{1,3}){3})(?::\d{1,5})?$/i;
-const HOSTED_IPV4_OCTET_PATTERN = /^(?:0|[1-9]\d{0,2})$/;
 const hostedAuth = window.SupaOAuthHostedAuth;
 const brand = requiredElement('#brand', 'section');
 const brandMark = requiredElement("#brand-mark", "div");
@@ -74,73 +79,6 @@ let providerLinkingCapability: ProviderLinking = {
   providers: [],
   redirect_to: null,
 };
-
-function isCanonicalIpv4Loopback(hostname: string) {
-  const octets = hostname.split('.');
-  return octets.length === 4
-    && octets[0] === '127'
-    && octets.slice(1).every((octet) => HOSTED_IPV4_OCTET_PATTERN.test(octet) && Number(octet) <= 255);
-}
-
-function isLiteralLoopbackAuthority(authority: string) {
-  if (/^\[::1\](?::\d{1,5})?$/i.test(authority)) return true;
-  if (!HOSTED_LOOPBACK_AUTHORITY_PATTERN.test(authority)) return false;
-  const hostname = authority.replace(/:\d{1,5}$/, '');
-  return hostname.toLowerCase() === 'localhost' || isCanonicalIpv4Loopback(hostname);
-}
-
-function authorityFromExternalUrl(urlInput: string) {
-  const schemeSeparator = urlInput.indexOf('://');
-  if (schemeSeparator < 0) return '';
-  return urlInput.slice(schemeSeparator + 3).split(/[/?#]/, 1)[0] ?? '';
-}
-
-function isExplicitExternalUrl(urlCandidate: string) {
-  return /^https?:\/\//i.test(urlCandidate)
-    && !/[\u0000-\u001f\u007f]/.test(urlCandidate)
-    && !urlCandidate.includes('#')
-    && !urlCandidate.includes('\\');
-}
-
-function hostedPageUsesLocalEnvironment() {
-  return typeof window.location?.host === 'string'
-    && isLiteralLoopbackAuthority(window.location.host);
-}
-
-function parseExternalDeleteAccountUrl(urlCandidate: string): UrlValidation {
-  try {
-    const externalUrl = new URL(urlCandidate);
-    const authority = authorityFromExternalUrl(urlCandidate);
-    if (authority.includes('@') || externalUrl.username || externalUrl.password || externalUrl.hash) {
-      return { ok: false };
-    }
-    if (externalUrl.protocol === 'https:') return { ok: true, url: externalUrl.toString() };
-    return hostedPageUsesLocalEnvironment() && isLiteralLoopbackAuthority(authority)
-      ? { ok: true, url: externalUrl.toString() }
-      : { ok: false };
-  } catch (error) {
-    if (error instanceof TypeError) return { ok: false };
-    throw error;
-  }
-}
-
-function validateExternalDeleteAccountUrl(urlInput: unknown): UrlValidation {
-  if (urlInput === null || urlInput === undefined || (typeof urlInput === 'string' && !urlInput.trim())) {
-    return { ok: true, url: null };
-  }
-  if (typeof urlInput !== 'string') return { ok: false };
-  const urlCandidate = urlInput.trim();
-  return isExplicitExternalUrl(urlCandidate)
-    ? parseExternalDeleteAccountUrl(urlCandidate)
-    : { ok: false };
-}
-
-function sanitizedDeleteAccountConfig(deleteAccount: AccountConfig['delete_account']) {
-  const urlValidation = validateExternalDeleteAccountUrl(deleteAccount.url);
-  return urlValidation.ok
-    ? { ...deleteAccount, url: urlValidation.url }
-    : { ...deleteAccount, enabled: false, url: null };
-}
 
 function applyBranding(branding: Branding | null) {
   if (!branding) return;
@@ -323,18 +261,6 @@ function showPartiallyLoadedState() {
   accountStatusNote.textContent = '账号资料已加载，但部分账号项目暂时不可用。';
 }
 
-function readableError(error: unknown, fallback: string) {
-  const code = textValue(errorRecord(error)["code"]);
-  if (['session_missing', 'refresh_failed', 'invalid_token'].includes(code)) {
-    return '登录状态已失效，请重新登录。';
-  }
-  return fallback;
-}
-
-function authErrorEndsSession(error: unknown) {
-  return ['session_missing', 'refresh_failed'].includes(textValue(errorRecord(error)["code"]));
-}
-
 function displayUser(user: AccountUser) {
   const metadata = user && user.user_metadata && typeof user.user_metadata === 'object'
     ? user.user_metadata
@@ -353,18 +279,6 @@ function displayUser(user: AccountUser) {
   }
   moduleGrid.classList.add('active');
 }
-
-function itemLabel(item: AccountItem, fallback: string) {
-  if (!item || typeof item !== 'object') return fallback;
-  const client = item.client && typeof item.client === 'object' ? item.client : {};
-  return client.name || client.id || item.name || item.display_name || item.email || item.provider || item.id || fallback;
-}
-
-  function itemId(item: AccountItem) {
-    if (!item || typeof item !== 'object') return '';
-    const client = item.client && typeof item.client === 'object' ? item.client : {};
-    return client.id || item.id || item.identity_id || '';
-  }
 
   function renderModuleList(list: HTMLElement, items: AccountItem[], emptyText: string, action: string) {
     list.innerHTML = '';
@@ -427,30 +341,9 @@ function itemLabel(item: AccountItem, fallback: string) {
     totpCodeInput.focus();
   }
 
-class AccountRequestError extends Error {
-  readonly sessionEnded: boolean;
-  readonly status: number;
-  constructor(readonly code: string, message: string, options: { sessionEnded?: boolean; status?: number } = {}) {
-    super(message);
-    this.name = 'AccountRequestError';
-    this.code = code;
-    this.sessionEnded = options.sessionEnded === true;
-    this.status = options.status || 0;
-  }
-}
-
 function endAccountSession() {
   resetAccountView();
   showSignedOutState();
-}
-
-function accountBffErrorCode(value: unknown) {
-  const payload = errorRecord(value);
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload["success"] !== false) return '';
-  const error = errorRecord(payload["error"]);
-  return error && typeof error === 'object' && !Array.isArray(error) && typeof error["code"] === 'string'
-    ? error["code"]
-    : '';
 }
 
 async function bannedAccountResponseError(status: number) {
@@ -504,12 +397,6 @@ function accountNetworkError(error: unknown) {
 function reportAccountFailure(error: unknown, fallback: string) {
   const text = error instanceof AccountRequestError ? error.message : fallback;
   setMessage('error', text);
-}
-
-function accountRequestHeaders(options: RequestInit) {
-  const headers = new Headers(options.headers || {});
-  if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-  return headers;
 }
 
 async function accountResponsePayload<S extends TSchema>(response: Response, schema: S): Promise<Static<S>> {
@@ -656,19 +543,6 @@ async function saveProfile(event: Event) {
     renderModuleList(moduleDefinition.list, items, moduleDefinition.emptyText, moduleDefinition.action);
     if (items.some((item) => itemId(item) === id)) {
       throw new AccountRequestError('mutation_not_confirmed', '服务器尚未确认账号项目已移除，请重试。');
-    }
-  }
-
-  function providerAuthorizationRedirect(candidateUrl: unknown) {
-    if (typeof candidateUrl !== 'string') return null;
-    try {
-      const authorizationUrl = new URL(candidateUrl);
-      if (!['http:', 'https:'].includes(authorizationUrl.protocol)
-        || authorizationUrl.username
-        || authorizationUrl.password) return null;
-      return authorizationUrl.toString();
-    } catch {
-      return null;
     }
   }
 

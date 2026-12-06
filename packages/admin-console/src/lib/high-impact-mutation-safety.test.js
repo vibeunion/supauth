@@ -416,7 +416,7 @@ describe("high-impact admin mutation safety", () => {
   test("reads deliveries before and after webhook sends without inventing idempotency", async () => {
     const webhookList = await routeSource("webhooks/+page.svelte");
     const webhookDetail = await routeSource("webhooks/[webhookId]/+page.svelte");
-    const apiClient = await readFile(new URL("./api/client.js", import.meta.url), 'utf8');
+    const apiClient = await readFile(new URL("./api/webhooks.js", import.meta.url), 'utf8');
 
     /** @type {[string, string, string][]} */
     const mutations = [

@@ -11,7 +11,10 @@ function workspaceSource(path: string) {
 describe('stock GoTrue account and administrator boundaries', () => {
   test('does not expose incompatible administrator or per-session UI actions', async () => {
     const accountHtml = await renderHostedPage('account');
-    const adminClient = workspaceSource('packages/admin-console/src/lib/api/client.js');
+    const adminClient = [
+      workspaceSource('packages/admin-console/src/lib/api/client.js'),
+      workspaceSource('packages/admin-console/src/lib/api/users.js'),
+    ].join('\n');
     const userPages = [
       workspaceSource('packages/admin-console/src/routes/users/+page.svelte'),
       workspaceSource('packages/admin-console/src/routes/users/[userId]/+page.svelte'),

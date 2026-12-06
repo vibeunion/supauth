@@ -6,50 +6,33 @@ import { getConfig } from '../config/index.js';
 import { runtimeEnv } from '../config/platform-env.js';
 import { capabilityUnavailable } from '../utils/api-contract.js';
 import { definedFields } from '../utils/defined-fields.js';
-import { decodeSchema, Type, JsonValueSchema } from '../../../shared/src/schema.js';
-import { StorageBucketSchema } from '../../../shared/src/admin-models.js';
-import { decodeUpstream } from '../utils/upstream-contract.js';
-import { ServerHookVerificationSchema } from '../../../shared/src/server-contracts.js';
+import { createDirectoryOperations, type OrganizationJitSettings } from './adapter-directory.js';
+import { createPlatformOperations, type ManagedWebhookEvent } from './adapter-platform.js';
+import { createProviderOperations } from './adapter-providers.js';
+import type { SupaCloudAdapterTransport } from './adapter-transport.js';
 import {
   DELEGATED_HEADER_NAMES,
   adminProofActor,
-  auditProofActor,
   bffProofHeaders,
   type BffActorContext,
   type SupaCloudAuditEvent,
 } from './bff-proof.js';
-import {
-  pathSegment,
-  storageBucketSegment,
-  storageObjectPath,
-  storageSignedUrl,
-  storageSignedUrlExpiry,
-} from './storage-paths.js';
 import {
   RETRYABLE_METHODS,
   RETRYABLE_STATUSES,
   SUPABASE_RUNTIME_ROUTE_PROBES,
   SupaCloudApiError,
   TRANSIENT_MAX_ATTEMPTS,
-  auditDownloadResponse,
-  bffAuditExport,
   isSupaCloudApiError,
   parseRetryAfter,
-  queryString,
   resolveProjectUrl,
   retryDelayMs,
-  runtimeApiUrl,
-  runtimeAuthorizationRequest,
-  safeRuntimeAuthorizationUrl,
   sleep,
   storageFallbackUrl,
   type ConnectorRuntimeKind,
 } from './transport.js';
 
-export { SupaCloudApiError, isSupaCloudApiError, type ConnectorRuntimeKind };
-
-const StorageUploadReceiptSchema = Type.Object({ Key: Type.Optional(Type.String({ minLength: 1 })) });
-const StorageSignedReceiptSchema = Type.Object({ signedURL: Type.String({ minLength: 1 }) });
+export { SupaCloudApiError, isSupaCloudApiError, type ConnectorRuntimeKind, type ManagedWebhookEvent };
 
 export interface AdapterOptions {
   /** Override the default PROJECT_REF for this adapter instance */
@@ -70,19 +53,6 @@ export interface AdapterTargetInfo {
   storageProjectScoped: boolean;
 }
 
-export interface ManagedWebhookEvent {
-  id: string;
-  type: string;
-  occurred_at: string;
-  api_version: string;
-  payload: Record<string, unknown>;
-}
-
-interface OrganizationJitSettings {
-  enabled: boolean;
-  domains: string[];
-}
-
 export class SupaCloudAdapter {
   private apiUrl: string;
   private masterToken: string;
@@ -92,6 +62,9 @@ export class SupaCloudAdapter {
   private runtimeUrl: string;
   private runtimeProjectScoped: boolean;
   private storageProjectScoped: boolean;
+  private readonly providers: ReturnType<typeof createProviderOperations>;
+  private readonly directory: ReturnType<typeof createDirectoryOperations>;
+  private readonly platform: ReturnType<typeof createPlatformOperations>;
 
   constructor(options?: AdapterOptions) {
     const config = getConfig();
@@ -131,6 +104,31 @@ export class SupaCloudAdapter {
     this.storageUrl = storageTarget.url;
     this.runtimeProjectScoped = runtimeTarget.projectScoped;
     this.storageProjectScoped = storageTarget.projectScoped;
+
+    const adapter = this;
+    const transport: SupaCloudAdapterTransport = {
+      get projectRef() {
+        return adapter.projectRef;
+      },
+      get runtimeUrl() {
+        return adapter.runtimeUrl;
+      },
+      get storageUrl() {
+        return adapter.storageUrl;
+      },
+      get storageToken() {
+        return adapter.storageToken;
+      },
+      request: (path, requestOptions) => this.request(path, requestOptions),
+      requestCapability: (path, capability, requestOptions) => this.requestCapability(path, capability, requestOptions),
+      requestAsGoTrueUser: (path, authorization, requestOptions) => this.requestAsGoTrueUser(path, authorization, requestOptions),
+      requestWithAuditActor: (path, requestOptions, actor) => this.requestWithAuditActor(path, requestOptions, actor),
+      fetchResponse: (path, requestOptions, userAuthorization, auditActor) =>
+        this.fetchResponse(path, requestOptions, userAuthorization, auditActor),
+    };
+    this.providers = createProviderOperations(transport);
+    this.directory = createDirectoryOperations(transport);
+    this.platform = createPlatformOperations(transport);
   }
 
   /** The projectRef this adapter instance is bound to. */
@@ -260,7 +258,7 @@ export class SupaCloudAdapter {
     }
   }
 
-  // ─── Project ──────────────────────────────────────────────────────
+  // ─── Project & Auth config ────────────────────────────────────────
 
   async getProject() {
     return this.request(`/v1/projects/${this.projectRef}`);
@@ -324,8 +322,6 @@ export class SupaCloudAdapter {
     }
   }
 
-  // ─── Auth config ──────────────────────────────────────────────────
-
   async getAuthConfig() {
     return this.request(`/v1/projects/${this.projectRef}/config/auth`);
   }
@@ -337,827 +333,149 @@ export class SupaCloudAdapter {
     });
   }
 
-  // ─── OAuth server ─────────────────────────────────────────────────
-
-  async getOAuthServerStatus() {
-    return this.request(`/v1/projects/${this.projectRef}/auth/oauth-server`);
-  }
-
-  // ─── OAuth clients ────────────────────────────────────────────────
-
-  async listOAuthClients() {
-    return this.request(`/v1/projects/${this.projectRef}/auth/oauth-clients`);
-  }
-
-  async createOAuthClient(data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/oauth-clients`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async getOAuthClient(clientId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/oauth-clients/${pathSegment(clientId)}`);
-  }
-
-  async updateOAuthClient(clientId: string, data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/oauth-clients/${pathSegment(clientId)}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async deleteOAuthClient(clientId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/oauth-clients/${pathSegment(clientId)}`, {
-      method: 'DELETE',
-    });
-  }
-
-  async regenerateClientSecret(clientId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/oauth-clients/${pathSegment(clientId)}/regenerate-secret`, {
-      method: 'POST',
-    });
-  }
-
-  // ─── SSO Providers ────────────────────────────────────────────────
-
-  async listProviders() {
-    return this.request(`/v1/projects/${this.projectRef}/auth/providers`);
-  }
-
-  async getProvider(providerId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/providers/${pathSegment(providerId)}`);
-  }
-
-  async updateProvider(providerId: string, data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/providers/${pathSegment(providerId)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async createCustomOidcProvider(data: Record<string, unknown>) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/auth/custom-providers`,
-      'gotrue_custom_oidc_providers_v1',
-      { method: 'POST', body: JSON.stringify(data) },
-    );
-  }
-
-  async getCustomOidcProvider(identifier: string) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/auth/custom-providers/${pathSegment(identifier)}`,
-      'gotrue_custom_oidc_providers_v1',
-    );
-  }
-
-  async updateCustomOidcProvider(identifier: string, data: Record<string, unknown>) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/auth/custom-providers/${pathSegment(identifier)}`,
-      'gotrue_custom_oidc_providers_v1',
-      { method: 'PUT', body: JSON.stringify(data) },
-    );
-  }
-
-  async deleteCustomOidcProvider(identifier: string) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/auth/custom-providers/${pathSegment(identifier)}`,
-      'gotrue_custom_oidc_providers_v1',
-      { method: 'DELETE' },
-    );
-  }
-
-  async createSamlProvider(data: Record<string, unknown>) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/auth/sso/providers`,
-      'gotrue_saml_providers_v1',
-      { method: 'POST', body: JSON.stringify(data) },
-    );
-  }
-
-  async getSamlProvider(providerId: string) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/auth/sso/providers/${pathSegment(providerId)}`,
-      'gotrue_saml_providers_v1',
-    );
-  }
-
-  async updateSamlProvider(providerId: string, data: Record<string, unknown>) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/auth/sso/providers/${pathSegment(providerId)}`,
-      'gotrue_saml_providers_v1',
-      { method: 'PUT', body: JSON.stringify(data) },
-    );
-  }
-
-  async deleteSamlProvider(providerId: string) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/auth/sso/providers/${pathSegment(providerId)}`,
-      'gotrue_saml_providers_v1',
-      { method: 'DELETE' },
-    );
-  }
-
-  async preflightProviderAuthorization(providerId: string, runtimeKind: ConnectorRuntimeKind) {
-    const authorizationUrl = await this.runtimeProviderAuthorizationUrl(providerId, runtimeKind);
-    return {
-      status: 'reachable',
-      check_kind: 'runtime_configuration',
-      runtime_kind: runtimeKind,
-      authorization_url: authorizationUrl,
-    };
-  }
-
-  async startSamlProviderAuthorization(providerId: string, redirectTo: string) {
-    return this.runtimeProviderAuthorizationUrl(providerId, 'saml', redirectTo);
-  }
-
-  private async runtimeProviderAuthorizationUrl(
-    providerId: string,
-    runtimeKind: ConnectorRuntimeKind,
-    redirectTo?: string,
-  ) {
-    const request = runtimeAuthorizationRequest(providerId, runtimeKind, redirectTo);
-    const response = await fetch(runtimeApiUrl(this.runtimeUrl, request.path), {
-      ...request.init,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok && (response.status < 300 || response.status >= 400)) {
-      throw new Error(`Authentication runtime preflight failed with HTTP ${response.status}`);
-    }
-    const payload: unknown = response.status >= 300 ? null : await response.json();
-    return safeRuntimeAuthorizationUrl(response, payload);
-  }
-
-  // ─── Users ────────────────────────────────────────────────────────
-
-  async listUsers(params: Record<string, unknown> = {}) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/users${queryString(params)}`);
-  }
-
-  async createUser(data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/users`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async getUser(userId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/users/${userId}`);
-  }
-
-  async deleteUser(userId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/users/${userId}`, {
-      method: 'DELETE',
-    });
-  }
-
-  async updateUser(userId: string, data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/users/${userId}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async suspendUser(userId: string, data: Record<string, unknown> = {}) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/users/${userId}/suspend`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async unsuspendUser(userId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/users/${userId}/unsuspend`, {
-      method: 'POST',
-    });
-  }
-
-  async revokeUserSession(_userId: string, _sessionId: string) {
-    throw capabilityUnavailable('gotrue_admin_user_sessions');
-  }
-
-  async unlinkUserIdentity(_userId: string, _identityId: string) {
-    throw capabilityUnavailable('gotrue_admin_identity_unlink');
-  }
-
-  async resetUserMfa(userId: string, factorId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/users/${userId}/mfa/${factorId}/reset`, {
-      method: 'POST',
-    });
-  }
-
-  async listUserSessions(_userId: string) {
-    throw capabilityUnavailable('gotrue_admin_user_sessions');
-  }
-
-  async getUserRoleAssignments(userId: string, applicationId?: string) {
-    return this.request(
-      `/v1/projects/${this.projectRef}/auth/users/${pathSegment(userId)}/roles${queryString({ application_id: applicationId })}`,
-    );
-  }
-
-  async resolveUserPermissions(userId: string, orgId?: string, applicationId?: string) {
-    return this.request(
-      `/v1/projects/${this.projectRef}/auth/users/${pathSegment(userId)}/permissions${queryString({
-        org_id: orgId,
-        application_id: applicationId,
-      })}`,
-    );
-  }
-
-  async listUserOrganizations(userId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/users/${pathSegment(userId)}/organizations`);
-  }
-
-  async listUserOAuthGrants(userId: string, params: { include_revoked?: unknown } = {}) {
-    return this.request(
-      `/v1/projects/${pathSegment(this.projectRef)}/auth/users/${pathSegment(userId)}/grants${queryString({ include_revoked: params.include_revoked })}`,
-    );
-  }
-
-  async revokeUserOAuthGrant(_userId: string, _clientId: string) {
-    throw capabilityUnavailable('gotrue_admin_oauth_grants');
-  }
-
-  async listApplicationOAuthGrants(_applicationId: string) {
-    throw capabilityUnavailable('gotrue_admin_oauth_grants');
-  }
-
-  // ─── Organizations ────────────────────────────────────────────────
-
-  async listOrganizations(params: Record<string, unknown> = {}) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations${queryString(params)}`);
-  }
-
-  async createOrganization(data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async getOrganization(orgId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}`);
-  }
-
-  async updateOrganization(orgId: string, data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async deleteOrganization(orgId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}`, {
-      method: 'DELETE',
-    });
-  }
-
-  async addOrganizationMember(orgId: string, data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/members`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async listOrganizationMembers(orgId: string, params: Record<string, unknown> = {}) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/members${queryString(params)}`);
-  }
-
-  async removeOrganizationMember(orgId: string, memberKey: string) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/members/${pathSegment(memberKey)}`, {
-      method: 'DELETE',
-    });
-  }
-
-  async updateOrganizationMember(orgId: string, memberKey: string, data: { role: string }) {
-    return this.requestCapability(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/members/${pathSegment(memberKey)}`, 'business_organization_member_roles_v1', {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async getOrgRoleAssignments(orgId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/roles`);
-  }
-
-  async listOrganizationInvitations(orgId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/invitations`);
-  }
-
-  async createOrganizationInvitation(orgId: string, data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/invitations`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async acceptOrganizationInvitation(
-    orgId: string,
-    invitationId: string,
-    data: { token: string },
-    userAuthorization: string,
-  ) {
-    const invitationPath = `/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/invitations/${pathSegment(invitationId)}`;
-    return this.requestAsGoTrueUser(`${invitationPath}/accept`, userAuthorization, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async revokeOrganizationInvitation(orgId: string, invitationId: string) {
-    const invitationPath = `/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/invitations/${pathSegment(invitationId)}`;
-    return this.request(invitationPath, { method: 'DELETE' });
-  }
-
-  async getOrganizationJitSettings(orgId: string): Promise<unknown> {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/jit`);
-  }
-
-  async updateOrganizationJitSettings(orgId: string, data: OrganizationJitSettings) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/jit`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async reconcileOrganizationJitMemberships(userId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/jit/reconcile`, {
-      method: 'POST',
-      body: JSON.stringify({ user_id: userId }),
-    });
-  }
-
-  async listOrganizationApplications(orgId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/applications`);
-  }
-
-  async bindOrganizationApplication(orgId: string, appId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/applications`, {
-      method: 'POST',
-      body: JSON.stringify({ application_id: appId }),
-    });
-  }
-
-  async deleteOrganizationApplication(orgId: string, appId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/applications/${pathSegment(appId)}`, {
-      method: 'DELETE',
-    });
-  }
-
-  async getOrganizationBranding(orgId: string) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/branding`,
-      'business_organization_branding_v1',
-    );
-  }
-
-  async updateOrganizationBranding(orgId: string, data: Record<string, unknown>) {
-    return this.requestCapability(`/v1/projects/${this.projectRef}/organizations/${pathSegment(orgId)}/branding`, 'business_organization_branding_v1', {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  }
-
-  // ─── RBAC ─────────────────────────────────────────────────────────
-
-  async listRoles() {
-    return this.request(`/v1/projects/${this.projectRef}/rbac/roles`);
-  }
-
-  async createRole(data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/rbac/roles`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async getRole(roleId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/rbac/roles/${pathSegment(roleId)}`);
-  }
-
-  async updateRole(roleId: string, data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/rbac/roles/${pathSegment(roleId)}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async deleteRole(roleId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/rbac/roles/${pathSegment(roleId)}`, {
-      method: 'DELETE',
-    });
-  }
-
-  async listRolePermissions(roleId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/rbac/roles/${pathSegment(roleId)}/permissions`);
-  }
-
-  async createPermission(roleId: string, data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/rbac/roles/${pathSegment(roleId)}/permissions`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async deletePermission(roleId: string, permissionId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/rbac/roles/${pathSegment(roleId)}/permissions/${pathSegment(permissionId)}`, {
-      method: 'DELETE',
-    });
-  }
-
-  async assignRole(roleId: string, data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/rbac/roles/${pathSegment(roleId)}/assign`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async listRoleAssignments(roleId: string, params: Record<string, unknown> = {}) {
-    return this.request(`/v1/projects/${this.projectRef}/rbac/roles/${pathSegment(roleId)}/assign${queryString(params)}`);
-  }
-
-  async revokeRole(roleId: string, assignmentId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/rbac/roles/${pathSegment(roleId)}/assign/${pathSegment(assignmentId)}`, {
-      method: 'DELETE',
-    });
-  }
-
-  async listApplicationRoleAssignments(applicationId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/rbac/applications/${pathSegment(applicationId)}/roles`);
-  }
-
-  async listApplicationOrganizations(applicationId: string) {
-    return this.listOrganizations({ application_id: applicationId });
-  }
-
-  // ─── Audit ────────────────────────────────────────────────────────
-
-  async queryAuditLogs(params: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/audit${queryString(params)}`);
-  }
-
-  async getAuditLog(logId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/audit/${pathSegment(logId)}`);
-  }
-
-  async recordAuditEvent(event: SupaCloudAuditEvent, idempotencyKey?: string) {
-    const actor = auditProofActor(event);
-    const payload = {
-      ...event,
-      actor_id: actor.actorId,
-      actor_type: actor.actorType,
-    };
-    return this.requestWithAuditActor(`/v1/projects/${this.projectRef}/audit/events`, {
-      method: 'POST',
-      ...(idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : {}),
-      body: JSON.stringify(payload),
-    }, actor);
-  }
-
-  async exportAuditLogs(params: Record<string, unknown>) {
-    const auditExport = await this.requestCapability(`/v1/projects/${this.projectRef}/audit/exports`, 'audit_export_v1', {
-      method: 'POST',
-      body: JSON.stringify(params),
-    });
-    return bffAuditExport(auditExport);
-  }
-
-  async getAuditExport(exportId: string) {
-    const auditExport = await this.request(`/v1/projects/${this.projectRef}/audit/exports/${pathSegment(exportId)}`);
-    return bffAuditExport(auditExport);
-  }
-
-  async downloadAuditExport(exportId: string) {
-    const response = await this.fetchResponse(`/v1/projects/${this.projectRef}/audit/exports/${pathSegment(exportId)}/download`);
-    return auditDownloadResponse(response);
-  }
-
-  async getAuditIntegrity() {
-    return this.requestCapability(`/v1/projects/${this.projectRef}/audit/integrity`, 'audit_integrity_v1');
-  }
-
-  // ─── Webhooks ─────────────────────────────────────────────────────
-
-  async listWebhooks() {
-    return this.request(`/v1/projects/${this.projectRef}/webhooks`);
-  }
-
-  async createWebhook(data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/webhooks`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async getWebhook(webhookId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/webhooks/${pathSegment(webhookId)}`);
-  }
-
-  async updateWebhook(webhookId: string, data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/webhooks/${pathSegment(webhookId)}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async deleteWebhook(webhookId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/webhooks/${pathSegment(webhookId)}`, {
-      method: 'DELETE',
-    });
-  }
-
-  async rotateWebhookSecret(webhookId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/webhooks/${pathSegment(webhookId)}/rotate-secret`, {
-      method: 'POST',
-    });
-  }
-
-  async listWebhookLogs(webhookId: string, params: Record<string, unknown> = {}) {
-    return this.request(`/v1/projects/${this.projectRef}/webhooks/${pathSegment(webhookId)}/logs${queryString(params)}`);
-  }
-
-  async testWebhook(webhookId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/webhooks/${pathSegment(webhookId)}/test`, {
-      method: 'POST',
-      body: '{}',
-    });
-  }
-
-  async enqueueWebhookEvent(event: ManagedWebhookEvent) {
-    return this.request(`/v1/projects/${this.projectRef}/webhooks/events`, {
-      method: 'POST',
-      headers: { 'Idempotency-Key': event.id },
-      body: JSON.stringify(event),
-    });
-  }
-
-  async listWebhookDeliveries(webhookId: string, params: Record<string, unknown> = {}) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/webhooks/${pathSegment(webhookId)}/deliveries${queryString(params)}`,
-      'webhook_delivery_v2',
-    );
-  }
-
-  async getWebhookDelivery(webhookId: string, deliveryId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/webhooks/${pathSegment(webhookId)}/deliveries/${pathSegment(deliveryId)}`);
-  }
-
-  async replayWebhookDelivery(webhookId: string, deliveryId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/webhooks/${pathSegment(webhookId)}/deliveries/${pathSegment(deliveryId)}/replay`, {
-      method: 'POST',
-    });
-  }
-
-  async listTenantMembers(params: Record<string, unknown> = {}) {
-    return this.requestCapability(`/v1/projects/${this.projectRef}/collaborators${queryString(params)}`, 'tenant_collaborators_v1');
-  }
-
-  async updateTenantMember(memberId: string, data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/collaborators/${pathSegment(memberId)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async removeTenantMember(memberId: string) {
-    return this.request(`/v1/projects/${this.projectRef}/collaborators/${pathSegment(memberId)}`, { method: 'DELETE' });
-  }
-
-  async listTenantInvitations(params: Record<string, unknown> = {}) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/collaborator-invitations${queryString(params)}`,
-      'tenant_collaborators_v1',
-    );
-  }
-
-  async createTenantInvitation(data: Record<string, unknown>) {
-    return this.request(`/v1/projects/${this.projectRef}/collaborator-invitations`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async verifySignupInvitation(data: { invitation_id?: string; invitation_token?: string; email?: string | null }) {
-    return this.request(`/v1/projects/${this.projectRef}/auth/invitations/verify`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async getAuthHookStatus(hookName: string) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/auth/hooks/${pathSegment(hookName)}/status`,
-      'gotrue_auth_hooks_v1',
-    );
-  }
-
-  async getAuthHooks() {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/auth/hooks`,
-      'gotrue_auth_hooks_v1',
-    );
-  }
-
-  async updateAuthHooks(authHooks: Record<string, unknown>) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/auth/hooks`,
-      'gotrue_auth_hooks_v1',
-      { method: 'PATCH', body: JSON.stringify(authHooks) },
-    );
-  }
-
-  async verifyAuthHook(hookName: string) {
-    return this.requestCapability(
-      `/v1/projects/${this.projectRef}/auth/hooks/${pathSegment(hookName)}/verify`,
-      'gotrue_auth_hook_synthetic_verify_v1',
-      { method: 'POST', body: '{}' },
-    );
-  }
-
-  async verifyAuthHookMessage(hookName: string, message: {
+  // ─── OAuth & Providers ────────────────────────────────────────────
+
+  getOAuthServerStatus() { return this.providers.getOAuthServerStatus(); }
+  listOAuthClients() { return this.providers.listOAuthClients(); }
+  createOAuthClient(data: Record<string, unknown>) { return this.providers.createOAuthClient(data); }
+  getOAuthClient(clientId: string) { return this.providers.getOAuthClient(clientId); }
+  updateOAuthClient(clientId: string, data: Record<string, unknown>) { return this.providers.updateOAuthClient(clientId, data); }
+  deleteOAuthClient(clientId: string) { return this.providers.deleteOAuthClient(clientId); }
+  regenerateClientSecret(clientId: string) { return this.providers.regenerateClientSecret(clientId); }
+  listProviders() { return this.providers.listProviders(); }
+  getProvider(providerId: string) { return this.providers.getProvider(providerId); }
+  updateProvider(providerId: string, data: Record<string, unknown>) { return this.providers.updateProvider(providerId, data); }
+  createCustomOidcProvider(data: Record<string, unknown>) { return this.providers.createCustomOidcProvider(data); }
+  getCustomOidcProvider(identifier: string) { return this.providers.getCustomOidcProvider(identifier); }
+  updateCustomOidcProvider(identifier: string, data: Record<string, unknown>) { return this.providers.updateCustomOidcProvider(identifier, data); }
+  deleteCustomOidcProvider(identifier: string) { return this.providers.deleteCustomOidcProvider(identifier); }
+  createSamlProvider(data: Record<string, unknown>) { return this.providers.createSamlProvider(data); }
+  getSamlProvider(providerId: string) { return this.providers.getSamlProvider(providerId); }
+  updateSamlProvider(providerId: string, data: Record<string, unknown>) { return this.providers.updateSamlProvider(providerId, data); }
+  deleteSamlProvider(providerId: string) { return this.providers.deleteSamlProvider(providerId); }
+  preflightProviderAuthorization(providerId: string, runtimeKind: ConnectorRuntimeKind) {
+    return this.providers.preflightProviderAuthorization(providerId, runtimeKind);
+  }
+  startSamlProviderAuthorization(providerId: string, redirectTo: string) {
+    return this.providers.startSamlProviderAuthorization(providerId, redirectTo);
+  }
+
+  // ─── Users, Organizations & RBAC ──────────────────────────────────
+
+  listUsers(params: Record<string, unknown> = {}) { return this.directory.listUsers(params); }
+  createUser(data: Record<string, unknown>) { return this.directory.createUser(data); }
+  getUser(userId: string) { return this.directory.getUser(userId); }
+  deleteUser(userId: string) { return this.directory.deleteUser(userId); }
+  updateUser(userId: string, data: Record<string, unknown>) { return this.directory.updateUser(userId, data); }
+  suspendUser(userId: string, data: Record<string, unknown> = {}) { return this.directory.suspendUser(userId, data); }
+  unsuspendUser(userId: string) { return this.directory.unsuspendUser(userId); }
+  revokeUserSession(userId: string, sessionId: string) { return this.directory.revokeUserSession(userId, sessionId); }
+  unlinkUserIdentity(userId: string, identityId: string) { return this.directory.unlinkUserIdentity(userId, identityId); }
+  resetUserMfa(userId: string, factorId: string) { return this.directory.resetUserMfa(userId, factorId); }
+  listUserSessions(userId: string) { return this.directory.listUserSessions(userId); }
+  getUserRoleAssignments(userId: string, applicationId?: string) { return this.directory.getUserRoleAssignments(userId, applicationId); }
+  resolveUserPermissions(userId: string, orgId?: string, applicationId?: string) {
+    return this.directory.resolveUserPermissions(userId, orgId, applicationId);
+  }
+  listUserOrganizations(userId: string) { return this.directory.listUserOrganizations(userId); }
+  listUserOAuthGrants(userId: string, params: { include_revoked?: unknown } = {}) { return this.directory.listUserOAuthGrants(userId, params); }
+  revokeUserOAuthGrant(userId: string, clientId: string) { return this.directory.revokeUserOAuthGrant(userId, clientId); }
+  listApplicationOAuthGrants(applicationId: string) { return this.directory.listApplicationOAuthGrants(applicationId); }
+  listOrganizations(params: Record<string, unknown> = {}) { return this.directory.listOrganizations(params); }
+  createOrganization(data: Record<string, unknown>) { return this.directory.createOrganization(data); }
+  getOrganization(orgId: string) { return this.directory.getOrganization(orgId); }
+  updateOrganization(orgId: string, data: Record<string, unknown>) { return this.directory.updateOrganization(orgId, data); }
+  deleteOrganization(orgId: string) { return this.directory.deleteOrganization(orgId); }
+  addOrganizationMember(orgId: string, data: Record<string, unknown>) { return this.directory.addOrganizationMember(orgId, data); }
+  listOrganizationMembers(orgId: string, params: Record<string, unknown> = {}) { return this.directory.listOrganizationMembers(orgId, params); }
+  removeOrganizationMember(orgId: string, memberKey: string) { return this.directory.removeOrganizationMember(orgId, memberKey); }
+  updateOrganizationMember(orgId: string, memberKey: string, data: { role: string }) {
+    return this.directory.updateOrganizationMember(orgId, memberKey, data);
+  }
+  getOrgRoleAssignments(orgId: string) { return this.directory.getOrgRoleAssignments(orgId); }
+  listOrganizationInvitations(orgId: string) { return this.directory.listOrganizationInvitations(orgId); }
+  createOrganizationInvitation(orgId: string, data: Record<string, unknown>) { return this.directory.createOrganizationInvitation(orgId, data); }
+  acceptOrganizationInvitation(orgId: string, invitationId: string, data: { token: string }, userAuthorization: string) {
+    return this.directory.acceptOrganizationInvitation(orgId, invitationId, data, userAuthorization);
+  }
+  revokeOrganizationInvitation(orgId: string, invitationId: string) { return this.directory.revokeOrganizationInvitation(orgId, invitationId); }
+  getOrganizationJitSettings(orgId: string): Promise<unknown> { return this.directory.getOrganizationJitSettings(orgId); }
+  updateOrganizationJitSettings(orgId: string, data: OrganizationJitSettings) { return this.directory.updateOrganizationJitSettings(orgId, data); }
+  reconcileOrganizationJitMemberships(userId: string) { return this.directory.reconcileOrganizationJitMemberships(userId); }
+  listOrganizationApplications(orgId: string) { return this.directory.listOrganizationApplications(orgId); }
+  bindOrganizationApplication(orgId: string, appId: string) { return this.directory.bindOrganizationApplication(orgId, appId); }
+  deleteOrganizationApplication(orgId: string, appId: string) { return this.directory.deleteOrganizationApplication(orgId, appId); }
+  getOrganizationBranding(orgId: string) { return this.directory.getOrganizationBranding(orgId); }
+  updateOrganizationBranding(orgId: string, data: Record<string, unknown>) { return this.directory.updateOrganizationBranding(orgId, data); }
+  listRoles() { return this.directory.listRoles(); }
+  createRole(data: Record<string, unknown>) { return this.directory.createRole(data); }
+  getRole(roleId: string) { return this.directory.getRole(roleId); }
+  updateRole(roleId: string, data: Record<string, unknown>) { return this.directory.updateRole(roleId, data); }
+  deleteRole(roleId: string) { return this.directory.deleteRole(roleId); }
+  listRolePermissions(roleId: string) { return this.directory.listRolePermissions(roleId); }
+  createPermission(roleId: string, data: Record<string, unknown>) { return this.directory.createPermission(roleId, data); }
+  deletePermission(roleId: string, permissionId: string) { return this.directory.deletePermission(roleId, permissionId); }
+  assignRole(roleId: string, data: Record<string, unknown>) { return this.directory.assignRole(roleId, data); }
+  listRoleAssignments(roleId: string, params: Record<string, unknown> = {}) { return this.directory.listRoleAssignments(roleId, params); }
+  revokeRole(roleId: string, assignmentId: string) { return this.directory.revokeRole(roleId, assignmentId); }
+  listApplicationRoleAssignments(applicationId: string) { return this.directory.listApplicationRoleAssignments(applicationId); }
+  listApplicationOrganizations(applicationId: string) { return this.listOrganizations({ application_id: applicationId }); }
+
+  // ─── Audit, Webhooks, Collaborators, Hooks, Domains & Storage ─────
+
+  queryAuditLogs(params: Record<string, unknown>) { return this.platform.queryAuditLogs(params); }
+  getAuditLog(logId: string) { return this.platform.getAuditLog(logId); }
+  recordAuditEvent(event: SupaCloudAuditEvent, idempotencyKey?: string) { return this.platform.recordAuditEvent(event, idempotencyKey); }
+  exportAuditLogs(params: Record<string, unknown>) { return this.platform.exportAuditLogs(params); }
+  getAuditExport(exportId: string) { return this.platform.getAuditExport(exportId); }
+  downloadAuditExport(exportId: string) { return this.platform.downloadAuditExport(exportId); }
+  getAuditIntegrity() { return this.platform.getAuditIntegrity(); }
+  listWebhooks() { return this.platform.listWebhooks(); }
+  createWebhook(data: Record<string, unknown>) { return this.platform.createWebhook(data); }
+  getWebhook(webhookId: string) { return this.platform.getWebhook(webhookId); }
+  updateWebhook(webhookId: string, data: Record<string, unknown>) { return this.platform.updateWebhook(webhookId, data); }
+  deleteWebhook(webhookId: string) { return this.platform.deleteWebhook(webhookId); }
+  rotateWebhookSecret(webhookId: string) { return this.platform.rotateWebhookSecret(webhookId); }
+  listWebhookLogs(webhookId: string, params: Record<string, unknown> = {}) { return this.platform.listWebhookLogs(webhookId, params); }
+  testWebhook(webhookId: string) { return this.platform.testWebhook(webhookId); }
+  enqueueWebhookEvent(event: ManagedWebhookEvent) { return this.platform.enqueueWebhookEvent(event); }
+  listWebhookDeliveries(webhookId: string, params: Record<string, unknown> = {}) { return this.platform.listWebhookDeliveries(webhookId, params); }
+  getWebhookDelivery(webhookId: string, deliveryId: string) { return this.platform.getWebhookDelivery(webhookId, deliveryId); }
+  replayWebhookDelivery(webhookId: string, deliveryId: string) { return this.platform.replayWebhookDelivery(webhookId, deliveryId); }
+  listTenantMembers(params: Record<string, unknown> = {}) { return this.platform.listTenantMembers(params); }
+  updateTenantMember(memberId: string, data: Record<string, unknown>) { return this.platform.updateTenantMember(memberId, data); }
+  removeTenantMember(memberId: string) { return this.platform.removeTenantMember(memberId); }
+  listTenantInvitations(params: Record<string, unknown> = {}) { return this.platform.listTenantInvitations(params); }
+  createTenantInvitation(data: Record<string, unknown>) { return this.platform.createTenantInvitation(data); }
+  verifySignupInvitation(data: { invitation_id?: string; invitation_token?: string; email?: string | null }) {
+    return this.platform.verifySignupInvitation(data);
+  }
+  getAuthHookStatus(hookName: string) { return this.platform.getAuthHookStatus(hookName); }
+  getAuthHooks() { return this.platform.getAuthHooks(); }
+  updateAuthHooks(authHooks: Record<string, unknown>) { return this.platform.updateAuthHooks(authHooks); }
+  verifyAuthHook(hookName: string) { return this.platform.verifyAuthHook(hookName); }
+  verifyAuthHookMessage(hookName: string, message: {
     webhook_id: string;
     webhook_timestamp: string;
     webhook_signature: string;
     body_base64: string;
-  }): Promise<{ verified: boolean; consumed: boolean; reason_code: string | null }> {
-    const payload = await this.request(
-      `/v1/projects/${this.projectRef}/auth/hooks/${pathSegment(hookName)}/messages/verify`,
-      { method: 'POST', body: JSON.stringify(message) },
-    );
-    try {
-      return decodeSchema(ServerHookVerificationSchema, payload);
-    } catch {
-      throw new Error('SupaCloud auth hook verification response has an invalid shape');
-    }
+  }) { return this.platform.verifyAuthHookMessage(hookName, message); }
+  checkCustomDomain(domain: string) { return this.platform.checkCustomDomain(domain); }
+  listStorageBuckets() { return this.platform.listStorageBuckets(); }
+  getStorageBucket(bucketId: string) { return this.platform.getStorageBucket(bucketId); }
+  createStorageBucket(bucketId: string, options?: { public?: boolean; fileSizeLimit?: number }) {
+    return this.platform.createStorageBucket(bucketId, options);
   }
-
-  async checkCustomDomain(domain: string) {
-    return this.request(`/v1/projects/${this.projectRef}/domains/${encodeURIComponent(domain)}/health`);
+  deleteStorageBucket(bucketId: string) { return this.platform.deleteStorageBucket(bucketId); }
+  uploadFile(bucketId: string, filePath: string, file: File | Blob, contentType: string) {
+    return this.platform.uploadFile(bucketId, filePath, file, contentType);
   }
-
-  // ─── Storage ──────────────────────────────────────────────────────
-  // Uses Supabase Storage API via Kong or direct URL.
-  // The project service-role key gives full bucket access.
-
-  async listStorageBuckets() {
-    const storageToken = this.requiredStorageToken();
-    const url = `${this.storageUrl}/storage/v1/bucket`;
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${storageToken}` },
-    });
-    if (!res.ok) throw new Error(`Storage list buckets: ${res.status}`);
-    return decodeUpstream(Type.Array(StorageBucketSchema), await res.json());
+  deleteFile(bucketId: string, filePaths: string[]) { return this.platform.deleteFile(bucketId, filePaths); }
+  downloadFile(bucketId: string, filePath: string) { return this.platform.downloadFile(bucketId, filePath); }
+  createSignedUrl(bucketId: string, filePath: string, expiresIn: number = 3600) {
+    return this.platform.createSignedUrl(bucketId, filePath, expiresIn);
   }
-
-  async getStorageBucket(bucketId: string) {
-    const storageToken = this.requiredStorageToken();
-    const path = `/storage/v1/bucket/${bucketId}`;
-    const url = `${this.storageUrl}${path}`;
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${storageToken}` },
-    });
-    if (!res.ok) {
-      throw new SupaCloudApiError(res.status, await res.text(), path);
-    }
-    return decodeUpstream(StorageBucketSchema, await res.json());
-  }
-
-  async createStorageBucket(bucketId: string, options?: { public?: boolean; fileSizeLimit?: number }) {
-    const storageToken = this.requiredStorageToken();
-    const path = '/storage/v1/bucket';
-    const url = `${this.storageUrl}${path}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${storageToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        id: bucketId,
-        name: bucketId,
-        public: options?.public ?? false,
-        file_size_limit: options?.fileSizeLimit,
-      }),
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      throw new SupaCloudApiError(res.status, body, path);
-    }
-    return decodeUpstream(StorageBucketSchema, await res.json());
-  }
-
-  async deleteStorageBucket(bucketId: string) {
-    const storageToken = this.requiredStorageToken();
-    const url = `${this.storageUrl}/storage/v1/bucket/${bucketId}`;
-    const res = await fetch(url, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${storageToken}` },
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      throw new Error(`Storage delete bucket: ${res.status} ${body}`);
-    }
-    return decodeUpstream(JsonValueSchema, await res.json());
-  }
-
-  /**
-   * Upload a file to Supabase Storage.
-   * Returns the public URL if the bucket is public, or the key path.
-   */
-  async uploadFile(bucketId: string, filePath: string, file: File | Blob, contentType: string): Promise<{ key: string; url?: string }> {
-    const storageToken = this.requiredStorageToken();
-    const path = `/storage/v1/object/${storageObjectPath(bucketId, filePath)}`;
-    const url = `${this.storageUrl}${path}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${storageToken}`,
-        'Content-Type': contentType,
-        'x-upsert': 'true',
-      },
-      body: file,
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      throw new SupaCloudApiError(res.status, body, path);
-    }
-    const result = decodeUpstream(StorageUploadReceiptSchema, await res.json());
-    const key = result.Key ?? `${bucketId}/${filePath}`;
-    return { key };
-  }
-
-  /**
-   * Delete a file from Supabase Storage.
-   */
-  async deleteFile(bucketId: string, filePaths: string[]) {
-    const storageToken = this.requiredStorageToken();
-    const url = `${this.storageUrl}/storage/v1/object/${storageBucketSegment(bucketId)}`;
-    const res = await fetch(url, {
-      method: 'DELETE',
-      headers: {
-        Authorization: `Bearer ${storageToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ prefixes: filePaths }),
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      throw new Error(`Storage delete: ${res.status} ${body}`);
-    }
-    return decodeUpstream(JsonValueSchema, await res.json());
-  }
-
-  async downloadFile(bucketId: string, filePath: string): Promise<Response> {
-    const storageToken = this.requiredStorageToken();
-    const url = `${this.storageUrl}/storage/v1/object/authenticated/${storageObjectPath(bucketId, filePath)}`;
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${storageToken}` },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      throw new SupaCloudApiError(res.status, body, `/storage/v1/object/authenticated/${bucketId}`);
-    }
-    return res;
-  }
-
-  /**
-   * Get a signed URL for private bucket access.
-   */
-  async createSignedUrl(bucketId: string, filePath: string, expiresIn: number = 3600): Promise<string> {
-    const storageToken = this.requiredStorageToken();
-    const objectPath = storageObjectPath(bucketId, filePath);
-    const safeExpiresIn = storageSignedUrlExpiry(expiresIn);
-    const url = `${this.storageUrl}/storage/v1/object/sign/${objectPath}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${storageToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ expiresIn: safeExpiresIn }),
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      throw new Error(`Storage sign URL: ${res.status} ${body}`);
-    }
-    const result = decodeUpstream(StorageSignedReceiptSchema, await res.json());
-    return storageSignedUrl(result.signedURL, this.storageUrl);
-  }
-
-  /**
-   * Get the public URL for a file in a public bucket.
-   */
-  getPublicUrl(bucketId: string, filePath: string): string {
-    return `${this.storageUrl}/storage/v1/object/public/${storageObjectPath(bucketId, filePath)}`;
-  }
-
-  private requiredStorageToken(): string {
-    if (!this.storageToken) throw new Error('SUPABASE_SERVICE_ROLE_KEY is required for Storage operations');
-    return this.storageToken;
-  }
+  getPublicUrl(bucketId: string, filePath: string): string { return this.platform.getPublicUrl(bucketId, filePath); }
 }
 
 // Singleton (default projectRef from env)
