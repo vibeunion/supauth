@@ -9,6 +9,7 @@
   import DetailTabs from "#lib/components/DetailTabs.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
   import { t } from "#lib/i18n.js";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { createDurableMutationLockStore } from "#lib/mutation-reconciliation.js";
   import {
     collectionItems,
@@ -147,9 +148,9 @@
     );
   }
 
-  function acknowledgeRevocation(action: RevocationAction, targetId: string) {
-    if (!confirm(t("I have reconciled the authoritative role state."))) return;
-    if (!confirm(t("Allow this role revocation to run again?"))) return;
+  async function acknowledgeRevocation(action: RevocationAction, targetId: string) {
+    if (!(await confirm(t("I have reconciled the authoritative role state.")))) return;
+    if (!(await confirm(t("Allow this role revocation to run again?")))) return;
     clearRevocation(action, targetId);
   }
 
@@ -251,7 +252,7 @@
     if (revocationUnknown("delete-permission", permissionId)) return;
     const mutationContext = currentMutationContext();
     if (!mutationContext) return;
-    if (!confirm(t("Delete this role permission?"))) return;
+    if (!(await confirm(t("Delete this role permission?")))) return;
     const operation = mutationTracker.begin(mutationContext);
     error = null;
     let deletionMayHaveCommitted = false;
@@ -317,7 +318,7 @@
     if (revocationUnknown("revoke-assignment", targetId)) return;
     const mutationContext = currentMutationContext();
     if (!mutationContext) return;
-    if (!confirm(t("Revoke this role assignment?"))) return;
+    if (!(await confirm(t("Revoke this role assignment?")))) return;
     const operation = mutationTracker.begin(mutationContext);
     error = null;
     let revocationMayHaveCommitted = false;

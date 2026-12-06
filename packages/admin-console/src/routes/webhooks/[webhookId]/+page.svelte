@@ -10,6 +10,7 @@
   import DetailTabs from "#lib/components/DetailTabs.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
   import { t } from "#lib/i18n.js";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import {
     createDurableMutationLockStore,
     validatedWebhookCommandAck,
@@ -126,9 +127,9 @@
     );
   }
 
-  function acknowledgeWebhookMutation(action: WebhookAction, resourceId: string) {
-    if (!confirm(t("I have reconciled the authoritative webhook state."))) return;
-    if (!confirm(t("Allow this high-impact webhook action to run again?"))) return;
+  async function acknowledgeWebhookMutation(action: WebhookAction, resourceId: string) {
+    if (!(await confirm(t("I have reconciled the authoritative webhook state.")))) return;
+    if (!(await confirm(t("Allow this high-impact webhook action to run again?")))) return;
     clearWebhookMutationLock(action, resourceId);
   }
 
@@ -276,7 +277,7 @@
       return;
     const mutationContext = currentMutationContext();
     if (!mutationContext) return;
-    if (!confirm(t("Rotate webhook secret? The old secret will be invalidated."))) {
+    if (!(await confirm(t("Rotate webhook secret? The old secret will be invalidated.")))) {
       return;
     }
     const operation = mutationTracker.begin(mutationContext);
@@ -449,7 +450,7 @@
       webhookMutationLocked("replay", mutationResourceId)
     )
       return;
-    if (!confirm(t("Replay this webhook delivery? This sends it again."))) return;
+    if (!(await confirm(t("Replay this webhook delivery? This sends it again.")))) return;
     const replayOperation = replayOperations.begin(mutationResourceId);
     if (!replayOperation) return;
     const operation = mutationTracker.begin(mutationContext);

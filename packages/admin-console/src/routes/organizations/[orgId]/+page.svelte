@@ -11,6 +11,7 @@
   import DetailTabs from "#lib/components/DetailTabs.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
   import { t } from "#lib/i18n.js";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import {
     capabilityAvailable,
     collectionItems,
@@ -168,11 +169,11 @@
     );
   }
 
-  function acknowledgeRemoval(action: RemovalAction, targetId: string) {
-    if (!confirm(t("I have reconciled the authoritative organization state."))) {
+  async function acknowledgeRemoval(action: RemovalAction, targetId: string) {
+    if (!(await confirm(t("I have reconciled the authoritative organization state.")))) {
       return;
     }
-    if (!confirm(t("Allow this organization removal to run again?"))) return;
+    if (!(await confirm(t("Allow this organization removal to run again?")))) return;
     clearRemoval(action, targetId);
   }
 
@@ -433,7 +434,7 @@
     if (removalUnknown("remove-member", userId)) return;
     const mutationContext = currentMutationContext();
     if (!mutationContext) return;
-    if (!confirm(t("Remove this member from the organization?"))) return;
+    if (!(await confirm(t("Remove this member from the organization?")))) return;
     const operation = mutationTracker.begin(mutationContext);
     error = null;
     let removalMayHaveCommitted = false;
@@ -497,7 +498,7 @@
     if (removalUnknown("unlink-application", appId)) return;
     const mutationContext = currentMutationContext();
     if (!mutationContext) return;
-    if (!confirm(t("Remove this application's organization access?"))) return;
+    if (!(await confirm(t("Remove this application's organization access?")))) return;
     const operation = mutationTracker.begin(mutationContext);
     error = null;
     let removalMayHaveCommitted = false;

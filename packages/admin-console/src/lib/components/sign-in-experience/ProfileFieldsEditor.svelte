@@ -5,10 +5,9 @@
   import { errorMessage } from '#lib/resource-page.js';
   import { onMount } from 'svelte';
   import { deleteTenantConfig, listTenantConfigs, upsertTenantConfig } from '#lib/api/client.js';
+  import { confirm } from '#lib/confirm-dialog.svelte.js';
   import { t } from '#lib/i18n.js';
-  import { Button } from '@svadmin/ui';
-  import { Input } from '@svadmin/ui';
-  import { Textarea } from '@svadmin/ui';
+  import { Button, Input, Textarea, notification } from '@svadmin/ui';
 
   let loading = $state(true);
   let saving = $state(false);
@@ -38,6 +37,7 @@
         value: decodeSchema(JsonObjectSchema, JSON.parse(fieldDefinition)),
       });
       await loadProfileFields();
+      notification.success(t('toast.saved'));
     } catch (requestError) {
       error = requestError instanceof SyntaxError ? t('profileFields.invalidJson') : errorMessage(requestError);
     }
@@ -45,10 +45,11 @@
   }
 
   async function removeProfileField(profileField: AdminEndpointResult<'listTenantConfigs'>['items'][number]) {
-    if (!confirm(t('profileFields.deleteConfirm'))) return;
+    if (!(await confirm(t('profileFields.deleteConfirm')))) return;
     try {
       await deleteTenantConfig('profile_field', profileField.key);
       await loadProfileFields();
+      notification.success(t('toast.deleted'));
     } catch (requestError) {
       error = errorMessage(requestError);
     }

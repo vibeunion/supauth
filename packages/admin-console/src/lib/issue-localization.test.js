@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { t } from "./i18n.js";
+import { ensureLocaleLoaded, t } from "./i18n.js";
 
-test("localizes the issue-facing JWT, Webhook, audit, and tenant labels", () => {
+test("localizes the issue-facing JWT, Webhook, audit, and tenant labels", async () => {
+  await ensureLocaleLoaded("zh-CN");
   const previousStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,

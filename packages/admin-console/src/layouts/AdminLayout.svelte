@@ -4,10 +4,26 @@
   import { page } from '$app/state';
   import { onMount, tick, type Snippet } from 'svelte';
   import { getAuthProvider, type Identity } from '@svadmin/core';
-  import { ActionPalette, Breadcrumbs, Button, StatusPill } from '@svadmin/ui';
+  import {
+    ActionPalette,
+    Breadcrumbs,
+    Button,
+    ConfirmDialog,
+    NotificationHost,
+    StatusPill,
+    createNotificationController,
+    provideNotificationController,
+  } from '@svadmin/ui';
   import { t } from '#lib/i18n.js';
   import { createAdminLogoutController } from '#lib/admin-logout.js';
   import { brand, loadBrand } from '#lib/brand.svelte.js';
+  import { localeState, syncInitialLocale, toggleConsoleLocale } from '#lib/locale.svelte.js';
+  import {
+    cancelConfirmDialog,
+    confirmDialogState,
+    registerConfirmDialogHost,
+    resolveConfirmDialog,
+  } from '#lib/confirm-dialog.svelte.js';
   import {
     buildConsoleCommandActions,
     buildConsoleQuickJumpItems,
@@ -34,14 +50,19 @@
 
   // 启动时拉取系统品牌名（sign-in-experience.page_title）
   loadBrand();
+  provideNotificationController(createNotificationController());
 
-  const breadcrumbs = $derived(
-    resolveConsoleBreadcrumbs(page.url.pathname, base, t),
-  );
-  const quickJumpActions = $derived([
-    ...buildConsoleQuickJumpItems(base, t),
-    ...buildConsoleCommandActions(base, t),
-  ]);
+  const breadcrumbs = $derived.by(() => {
+    void localeState.current;
+    return resolveConsoleBreadcrumbs(page.url.pathname, base, t);
+  });
+  const quickJumpActions = $derived.by(() => {
+    void localeState.current;
+    return [
+      ...buildConsoleQuickJumpItems(base, t),
+      ...buildConsoleCommandActions(base, t),
+    ];
+  });
 
   const logoutController = createAdminLogoutController({
     initializeProvider: initializeAdminAuthProvider,
@@ -146,14 +167,7 @@
       return;
     }
     if (actionId === 'action:toggle-locale') {
-      try {
-        const stored = window.localStorage.getItem('supaoauth.locale') || document.documentElement.lang || '';
-        const nextLocale = stored.toLowerCase().startsWith('zh') ? 'en' : 'zh-CN';
-        window.localStorage.setItem('supaoauth.locale', nextLocale);
-      } catch {
-        // Ignore storage write failures.
-      }
-      window.location.reload();
+      void toggleConsoleLocale();
       return;
     }
     void goto(resolveConsolePath(actionId, base));
@@ -233,6 +247,8 @@
   });
 
   onMount(() => {
+    syncInitialLocale();
+    registerConfirmDialogHost(true);
     loadCollapsedSections();
     void loadCurrentIdentity();
     const desktopQuery = window.matchMedia('(min-width: 768px)');
@@ -240,11 +256,16 @@
       if (event.matches) void closeMobileNavigationForDesktop();
     };
     desktopQuery.addEventListener('change', handleBreakpointChange);
-    return () => desktopQuery.removeEventListener('change', handleBreakpointChange);
+    return () => {
+      registerConfirmDialogHost(false);
+      desktopQuery.removeEventListener('change', handleBreakpointChange);
+    };
   });
 </script>
 
 <svelte:window onkeydown={handleWindowKeydown} />
+
+{#key localeState.current}
 
 {#snippet navigationPanel(sectionIdPrefix: string)}
   <div class="flex h-[70px] shrink-0 flex-col justify-center border-b border-surface-100 px-6">
@@ -400,15 +421,26 @@
       <div class="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-surface-200/80 pb-3">
           <Breadcrumbs items={breadcrumbs} class="mb-0" />
-          <button
-            type="button"
-            data-quick-jump-trigger
-            onclick={() => (quickJumpOpen = true)}
-            class="inline-flex items-center gap-2 rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-surface-600 shadow-2xs transition-colors hover:border-surface-300 hover:text-surface-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
-          >
-            <span>{t('layout.quickJump')}</span>
-            <kbd class="rounded border border-surface-200 bg-surface-50 px-1.5 py-0.5 font-mono text-[10px] text-surface-500">⌘K</kbd>
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              data-locale-toggle
+              aria-label={t('layout.action.toggleLocale')}
+              onclick={() => void toggleConsoleLocale()}
+              class="inline-flex items-center rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-surface-600 shadow-2xs transition-colors hover:border-surface-300 hover:text-surface-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+            >
+              {localeState.current === 'zh-CN' ? 'EN' : '中文'}
+            </button>
+            <button
+              type="button"
+              data-quick-jump-trigger
+              onclick={() => (quickJumpOpen = true)}
+              class="inline-flex items-center gap-2 rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-surface-600 shadow-2xs transition-colors hover:border-surface-300 hover:text-surface-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+            >
+              <span>{t('layout.quickJump')}</span>
+              <kbd class="rounded border border-surface-200 bg-surface-50 px-1.5 py-0.5 font-mono text-[10px] text-surface-500">⌘K</kbd>
+            </button>
+          </div>
         </div>
         {@render children()}
       </div>
@@ -454,3 +486,17 @@
   placeholder={t('layout.quickJumpPlaceholder')}
   onExecuteAction={handleQuickJumpExecute}
 />
+
+<ConfirmDialog
+  open={confirmDialogState.open}
+  title={confirmDialogState.title}
+  message={confirmDialogState.message}
+  confirmText={confirmDialogState.confirmText}
+  cancelText={confirmDialogState.cancelText}
+  variant={confirmDialogState.variant}
+  onconfirm={resolveConfirmDialog}
+  oncancel={cancelConfirmDialog}
+/>
+{/key}
+
+<NotificationHost />

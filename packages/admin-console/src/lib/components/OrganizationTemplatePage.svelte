@@ -4,6 +4,7 @@
   import type { AdminEndpointResult } from "@supauth/shared";
   import { errorMessage } from "#lib/resource-page.js";
   import { onMount } from "svelte";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { t } from "#lib/i18n.js";
   import RequestState from "#lib/components/RequestState.svelte";
   import {
@@ -196,7 +197,7 @@
       error = t("orgTemplates.deleteProtected");
       return;
     }
-    if (!confirm(t("Delete this template?"))) return;
+    if (!(await confirm(t("Delete this template?")))) return;
     deletingTemplateId = template.id;
     error = null;
     try {

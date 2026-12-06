@@ -5,6 +5,7 @@
   import { onMount } from "svelte";
   import { resolve } from "#lib/sveltekit-paths.js";
   import RequestState from "#lib/components/RequestState.svelte";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import {
     createOrganization,
     deleteOrganization,
@@ -219,17 +220,17 @@
     organizationMutationPending = nextPending;
   }
 
-  function acknowledgeOrganizationMutation(lock: OrganizationMutationLock) {
+  async function acknowledgeOrganizationMutation(lock: OrganizationMutationLock) {
     if (!mutationStorageReady) return;
     if (
-      !confirm(
+      !(await confirm(
         t("mutation.verifyAuthoritative", {
           resource: t("organizations.title"),
         }),
-      )
+      ))
     )
       return;
-    if (!confirm(t("mutation.allowRetry"))) return;
+    if (!(await confirm(t("mutation.allowRetry")))) return;
     clearOrganizationMutationLock(lock);
   }
 
@@ -434,7 +435,7 @@
   }
 
   async function removeOrganization(organizationId: string) {
-    if (!confirm(t("organizations.deleteConfirm"))) return;
+    if (!(await confirm(t("organizations.deleteConfirm")))) return;
     const operation = beginOrganizationMutation({
       action: "delete",
       resourceId: organizationId,

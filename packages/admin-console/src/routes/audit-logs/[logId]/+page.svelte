@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import { CopyButton } from "@svadmin/ui";
   import type { AdminEndpointResult } from "@supauth/shared";
   import type { ResourceLoadContext } from "#lib/resource-page.js";
   import { page } from "$app/state";
@@ -58,10 +60,16 @@
     class="text-sm font-medium text-brand-700 hover:text-brand-900"
     >← {t("Audit Logs")}</a
   >
-  <h2 class="mt-4 text-2xl font-bold text-surface-950">
-    {t("audit.detailTitle")}
-  </h2>
-  <p class="mt-1 break-all font-mono text-xs text-surface-500">{logId}</p>
+  <ContentPageHeader
+    title={t("audit.detailTitle")}
+    description={logId}
+    headingLevel="h2"
+    class="mt-3"
+  >
+    {#snippet actions()}
+      <CopyButton value={logId} description={t("ID")} />
+    {/snippet}
+  </ContentPageHeader>
 </div>
 
 <RequestState {loading} {error} onRetry={loadEntry}>

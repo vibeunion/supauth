@@ -9,6 +9,7 @@ import type {
 import { t } from "#lib/i18n.js";
 import { PERMISSION_CATALOG, permissionMeta } from "#lib/permission-catalog.js";
 import { resolve } from "#lib/sveltekit-paths.js";
+import { confirm } from "#lib/confirm-dialog.svelte.js";
 
 export const riskPatterns = [
   { pattern: /^security\.manage$/, weight: 4 },
@@ -93,7 +94,7 @@ export function riskyPermissionNames(names: string[]) {
   });
 }
 
-export function confirmPermissionChange(action: string, names: string[]) {
+export async function confirmPermissionChange(action: string, names: string[]) {
   const risky = riskyPermissionNames(names);
   if (names.length <= 1 && risky.length === 0) return true;
   const message =

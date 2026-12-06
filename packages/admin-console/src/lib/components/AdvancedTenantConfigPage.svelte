@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import { FeedbackNotice, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { decodeSchema, JsonObjectSchema, type AdminEndpointResult } from '@supauth/shared';
   import { errorMessage } from '#lib/resource-page.js';
   type TenantConfig = AdminEndpointResult<'listTenantConfigs'>['items'][number];
   import { onMount } from 'svelte';
+  import { confirm } from '#lib/confirm-dialog.svelte.js';
   import { t } from '#lib/i18n.js';
   import { parseTenantConfigValue } from '#lib/tenant-settings.js';
   import { listTenantConfigs, upsertTenantConfig, deleteTenantConfig, checkTenantDomain } from '#lib/api/client.js';
@@ -45,18 +46,20 @@
         enabled: form.enabled,
       });
       await load();
+      notification.success(t('toast.saved'));
     } catch (e) {
       error = errorMessage(e);
     }
   }
 
   async function handleDelete(config: TenantConfig) {
-    if (!confirm(t('Delete this tenant configuration?'))) return;
+    if (!(await confirm(t('Delete this tenant configuration?')))) return;
     try {
       const configType = tenantConfigType(config);
       if (!configType) throw new Error(t('tenant.advanced.invalidJson'));
       await deleteTenantConfig(configType, config.key);
       await load();
+      notification.success(t('toast.deleted'));
     } catch (e) {
       error = errorMessage(e);
     }
@@ -106,7 +109,10 @@
 </div>
 
 {#if loading}
-  <p class="text-surface-400">{t('Loading...')}</p>
+  <div class="space-y-3" aria-busy="true">
+    <div class="h-24 animate-pulse rounded-xl border border-surface-200 bg-white"></div>
+    <div class="h-24 animate-pulse rounded-xl border border-surface-200 bg-white"></div>
+  </div>
 {:else}
   <div class="space-y-3">
     {#each configs as config (config.id)}

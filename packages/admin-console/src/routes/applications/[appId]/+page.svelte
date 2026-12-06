@@ -12,6 +12,7 @@
   import OneTimeSecret from "#lib/components/OneTimeSecret.svelte";
   import { AdminApiError } from "#lib/admin-api.js";
   import { t } from "#lib/i18n.js";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { createDurableMutationLockStore } from "#lib/mutation-reconciliation.js";
   import {
     GOTRUE_OAUTH_GRANT_TYPES,
@@ -203,9 +204,9 @@
     );
   }
 
-  function acknowledgeApplicationMutation(action: ApplicationAction, resourceId: string) {
-    if (!confirm(t("I have verified the authoritative application state."))) return;
-    if (!confirm(t("Allow this high-impact application action to run again?"))) return;
+  async function acknowledgeApplicationMutation(action: ApplicationAction, resourceId: string) {
+    if (!(await confirm(t("I have verified the authoritative application state.")))) return;
+    if (!(await confirm(t("Allow this high-impact application action to run again?")))) return;
     clearApplicationMutationLock(action, resourceId);
   }
 
@@ -477,9 +478,9 @@
     const mutationContext = currentMutationContext();
     if (!mutationContext) return;
     if (
-      !confirm(
+      !(await confirm(
         t("Rotate client secret? The old secret will be invalidated immediately."),
-      )
+      ))
     )
       return;
     const operation = mutationTracker.begin(mutationContext);
@@ -563,7 +564,7 @@
     if (!mutationStorageReady || deletionOutcomeUnknown) return;
     const mutationContext = currentMutationContext();
     if (!mutationContext) return;
-    if (!confirm(t("Delete this application permanently?"))) return;
+    if (!(await confirm(t("Delete this application permanently?")))) return;
     const operation = mutationTracker.begin(mutationContext);
     if (!stageApplicationMutation("delete", operation.ownerContext.resourceId)) {
       mutationTracker.finish(operation);
@@ -631,7 +632,7 @@
     if (saving || !mutationStorageReady || clearSignInOutcomeUnknown) return;
     const mutationContext = currentMutationContext();
     if (!mutationContext) return;
-    if (!confirm(t("Clear this application's sign-in experience override?"))) return;
+    if (!(await confirm(t("Clear this application's sign-in experience override?")))) return;
     const operation = mutationTracker.begin(mutationContext);
     if (!stageApplicationMutation("clear-sign-in", operation.ownerContext.resourceId)) {
       mutationTracker.finish(operation);
@@ -708,7 +709,7 @@
       return;
     const mutationContext = currentMutationContext();
     if (!mutationContext) return;
-    if (!confirm(t("Unbind this API resource from the application?"))) return;
+    if (!(await confirm(t("Unbind this API resource from the application?")))) return;
     const operation = mutationTracker.begin(mutationContext);
     if (!stageApplicationMutation("unbind", mutationResourceId)) {
       mutationTracker.finish(operation);

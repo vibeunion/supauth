@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { t } from "./i18n.js";
+import { ensureLocaleLoaded, t } from "./i18n.js";
 import { blocklistHookReasonKey } from "../routes/security/blocklist-hook-reason.js";
 
 const securityPageSource = readFileSync(
@@ -109,7 +109,8 @@ describe("CNB issue 12 security policy", () => {
     );
   });
 
-  test("provides English and Chinese copy for every issue-facing label", () => {
+  test("provides English and Chinese copy for every issue-facing label", async () => {
+    await ensureLocaleLoaded("zh-CN");
     for (const [key, [english, chinese]] of Object.entries(ISSUE_FACING_COPY)) {
       locale = "en";
       expect(t(key)).toBe(english);

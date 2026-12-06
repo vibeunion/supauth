@@ -7,6 +7,7 @@
   import { resolve } from "#lib/sveltekit-paths.js";
   import RequestState from "#lib/components/RequestState.svelte";
   import { t } from "#lib/i18n.js";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { toggleWebhookCommand } from "#lib/webhook-toggle-command.js";
   import {
     createDurableMutationLockStore,
@@ -148,9 +149,9 @@
     );
   }
 
-  function acknowledgeWebhookMutation(action: WebhookAction, resourceId: string) {
-    if (!confirm(t("webhooks.confirmReviewedState"))) return;
-    if (!confirm(t("webhooks.confirmRetry"))) return;
+  async function acknowledgeWebhookMutation(action: WebhookAction, resourceId: string) {
+    if (!(await confirm(t("webhooks.confirmReviewedState")))) return;
+    if (!(await confirm(t("webhooks.confirmRetry")))) return;
     clearWebhookMutationLock(action, resourceId);
   }
 
@@ -551,7 +552,7 @@
       webhookMutationLocked("delete", id)
     )
       return;
-    if (!confirm(t("Delete this webhook?"))) return;
+    if (!(await confirm(t("Delete this webhook?")))) return;
     const operation = beginWebhookOperation(id, "delete");
     if (!operation) return;
     if (!stageWebhookMutation("delete", id)) {
@@ -679,7 +680,7 @@
     )
       return;
     if (
-      !confirm(t("Rotate webhook secret? The old secret will be invalidated."))
+      !(await confirm(t("Rotate webhook secret? The old secret will be invalidated.")))
     )
       return;
     const operation = beginWebhookOperation(whId, "rotate");
@@ -829,7 +830,7 @@
       webhookMutationLocked("replay", mutationResourceId)
     )
       return;
-    if (!confirm(t("Replay this webhook delivery? This sends it again."))) return;
+    if (!(await confirm(t("Replay this webhook delivery? This sends it again.")))) return;
     const operation = beginWebhookOperation(
       whId,
       "replay",

@@ -5,6 +5,7 @@
   import { decodeSchema, Type } from "@supauth/shared";
   import { onMount } from "svelte";
   import { resolve } from "#lib/sveltekit-paths.js";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { t } from "#lib/i18n.js";
   import { createDurableMutationLockStore } from "#lib/mutation-reconciliation.js";
   import {
@@ -287,11 +288,11 @@
     }
   }
 
-  function acknowledgeUnknownCreate() {
-    if (!confirm(t("I have reconciled the authoritative SSO configuration list."))) {
+  async function acknowledgeUnknownCreate() {
+    if (!(await confirm(t("I have reconciled the authoritative SSO configuration list.")))) {
       return;
     }
-    if (!confirm(t("Allow another enterprise SSO configuration create?"))) return;
+    if (!(await confirm(t("Allow another enterprise SSO configuration create?")))) return;
     clearCreateLock();
   }
 
@@ -473,7 +474,10 @@
 {/if}
 
 {#if loading}
-  <p class="text-surface-400">{t("Loading...")}</p>
+  <div class="space-y-3 rounded-xl border border-surface-200 bg-white p-6" aria-busy="true">
+    <div class="h-5 w-44 animate-pulse rounded bg-surface-100"></div>
+    <div class="h-12 animate-pulse rounded bg-surface-100"></div>
+  </div>
 {:else if configs.length === 0}
   <div
     class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center"

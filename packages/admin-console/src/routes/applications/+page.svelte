@@ -12,6 +12,7 @@
   import { adminEndpoints, decodeSchema, type SdkEndpointInput } from "@supauth/shared";
   import { onMount } from "svelte";
   import { page } from "$app/state";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { t } from "#lib/i18n.js";
   import { resolve } from "#lib/sveltekit-paths.js";
   import OneTimeSecret from "#lib/components/OneTimeSecret.svelte";
@@ -158,9 +159,9 @@
     );
   }
 
-  function acknowledgeApplicationMutation(action: ApplicationAction, appId: string) {
-    if (!confirm(t("I have verified the authoritative application state."))) return;
-    if (!confirm(t("Allow this high-impact application action to run again?"))) return;
+  async function acknowledgeApplicationMutation(action: ApplicationAction, appId: string) {
+    if (!(await confirm(t("I have verified the authoritative application state.")))) return;
+    if (!(await confirm(t("Allow this high-impact application action to run again?")))) return;
     if (!clearApplicationMutationLock(action, appId)) return;
     if (action === "rotate") {
       updateSecretRotation(appId, { outcomeUnknown: false });
@@ -391,11 +392,11 @@
     )
       return;
     if (
-      !confirm(
+      !(await confirm(
         t(
           "Rotate client secret? The old secret will be invalidated immediately.",
         ),
-      )
+      ))
     )
       return;
     const operation = secretRotationTracker.begin(appId);
@@ -460,7 +461,7 @@
       !mutationStorageReady
     )
       return;
-    if (!confirm(t("Delete this application?"))) return;
+    if (!(await confirm(t("Delete this application?")))) return;
     const operation = secretRotationTracker.begin(id, { action: "delete" });
     if (!operation) return;
     if (!stageApplicationMutation("delete", id)) {
@@ -693,7 +694,11 @@
 {/if}
 
 {#if loading}
-  <p class="text-surface-400">{t("Loading...")}</p>
+  <div class="space-y-3 rounded-xl border border-surface-200 bg-white p-6" aria-busy="true">
+    <div class="h-5 w-40 animate-pulse rounded bg-surface-100"></div>
+    <div class="h-12 animate-pulse rounded bg-surface-100"></div>
+    <div class="h-12 animate-pulse rounded bg-surface-100"></div>
+  </div>
 {:else if applications.length === 0}
   <div
     class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center"

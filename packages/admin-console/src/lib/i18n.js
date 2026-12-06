@@ -3,15 +3,15 @@ import {
   syncDocumentLocale,
 } from "./document-locale.js";
 import { en } from "./i18n/en.js";
-import { zhCN } from "./i18n/zh-CN.js";
 
 /** @type {Record<string, Record<string, string>>} */
 const dictionaries = {
   en,
   "en-US": en,
-  "zh-CN": zhCN,
-  zh: zhCN,
 };
+
+/** @type {Promise<void> | null} */
+let zhLoadPromise = null;
 
 function storedLocale() {
   try {
@@ -38,6 +38,32 @@ function localeCandidates() {
 function preferredLocale() {
   const locale = resolveDocumentLocale(localeCandidates());
   syncDocumentLocale(globalThis.document?.documentElement, locale);
+  return locale;
+}
+
+/**
+ * Lazily load non-default locale dictionaries before switching or rendering.
+ * @param {string | null | undefined} [targetLocale]
+ * @returns {Promise<string>}
+ */
+export async function ensureLocaleLoaded(targetLocale) {
+  const locale = targetLocale
+    ? resolveDocumentLocale([targetLocale])
+    : preferredLocale();
+  if (locale === "zh-CN" && !dictionaries["zh-CN"]) {
+    if (!zhLoadPromise) {
+      zhLoadPromise = import("./i18n/zh-CN.js")
+        .then((mod) => {
+          dictionaries["zh-CN"] = mod.zhCN;
+          dictionaries["zh"] = mod.zhCN;
+        })
+        .catch((error) => {
+          zhLoadPromise = null;
+          throw error;
+        });
+    }
+    await zhLoadPromise;
+  }
   return locale;
 }
 

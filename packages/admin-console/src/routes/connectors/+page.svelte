@@ -4,6 +4,7 @@
   import type { ConnectorView, ConnectorFactoryView, DurableMutationLocks, CollectionPayload, KeyedOperation } from "#lib/management-view-types.js";
   import { adminEndpoints, decodeSchema, Type } from "@supauth/shared";
   import { onMount } from "svelte";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { t } from "#lib/i18n.js";
   import { createDurableMutationLockStore } from "#lib/mutation-reconciliation.js";
   import {
@@ -400,9 +401,9 @@
     }
   }
 
-  function acknowledgeUnknownFactoryCreate() {
-    if (!confirm(t("I have reconciled the current connector list."))) return;
-    if (!confirm(t("Allow another connector factory create?"))) return;
+  async function acknowledgeUnknownFactoryCreate() {
+    if (!(await confirm(t("I have reconciled the current connector list.")))) return;
+    if (!(await confirm(t("Allow another connector factory create?")))) return;
     clearFactoryCreateLock();
   }
 
@@ -598,7 +599,11 @@
 </div>
 
 {#if loading}
-  <p class="text-surface-400">{t("Loading...")}</p>
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+    <div class="h-28 animate-pulse rounded-xl border border-surface-200 bg-white"></div>
+    <div class="h-28 animate-pulse rounded-xl border border-surface-200 bg-white"></div>
+    <div class="h-28 animate-pulse rounded-xl border border-surface-200 bg-white"></div>
+  </div>
 {:else}
   <h3 class="text-lg font-semibold text-surface-800 mb-3">
     {t("Factory Catalog")}

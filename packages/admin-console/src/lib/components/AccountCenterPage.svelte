@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CopyButton, StatusPill } from "@svadmin/ui";
+  import { CopyButton, FeedbackNotice, StatusPill } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { decodeSchema, JsonObjectSchema } from "@supauth/shared";
   import type { AccountCenterRow } from "./account-center-settings.js";
@@ -192,12 +192,7 @@
 </ContentPageHeader>
 
 {#if error}
-  <div
-    class="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 mb-4"
-    role="alert"
-  >
-    {error}
-  </div>
+  <FeedbackNotice message={error} tone="danger" priority="blocking" class="mb-4" />
 {/if}
 
 {#if success}
@@ -223,7 +218,10 @@
 {/if}
 
 {#if loading}
-  <p class="text-surface-400">{t("Loading...")}</p>
+  <div class="space-y-4" aria-busy="true">
+    <div class="h-24 animate-pulse rounded-xl border border-surface-200 bg-white p-6"></div>
+    <div class="h-40 animate-pulse rounded-xl border border-surface-200 bg-white p-6"></div>
+  </div>
 {:else}
   <div class="space-y-6">
     <section class="bg-white rounded-xl border border-surface-200 p-6">

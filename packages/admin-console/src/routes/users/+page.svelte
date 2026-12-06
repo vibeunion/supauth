@@ -11,6 +11,7 @@
   import { onMount, tick } from "svelte";
   import { resolve } from "#lib/sveltekit-paths.js";
   import { page } from "$app/state";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { t } from "#lib/i18n.js";
   import {
     collectionItems,
@@ -258,11 +259,11 @@
     userMutationPending = nextPending;
   }
 
-  function acknowledgeUserMutation(lock: UserMutationLock) {
+  async function acknowledgeUserMutation(lock: UserMutationLock) {
     if (!mutationStorageReady) return;
-    if (!confirm(t("mutation.verifyAuthoritative", { resource: t("Users") })))
+    if (!(await confirm(t("mutation.verifyAuthoritative", { resource: t("Users") }))))
       return;
-    if (!confirm(t("mutation.allowRetry"))) return;
+    if (!(await confirm(t("mutation.allowRetry")))) return;
     clearUserMutationLock(lock);
   }
 
@@ -691,7 +692,7 @@
     openMenuId = null;
     const wasSuspended = isSuspended(user);
     const shouldSuspend = !wasSuspended;
-    const ok = confirm(
+    const ok = await confirm(
       wasSuspended ? t("users.restoreConfirm") : t("Suspend this user?"),
     );
     if (!ok) return;
@@ -735,7 +736,7 @@
 
   async function handleDelete(user: UserView) {
     openMenuId = null;
-    if (!confirm(t("users.deleteConfirm"))) return;
+    if (!(await confirm(t("users.deleteConfirm")))) return;
     const operation = beginUserMutation({
       action: "delete",
       resourceId: user.id,
@@ -763,7 +764,7 @@
   async function handleResetFactor(factorId: string) {
     const userId = selectedUser?.id;
     if (!userId) return;
-    if (!confirm(t("users.resetFactorConfirm"))) return;
+    if (!(await confirm(t("users.resetFactorConfirm")))) return;
     const operation = beginUserMutation({
       action: "reset-factor",
       resourceId: `${userId}:${factorId}`,
@@ -1017,7 +1018,11 @@
 </DetailDrawer>
 
 {#if loading}
-  <p class="text-surface-400">{t("Loading...")}</p>
+  <div class="space-y-3 rounded-xl border border-surface-200 bg-white p-6" aria-busy="true">
+    <div class="h-5 w-36 animate-pulse rounded bg-surface-100"></div>
+    <div class="h-12 animate-pulse rounded bg-surface-100"></div>
+    <div class="h-12 animate-pulse rounded bg-surface-100"></div>
+  </div>
 {:else if filteredUsers.length === 0}
   <div
     class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center"

@@ -415,7 +415,12 @@
 </form>
 
 {#if loading}
-  <p class="text-surface-400">{t("Loading...")}</p>
+  <div class="space-y-3 rounded-xl border border-surface-200 bg-white p-6" aria-busy="true">
+    <div class="h-5 w-48 animate-pulse rounded bg-surface-100"></div>
+    <div class="h-10 animate-pulse rounded bg-surface-100"></div>
+    <div class="h-10 animate-pulse rounded bg-surface-100"></div>
+    <div class="h-10 animate-pulse rounded bg-surface-100"></div>
+  </div>
 {:else if entries.length === 0}
   <div class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center">
     <p class="text-surface-500">{t("No audit log entries")}</p>

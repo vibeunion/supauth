@@ -9,6 +9,7 @@
   import DetailTabs from "#lib/components/DetailTabs.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
   import { t } from "#lib/i18n.js";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { createDurableMutationLockStore } from "#lib/mutation-reconciliation.js";
   import {
     collectionItems,
@@ -127,9 +128,9 @@
     );
   }
 
-  function acknowledgeScopeDelete(scopeId: string) {
-    if (!confirm(t("I have reconciled the authoritative scope list."))) return;
-    if (!confirm(t("Allow this scope deletion to run again?"))) return;
+  async function acknowledgeScopeDelete(scopeId: string) {
+    if (!(await confirm(t("I have reconciled the authoritative scope list.")))) return;
+    if (!(await confirm(t("Allow this scope deletion to run again?")))) return;
     clearScopeDelete(scopeId);
   }
 
@@ -213,7 +214,7 @@
     if (scopeDeleteUnknown(scopeId)) return;
     const mutationContext = currentMutationContext();
     if (!mutationContext) return;
-    if (!confirm(t("Delete this API resource scope?"))) return;
+    if (!(await confirm(t("Delete this API resource scope?")))) return;
     const operation = mutationTracker.begin(mutationContext);
     error = null;
     let deletionMayHaveCommitted = false;

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 // @ts-check
 import { describe, expect, test } from "bun:test";
-import { t } from "./i18n.js";
+import { ensureLocaleLoaded, t } from "./i18n.js";
 import {
   createDurableMutationLockStore,
   reconciledCreatedApplication,
@@ -616,7 +616,8 @@ describe("mutation reconciliation", () => {
     expect(accountCenterPage).not.toContain("readBackError");
   });
 
-  test("describes the scoped sign-out boundary without denying revocation support", () => {
+  test("describes the scoped sign-out boundary without denying revocation support", async () => {
+    await ensureLocaleLoaded("zh-CN");
     expect(t("accountCenter.sessionsUnavailableTitle")).toBe(
       "Per-session management unavailable",
     );

@@ -7,7 +7,7 @@
   import { t } from '#lib/i18n.js';
   import { adminAuthModeLabelKey, securityWarningLabelKey } from '#lib/tenant-settings.js';
   import { getProject, getSecurityStatus, reconcileProject } from '#lib/api/client.js';
-  import { Button } from '@svadmin/ui';
+  import { Button, FeedbackNotice } from '@svadmin/ui';
 
   let project = $state<AdminEndpointResult<'getProject'> | null>(null);
   let security = $state<AdminEndpointResult<'getSecurityStatus'> | null>(null);
@@ -79,11 +79,14 @@
 </div>
 
 {#if error}
-  <div class="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 mb-4">{formatDiagnosticsError(error)}</div>
+  <FeedbackNotice message={formatDiagnosticsError(error)} tone="danger" priority="blocking" class="mb-4" />
 {/if}
 
 {#if loading}
-  <p class="text-surface-400">{t('Loading...')}</p>
+  <div class="space-y-4" aria-busy="true">
+    <div class="h-28 animate-pulse rounded-xl border border-surface-200 bg-white"></div>
+    <div class="h-28 animate-pulse rounded-xl border border-surface-200 bg-white"></div>
+  </div>
 {:else}
   <div class="space-y-6">
     <DataPanel title={t('Project Reconcile')} headingLevel="h3">

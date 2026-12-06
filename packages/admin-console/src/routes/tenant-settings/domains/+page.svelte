@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import { FeedbackNotice, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { AdminEndpointResult } from '@supauth/shared';
   import { errorMessage } from '#lib/resource-page.js';
@@ -7,6 +7,7 @@
   type DomainCheck = AdminEndpointResult<'checkTenantDomain'> | {status: 'error'; error: string};
   import { onMount } from 'svelte';
   import { checkTenantDomain, deleteTenantConfig, listTenantConfigs, upsertTenantConfig } from '#lib/api/client.js';
+  import { confirm } from '#lib/confirm-dialog.svelte.js';
   import { t } from '#lib/i18n.js';
 
   let loading = $state(true);
@@ -37,6 +38,7 @@
       await upsertTenantConfig('domain', normalizedDomain, { enabled: true, value: { domain: normalizedDomain } });
       domainName = '';
       await loadDomains();
+      notification.success(t('toast.saved'));
     } catch (requestError) {
       error = errorMessage(requestError);
     }
@@ -52,10 +54,11 @@
   }
 
   async function removeDomain(domainConfig: Domain) {
-    if (!confirm(t('tenant.domainDeleteConfirm'))) return;
+    if (!(await confirm(t('tenant.domainDeleteConfirm')))) return;
     try {
       await deleteTenantConfig('domain', domainConfig.key);
       await loadDomains();
+      notification.success(t('toast.deleted'));
     } catch (requestError) {
       error = errorMessage(requestError);
     }

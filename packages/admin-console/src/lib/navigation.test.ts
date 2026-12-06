@@ -63,7 +63,7 @@ describe('admin navigation', () => {
     expect(resolveConsoleBreadcrumbs('/admin/applications/app-123/settings', '/admin', tr)).toEqual([
       { label: 'nav.section.authentication' },
       { label: 'nav.applications', href: '/admin/applications' },
-      { label: 'settings' },
+      { label: 'detail.settings' },
     ]);
     expect(resolveConsoleBreadcrumbs('/admin/dashboard', '/admin', tr)).toEqual([
       { label: 'nav.section.overview' },
@@ -85,32 +85,32 @@ describe('admin navigation', () => {
     expect(resolveConsoleBreadcrumbs('/admin/users/usr-1/roles', '/admin', tr)).toEqual([
       { label: 'nav.section.users' },
       { label: 'nav.users', href: '/admin/users' },
-      { label: 'roles' },
+      { label: 'detail.roles' },
     ]);
     expect(resolveConsoleBreadcrumbs('/admin/roles/role-1/permissions', '/admin', tr)).toEqual([
       { label: 'nav.section.authorization' },
       { label: 'nav.roles', href: '/admin/roles' },
-      { label: 'permissions' },
+      { label: 'detail.permissions' },
     ]);
     expect(resolveConsoleBreadcrumbs('/admin/webhooks/wh-1/deliveries', '/admin', tr)).toEqual([
       { label: 'nav.section.developer' },
       { label: 'nav.webhooks', href: '/admin/webhooks' },
-      { label: 'deliveries' },
+      { label: 'nav.tab.deliveries' },
     ]);
     expect(resolveConsoleBreadcrumbs('/admin/api-resources/res-1/general', '/admin', tr)).toEqual([
       { label: 'nav.section.authorization' },
       { label: 'nav.resources', href: '/admin/api-resources' },
-      { label: 'general' },
+      { label: 'detail.general' },
     ]);
     expect(resolveConsoleBreadcrumbs('/admin/enterprise-sso/sso-1/connection', '/admin', tr)).toEqual([
       { label: 'nav.section.authentication' },
       { label: 'nav.enterpriseSso', href: '/admin/enterprise-sso' },
-      { label: 'connection' },
+      { label: 'detail.connection' },
     ]);
     expect(resolveConsoleBreadcrumbs('/admin/organizations/org-1/settings', '/admin', tr)).toEqual([
       { label: 'nav.section.users' },
       { label: 'nav.organizations', href: '/admin/organizations' },
-      { label: 'settings' },
+      { label: 'detail.settings' },
     ]);
     expect(resolveConsoleBreadcrumbs('/admin/audit-logs/log-42', '/admin', tr)).toEqual([
       { label: 'nav.section.developer' },

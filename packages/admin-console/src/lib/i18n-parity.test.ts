@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { en } from "./i18n/en.js";
 import { zhCN } from "./i18n/zh-CN.js";
+import { ensureLocaleLoaded, t } from "./i18n.js";
 
 const NAMESPACED_KEY_PATTERN = /^[a-z][a-zA-Z0-9]*\.[a-zA-Z0-9_.-]+$/;
 const TRANSLATION_LITERAL_PATTERN =
@@ -75,5 +76,34 @@ describe("i18n namespaced dictionary parity", () => {
 
     expect(undefinedInEn).toEqual([]);
     expect(undefinedInZh).toEqual([]);
+  });
+
+  it("loads zh-CN lazily via ensureLocaleLoaded before resolving Chinese copy", async () => {
+    const resolved = await ensureLocaleLoaded("zh-CN");
+    expect(resolved).toBe("zh-CN");
+    expect(typeof zhCN["layout.quickJump"]).toBe("string");
+    const originalStorage = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "localStorage",
+    );
+    try {
+      Object.defineProperty(globalThis, "localStorage", {
+        configurable: true,
+        value: {
+          getItem(key: string) {
+            return key === "supaoauth.locale" ? "zh-CN" : null;
+          },
+        },
+      });
+      expect<string | undefined>(t("layout.quickJump")).toBe(
+        zhCN["layout.quickJump"],
+      );
+    } finally {
+      if (originalStorage) {
+        Object.defineProperty(globalThis, "localStorage", originalStorage);
+      } else {
+        Reflect.deleteProperty(globalThis, "localStorage");
+      }
+    }
   });
 });

@@ -5,6 +5,7 @@
   import { onDestroy, onMount, tick } from "svelte";
   import { page } from "$app/state";
   import { resolve } from "#lib/sveltekit-paths.js";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { t } from "#lib/i18n.js";
   import {
     applicationId,
@@ -734,9 +735,9 @@
   async function handleDelete(role: RoleView) {
     if (saving) return;
     if (
-      !confirm(
+      !(await confirm(
         t("Delete this role? All permissions and assignments will be removed."),
-      )
+      ))
     )
       return;
     const operation = mutationTracker.begin(roleListMutationContext(role.id));
@@ -855,7 +856,7 @@
     if (saving) return;
     const removing = permissionNames(role).has(permission.name);
     const action = removing ? t("roles.revokeAction") : t("roles.grantAction");
-    if (!confirmPermissionChange(action, [permission.name])) return;
+    if (!(await confirmPermissionChange(action, [permission.name]))) return;
     const operation = mutationTracker.begin(roleListMutationContext(role.id));
     error = null;
     try {
@@ -882,15 +883,15 @@
     );
   }
 
-  function confirmedPermissionGroupTargets(role: RoleView, group: string, action: string) {
+  async function confirmedPermissionGroupTargets(role: RoleView, group: string, action: string) {
     const targets = permissionGroupTargets(role, group, action);
     if (targets.length === 0) return null;
     const actionLabel =
       action === "grant" ? t("roles.grantAction") : t("roles.revokeAction");
-    return confirmPermissionChange(
+    return (await confirmPermissionChange(
       actionLabel,
       targets.map((permission) => permission.name),
-    )
+    ))
       ? targets
       : null;
   }
@@ -908,7 +909,7 @@
 
   async function applyGroup(role: RoleView, group: string, action: string) {
     if (saving) return;
-    const targets = confirmedPermissionGroupTargets(role, group, action);
+    const targets = await confirmedPermissionGroupTargets(role, group, action);
     if (!targets) return;
     const operation = mutationTracker.begin(roleListMutationContext(role.id));
     error = null;
@@ -942,7 +943,7 @@
       error = t("roles.alreadyExists");
       return;
     }
-    if (!confirmPermissionChange(t("roles.grantAction"), [permission.name]))
+    if (!(await confirmPermissionChange(t("roles.grantAction"), [permission.name])))
       return;
     const operation = mutationTracker.begin(roleListMutationContext(role.id));
     error = null;
@@ -960,7 +961,7 @@
 
   async function handleDeletePermission(role: RoleView, permission: PermissionView) {
     if (saving) return;
-    if (!confirmPermissionChange(t("roles.revokeAction"), [permission.name]))
+    if (!(await confirmPermissionChange(t("roles.revokeAction"), [permission.name])))
       return;
     const operation = mutationTracker.begin(roleListMutationContext(role.id));
     error = null;
@@ -1013,7 +1014,7 @@
     if (saving) return;
     const mutationContext = currentAssignmentMutationContext(role);
     const targetId = assignmentForm.targetId.trim();
-    if (!mutationContext || !targetId || !confirmRoleAssignment(role, targetId))
+    if (!mutationContext || !targetId || !(await confirmRoleAssignment(role, targetId)))
       return;
     const operation = mutationTracker.begin(mutationContext);
     const ownerRoleId = operation.ownerContext.resourceId;
@@ -1062,7 +1063,7 @@
   async function revokeAssignmentById(role: RoleView, assignmentId: string) {
     if (saving) return;
     const mutationContext = currentAssignmentMutationContext(role);
-    if (!mutationContext || !confirmRoleRevocation(role, assignmentId)) return;
+    if (!mutationContext || !(await confirmRoleRevocation(role, assignmentId))) return;
     const operation = mutationTracker.begin(mutationContext);
     const ownerRoleId = operation.ownerContext.resourceId;
     try {
@@ -1359,7 +1360,10 @@
   {/if}
 
   {#if loading}
-    <p class="text-surface-400">{t("Loading...")}</p>
+    <div class="grid gap-4 lg:grid-cols-[20rem_1fr]" aria-busy="true">
+      <div class="h-64 animate-pulse rounded-2xl border border-surface-200 bg-white"></div>
+      <div class="h-64 animate-pulse rounded-2xl border border-surface-200 bg-white"></div>
+    </div>
   {:else if roles.length === 0}
     <div
       class="rounded-2xl border border-dashed border-surface-300 bg-surface-50 p-10 text-center"

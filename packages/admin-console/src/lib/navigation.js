@@ -87,6 +87,39 @@ export function stripConsoleBasePath(currentPath, basePath) {
     : normalizedPath;
 }
 
+/** @type {Record<string, string>} */
+export const DETAIL_SEGMENT_LABEL_KEYS = {
+  settings: "detail.settings",
+  roles: "detail.roles",
+  logs: "detail.logs",
+  branding: "signIn.tab.branding",
+  permissions: "detail.permissions",
+  organizations: "detail.organizations",
+  grants: "detail.grants",
+  members: "detail.members",
+  invitations: "nav.tab.invitations",
+  general: "detail.general",
+  deliveries: "nav.tab.deliveries",
+  connection: "detail.connection",
+  experience: "detail.experience",
+  password: "detail.password",
+  captcha: "detail.captcha",
+  blocklist: "detail.blocklist",
+  advanced: "tenant.tab.advanced",
+  domains: "tenant.tab.domains",
+  "oidc-configs": "tenant.tab.oidc",
+  diagnostics: "tenant.tab.diagnostics",
+  "custom-ui": "signIn.tab.customUi",
+  "account-center": "signIn.tab.accountCenter",
+  "collect-user-profile": "signIn.tab.profile",
+  "sign-up-and-sign-in": "signIn.tab.methods",
+  content: "signIn.tab.content",
+  rules: "detail.rules",
+  applications: "nav.tab.applications",
+  users: "nav.tab.users",
+  sessions: "nav.tab.sessions",
+};
+
 /**
  * @param {string} currentPath
  * @param {string} basePath
@@ -116,7 +149,9 @@ export function resolveConsoleBreadcrumbs(currentPath, basePath, translate) {
         const segments = suffix.split("/").filter(Boolean);
         const tail = segments.length > 1 ? segments[segments.length - 1] : segments[0];
         if (tail) {
-          crumbs.push({ label: decodeURIComponent(tail) });
+          const decodedTail = decodeURIComponent(tail);
+          const mappedKey = DETAIL_SEGMENT_LABEL_KEYS[decodedTail];
+          crumbs.push({ label: mappedKey ? translate(mappedKey) : decodedTail });
         }
         return crumbs;
       }

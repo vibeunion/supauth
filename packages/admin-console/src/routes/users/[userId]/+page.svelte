@@ -8,6 +8,7 @@
   import { page } from "$app/state";
   import { base, resolve } from "#lib/sveltekit-paths.js";
   import { resolveConsolePath } from "#lib/navigation.js";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import DetailTabs from "#lib/components/DetailTabs.svelte";
   import CapabilityStatus from "#lib/components/CapabilityStatus.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
@@ -272,8 +273,8 @@
           <button
             type="button"
             disabled={saving}
-            onclick={() => {
-              if (!isSuspended() && !confirm(t("users.suspendConfirm"))) return;
+            onclick={async () => {
+              if (!isSuspended() && !(await confirm(t("users.suspendConfirm")))) return;
               void toggleSuspension();
             }}
             class="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"

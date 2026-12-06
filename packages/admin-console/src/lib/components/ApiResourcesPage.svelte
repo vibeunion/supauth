@@ -3,10 +3,13 @@
     CopyButton,
     DataTableShell,
     DetailDrawer,
+    FeedbackNotice,
     FilterToolbar,
     StatusPill,
+    notification,
   } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import { confirm } from "#lib/confirm-dialog.svelte.js";
   import RequestState from "#lib/components/RequestState.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
   import { collectionItems, errorMessage } from "#lib/resource-page.js";
@@ -74,16 +77,18 @@
       showCreate = false;
       newResource = { name: "", indicator: "", scopes: "" };
       await load();
+      notification.success(t("toast.saved"));
     } catch (e) {
       error = errorMessage(e);
     }
   }
 
   async function handleDelete(id: string) {
-    if (!confirm(t("Delete this resource?"))) return;
+    if (!(await confirm(t("Delete this resource?")))) return;
     try {
       await deleteResource(id);
       await load();
+      notification.success(t("toast.deleted"));
     } catch (e) {
       error = errorMessage(e);
     }
@@ -110,12 +115,7 @@
 </ContentPageHeader>
 
 {#if error}
-  <div
-    class="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 mb-4"
-    role="alert"
-  >
-    {error}
-  </div>
+  <FeedbackNotice message={error} tone="danger" priority="blocking" class="mb-4" />
 {/if}
 
 <DetailDrawer
