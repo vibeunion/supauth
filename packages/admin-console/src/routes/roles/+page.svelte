@@ -83,6 +83,7 @@
   let showCreate = $state(false);
   let newRole = $state({ name: "", description: "" });
   let selectedRoleId = $state<string | null>(null);
+  let activeRoleTab = $state<"permissions" | "assignments" | "advanced">("permissions");
   let search = $state("");
   let selectedGroup = $state("all");
   let permissionQuery = $state("");
@@ -1623,6 +1624,56 @@
           {/if}
 
           <div
+            role="tablist"
+            aria-label={selectedRole.name}
+            class="inline-flex flex-wrap gap-1 rounded-xl border border-surface-200 bg-surface-50 p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeRoleTab === "permissions"}
+              onclick={() => (activeRoleTab = "permissions")}
+              class="rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {activeRoleTab === 'permissions'
+                ? 'bg-white text-brand-700 shadow-sm'
+                : 'text-surface-600 hover:text-surface-900'}"
+            >
+              {t("roles.tabPermissions")}
+              <span class="ml-1.5 rounded-full bg-surface-100 px-1.5 py-0.5 text-xs text-surface-600">
+                {permissionsOf(selectedRole).length}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeRoleTab === "assignments"}
+              onclick={() => (activeRoleTab = "assignments")}
+              class="rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {activeRoleTab === 'assignments'
+                ? 'bg-white text-brand-700 shadow-sm'
+                : 'text-surface-600 hover:text-surface-900'}"
+            >
+              {t("roles.tabAssignments")}
+              <span class="ml-1.5 rounded-full bg-surface-100 px-1.5 py-0.5 text-xs text-surface-600">
+                {selectedRoleAssignments.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeRoleTab === "advanced"}
+              onclick={() => (activeRoleTab = "advanced")}
+              class="rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {activeRoleTab === 'advanced'
+                ? 'bg-white text-brand-700 shadow-sm'
+                : 'text-surface-600 hover:text-surface-900'}"
+            >
+              {t("roles.tabAdvanced")}
+              <span class="ml-1.5 rounded-full bg-surface-100 px-1.5 py-0.5 text-xs text-surface-600">
+                {customPermissions(selectedRole).length}
+              </span>
+            </button>
+          </div>
+
+          {#if activeRoleTab === "permissions"}
+          <div
             class="rounded-2xl border border-surface-200 bg-white p-5 shadow-sm"
           >
             <div
@@ -1784,7 +1835,7 @@
               </div>
             {/each}
           </div>
-
+          {:else if activeRoleTab === "assignments"}
           <div class="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
             <div
               class="rounded-2xl border border-surface-200 bg-white p-5 shadow-sm"
@@ -2180,8 +2231,9 @@
               </fieldset>
             </details>
           </div>
-
+          {:else}
           <details
+            open
             class="group rounded-2xl border border-surface-200 bg-white p-5 shadow-sm"
           >
             <summary class="flex cursor-pointer list-none items-center justify-between gap-2">
@@ -2261,6 +2313,7 @@
               </div>
             {/if}
           </details>
+          {/if}
         </section>
       {/if}
     </div>
