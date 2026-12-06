@@ -35,10 +35,10 @@
         "@supabase/supabase-js": "^2.118.0",
         "@supacloud/contracts": "0.17.0",
         "@supauth/shared": "workspace:*",
-        "@svadmin/core": "^0.84.5",
+        "@svadmin/core": "^0.84.6",
         "@svadmin/sso": "^0.13.42",
         "@svadmin/sveltekit": "^0.13.40",
-        "@svadmin/ui": "^0.140.0",
+        "@svadmin/ui": "^0.141.0",
         "@tailwindcss/vite": "^4.3.5",
         "@tanstack/svelte-query": "^6.4.7",
         "tailwindcss": "^4.3.5",
@@ -384,9 +384,9 @@
 
     "@supauth/shared": ["@supauth/shared@workspace:packages/shared"],
 
-    "@svadmin/core": ["@svadmin/core@0.84.5", "https://registry.npmmirror.com/@svadmin/core/-/core-0.84.5.tgz", { "dependencies": { "@internationalized/date": "^3.12.4", "@types/papaparse": "^5.5.2", "papaparse": "^5.7.0", "typebox": "^1.4.6" }, "peerDependencies": { "@tanstack/svelte-query": "^6.4.5", "exceljs": "^4.4.0", "svelte": "^5.59.1" }, "optionalPeers": ["@tanstack/svelte-query", "exceljs", "svelte"] }, "sha512-dooe2NjBq0QMn8UJe+wKywaE1iahfbXjhKynUj22QcFApzFhrXDBier/fCcBO3VTZR5vUITKHdV0GrHjvmBLYA=="],
+    "@svadmin/core": ["@svadmin/core@0.84.6", "https://registry.npmmirror.com/@svadmin/core/-/core-0.84.6.tgz", { "dependencies": { "@internationalized/date": "^3.12.4", "@types/papaparse": "^5.5.2", "papaparse": "^5.7.0", "typebox": "^1.4.6" }, "peerDependencies": { "@tanstack/svelte-query": "^6.4.5", "exceljs": "^4.4.0", "svelte": "^5.59.1" }, "optionalPeers": ["@tanstack/svelte-query", "exceljs", "svelte"] }, "sha512-1ODCBETEo8UYxA66OgQAJsMGZ1co10huMswC2yLk+/fWEjW9GQIJHuiSrrlgxqUK3X2wxuD7QfI3qfY4GPJYTA=="],
 
-    "@svadmin/devtools": ["@svadmin/devtools@0.6.20", "https://registry.npmmirror.com/@svadmin/devtools/-/devtools-0.6.20.tgz", { "dependencies": { "@svadmin/devtools-contract": "^0.3.3" }, "peerDependencies": { "@svadmin/core": "^0.84.5" }, "optionalPeers": ["@svadmin/core"] }, "sha512-oxfeVb9uXH+b/oTO/0eseYHMllp3amu5a09V/QBGmrbxrqbZQW4a90WkHCjiZyN5zMuOWo4q20kv2Gt0EwOUOQ=="],
+    "@svadmin/devtools": ["@svadmin/devtools@0.6.21", "https://registry.npmmirror.com/@svadmin/devtools/-/devtools-0.6.21.tgz", { "dependencies": { "@svadmin/devtools-contract": "^0.3.3" }, "peerDependencies": { "@svadmin/core": "^0.84.6" }, "optionalPeers": ["@svadmin/core"] }, "sha512-tfGV94eDgIPBOazvu5YGT4nWb9ybEEfTBnYY7cSJYAf7RwmVW5XM27FeeVNNTSZ2JBS/T2RqU1MQxifHYxJUyg=="],
 
     "@svadmin/devtools-contract": ["@svadmin/devtools-contract@0.3.3", "https://registry.npmmirror.com/@svadmin/devtools-contract/-/devtools-contract-0.3.3.tgz", { "dependencies": { "@vibeunion/devtools-protocol": "^0.1.2" } }, "sha512-yfryeQbhGm3bu0kDONmDe94Mw9ZBpRQf5OevEPig6BcNxgF0ytVVP86muUHcoM/58c6k5ReAvUi1/jtEBTKz5w=="],
 
@@ -394,7 +394,7 @@
 
     "@svadmin/sveltekit": ["@svadmin/sveltekit@0.13.40", "https://registry.npmmirror.com/@svadmin/sveltekit/-/sveltekit-0.13.40.tgz", { "peerDependencies": { "@svadmin/core": ">=0.32.2 <0.85.0", "@sveltejs/kit": "^3.0.0", "svelte": "^5.59.1" }, "optionalPeers": ["@svadmin/core", "@sveltejs/kit", "svelte"] }, "sha512-s/wVx4VgoBDBNHRMA7tjMr1Rc+Ms+8Phort9U5VHEB+RtYFGA2CVSjwc1PdD2u5n2kxjWe4CoLYO2cSqGvMr1A=="],
 
-    "@svadmin/ui": ["@svadmin/ui@0.140.0", "https://registry.npmmirror.com/@svadmin/ui/-/ui-0.140.0.tgz", { "dependencies": { "@floating-ui/dom": "^1.8.0", "@lucide/svelte": "^1.71.0", "@svadmin/devtools": "^0.6.20", "@svadmin/devtools-contract": "^0.3.3", "@svar-ui/svelte-core": "^2.6.2", "@svar-ui/svelte-filemanager": "^2.6.0", "@tanstack/svelte-store": "^0.12.3", "@tanstack/svelte-table": "^9.3.1", "@tanstack/table-core": "^9.3.1", "@vibeunion/devtools-devframe": "^0.1.2", "bits-ui": "^2.22.0", "cn": "^0.5.2", "devframe": "1.3.6", "esm-env": "^1.2.2", "ip-address": "10.7.6", "svelte-sonner": "^1.2.3", "tailwind-variants": "^4.0.2", "typebox": "^1.4.6" }, "peerDependencies": { "@codemirror/lang-javascript": "^6.0.0", "@codemirror/lang-json": "^6.0.0", "@codemirror/lang-markdown": "^6.0.0", "@codemirror/lang-sql": "^6.0.0", "@svadmin/core": "^0.84.5", "@svadmin/editor": "*", "@tanstack/svelte-query": "^6.4.5", "codemirror": "^6.0.0", "dashjs": "^5.3.0", "hls.js": "^1.7.0", "isomorphic-dompurify": "^4.7.0", "qrcode": "^1.5.4", "svelte": "^5.59.1", "svelte-codemirror-editor": "^2.1.0", "svelte-jsoneditor": "^3.13.0", "vidstack": "^1.15.7" }, "optionalPeers": ["@codemirror/lang-javascript", "@codemirror/lang-json", "@codemirror/lang-markdown", "@codemirror/lang-sql", "@svadmin/core", "@svadmin/editor", "@tanstack/svelte-query", "codemirror", "dashjs", "hls.js", "isomorphic-dompurify", "qrcode", "svelte", "svelte-codemirror-editor", "svelte-jsoneditor", "vidstack"] }, "sha512-zquWQLylXhMbmoTTHW3LOjLDe7k9wOaMb6JutyHZ1brCdrSPChyfYL4rLoN2PIh9K7FZsAlk9srPKXz8To++oQ=="],
+    "@svadmin/ui": ["@svadmin/ui@0.141.0", "https://registry.npmmirror.com/@svadmin/ui/-/ui-0.141.0.tgz", { "dependencies": { "@floating-ui/dom": "^1.8.0", "@lucide/svelte": "^1.71.0", "@svadmin/devtools": "^0.6.21", "@svadmin/devtools-contract": "^0.3.3", "@svar-ui/svelte-core": "^2.6.2", "@svar-ui/svelte-filemanager": "^2.6.0", "@tanstack/svelte-store": "^0.12.3", "@tanstack/svelte-table": "^9.3.1", "@tanstack/table-core": "^9.3.1", "@vibeunion/devtools-devframe": "^0.1.2", "bits-ui": "^2.22.0", "cn": "^0.5.2", "devframe": "1.3.6", "esm-env": "^1.2.2", "ip-address": "10.7.6", "svelte-sonner": "^1.2.3", "tailwind-variants": "^4.0.2", "typebox": "^1.4.6" }, "peerDependencies": { "@codemirror/lang-javascript": "^6.0.0", "@codemirror/lang-json": "^6.0.0", "@codemirror/lang-markdown": "^6.0.0", "@codemirror/lang-sql": "^6.0.0", "@svadmin/core": "^0.84.6", "@svadmin/editor": "*", "@tanstack/svelte-query": "^6.4.5", "codemirror": "^6.0.0", "dashjs": "^5.3.0", "hls.js": "^1.7.0", "isomorphic-dompurify": "^4.7.0", "qrcode": "^1.5.4", "svelte": "^5.59.1", "svelte-codemirror-editor": "^2.1.0", "svelte-jsoneditor": "^3.13.0", "vidstack": "^1.15.7" }, "optionalPeers": ["@codemirror/lang-javascript", "@codemirror/lang-json", "@codemirror/lang-markdown", "@codemirror/lang-sql", "@svadmin/core", "@svadmin/editor", "@tanstack/svelte-query", "codemirror", "dashjs", "hls.js", "isomorphic-dompurify", "qrcode", "svelte", "svelte-codemirror-editor", "svelte-jsoneditor", "vidstack"] }, "sha512-pN78J/QEHk9hTNaNGYaWK9hvG6+DBtzU283PFwsNkK1j/6Pif9RzgjU6cFHMJX15ZObxi2SMwtzJf9qYPn9nIw=="],
 
     "@svar-ui/core-locales": ["@svar-ui/core-locales@2.6.2", "https://registry.npmmirror.com/@svar-ui/core-locales/-/core-locales-2.6.2.tgz", {}, "sha512-NbLXLHStZnYETjJx1MgsG2tATmMTsMJzQN0L6omrqmgC8Z0SanGjp6QaOX/2fbZepY+nLjjcGf2He12vKceMbQ=="],
 

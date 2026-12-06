@@ -319,8 +319,10 @@
         <span>
           {t("dashboard.signing")}: <strong class="font-medium text-surface-800">{status?.signing_alg || t("common.notAvailable")}</strong>
         </span>
-        <span class="hidden text-surface-300 sm:inline" aria-hidden="true">|</span>
-        <span class="hidden sm:inline">{migrationStatusLabel(status?.migration_status)}</span>
+        {#if status?.migration_status}
+          <span class="hidden text-surface-300 sm:inline" aria-hidden="true">|</span>
+          <span class="hidden sm:inline">{migrationStatusLabel(status.migration_status)}</span>
+        {/if}
       </div>
       {#if issuerUrl}
         <div class="flex min-w-0 max-w-full items-center gap-2">
@@ -402,7 +404,15 @@
             : t("dashboard.kpi.connectorsOrgsDetail", {
                 enabled: summaryCounts.connectorsEnabled,
                 total: summaryCounts.connectorsTotal ?? 0,
+                connectorUnit:
+                  (summaryCounts.connectorsTotal ?? 0) === 1
+                    ? t("dashboard.connectorUnitSingular")
+                    : t("dashboard.connectorUnitPlural"),
                 orgs: summaryCounts.organizations ?? 0,
+                orgUnit:
+                  (summaryCounts.organizations ?? 0) === 1
+                    ? t("dashboard.orgUnitSingular")
+                    : t("dashboard.orgUnitPlural"),
               })}
           trendTone={summaryCounts.connectorsEnabled && summaryCounts.connectorsEnabled > 0 ? "positive" : "neutral"}
         />

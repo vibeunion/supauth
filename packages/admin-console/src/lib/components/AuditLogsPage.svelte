@@ -303,7 +303,7 @@
       {#if integrityError}
         <StatusPill tone="danger" label={t("audit.integrityStatus.reviewRequired")} />
       {:else if integrity}
-        {@const eventCount = integrity.checkpoint?.event_count ?? 0}
+        {@const eventCount = Number(integrity.checkpoint?.event_count ?? 0)}
         <StatusPill tone={integrityTone(integrity)} label={t(auditIntegrityStatusLabelKey(integrity))} />
         <span class="text-xs text-surface-500">
           {eventCount === 1
