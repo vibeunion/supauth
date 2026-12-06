@@ -7,6 +7,7 @@
   import { t } from '#lib/i18n.js';
   import { Button, FeedbackNotice, Input, Select, Textarea, notification } from '@svadmin/ui';
   import SignInExperiencePreview from './SignInExperiencePreview.svelte';
+  import UnsavedChangesBar from '#lib/components/UnsavedChangesBar.svelte';
 
   const illustrationOptions = [
     { value: '', labelKey: 'No Illustration' },
@@ -20,6 +21,20 @@
   let error = $state<string | null>(null);
   let saved = $state(false);
   let contentDraft = $state({ description: '', button_label: '', custom_css: '', illustration: '', content: '' });
+  let savedContentCopy = $state<typeof contentDraft | null>(null);
+  let savedContentSnapshot = $state<string | null>(null);
+  let contentDirty = $derived(
+    !loading &&
+      savedContentSnapshot !== null &&
+      JSON.stringify(contentDraft) !== savedContentSnapshot,
+  );
+
+  function discardContentChanges() {
+    if (!savedContentCopy) return;
+    contentDraft = { ...savedContentCopy };
+    saved = false;
+    error = null;
+  }
 
   function structuredContent(signInExperience: AdminEndpointResult<'getSignInExperience'>) {
     const currentContent = signInExperience?.branding?.content;
@@ -37,6 +52,8 @@
       illustration: currentContent && typeof currentContent === 'object' && !Array.isArray(currentContent) && typeof currentContent["illustration"] === 'string' ? currentContent["illustration"] : '',
       content: structuredContent(signInExperience),
     };
+    savedContentCopy = { ...contentDraft };
+    savedContentSnapshot = JSON.stringify(contentDraft);
   }
 
   function parseContent(): JsonValue {
@@ -102,7 +119,7 @@
 </div>
 
 {#if error}<FeedbackNotice message={error} tone="danger" priority="blocking" class="mb-4" />{/if}
-{#if saved}<div class="mb-4 rounded-lg border border-green-200 bg-green-50 p-4 text-green-700">{t('Saved')}</div>{/if}
+{#if saved}<FeedbackNotice message={t('Saved')} tone="info" class="mb-4" />{/if}
 
 {#if loading}
   <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]" aria-busy="true">
@@ -143,4 +160,10 @@
       buttonLabel={contentDraft.button_label}
     />
   </div>
+  <UnsavedChangesBar
+    dirty={contentDirty}
+    {saving}
+    onSave={saveContent}
+    onDiscard={discardContentChanges}
+  />
 {/if}

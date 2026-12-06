@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DetailDrawer } from "@svadmin/ui";
+  import { DetailDrawer, FeedbackNotice } from "@svadmin/ui";
   import { t } from "#lib/i18n.js";
 
   interface WebhookEventChoice {
@@ -83,11 +83,10 @@
         {/each}
       </div>
     </div>
-    <aside class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-      <p class="font-semibold">{t("webhooks.signingTitle")}</p>
-      <p class="mt-1 leading-6">{t("webhooks.signingDescription")}</p>
-      <p class="mt-2 font-mono text-xs">webhook-id · webhook-timestamp · webhook-signature</p>
-    </aside>
+    <FeedbackNotice
+      tone="info"
+      message={`${t("webhooks.signingTitle")} — ${t("webhooks.signingDescription")} (webhook-id · webhook-timestamp · webhook-signature)`}
+    />
     <div class="flex items-center justify-end gap-3 border-t border-surface-200 pt-4">
       <button
         type="button"

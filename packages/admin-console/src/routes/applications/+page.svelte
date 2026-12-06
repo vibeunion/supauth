@@ -6,6 +6,7 @@
     FeedbackNotice,
     FilterToolbar,
     StatusPill,
+    notification,
   } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { ApplicationView, DurableMutationLocks, RotationState, ValueEvent, CollectionPayload } from "#lib/management-view-types.js";
@@ -370,6 +371,7 @@
         return;
       }
       resetApplicationDraft();
+      notification.success(t("toast.created"));
     } catch (requestError) {
       if (!applicationCreateTracker.isCurrent(operation)) return;
       if (creationMayHaveCommitted) {
@@ -441,6 +443,7 @@
         );
         return;
       }
+      notification.success(t("toast.saved"));
     } catch (requestError) {
       if (!secretRotationTracker.isCurrent(operation)) return;
       if (rotationMayHaveCommitted || mutationOutcomeUnknown(requestError)) {
@@ -507,6 +510,7 @@
       }
       delete revealedSecrets[id];
       delete secretRotations[id];
+      notification.success(t("toast.deleted"));
     } catch (requestError) {
       if (!secretRotationTracker.isCurrent(operation)) return;
       if (deletionMayHaveCommitted || mutationOutcomeUnknown(requestError)) {

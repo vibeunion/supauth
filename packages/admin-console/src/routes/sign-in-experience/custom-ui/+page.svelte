@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CopyButton, DataTableShell } from "@svadmin/ui";
+  import { CopyButton, DataTableShell, FeedbackNotice } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
   import type { DurableMutationLocks, MutationLockDescriptor } from "#lib/mutation-reconciliation.js";
@@ -247,9 +247,7 @@
   </div>
 {/if}
 {#if mutationError}
-  <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
-    {errorMessage(mutationError)}
-  </div>
+  <FeedbackNotice message={errorMessage(mutationError)} tone="danger" priority="blocking" class="mb-4" />
 {/if}
 {#if !mutationStorageReady && mutationStorageError}
   <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4" role="alert">

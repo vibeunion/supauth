@@ -3,6 +3,7 @@
     CopyButton,
     DataTableShell,
     DetailDrawer,
+    FeedbackNotice,
     FilterToolbar,
     StatusPill,
     type StatusPillTone,
@@ -275,9 +276,7 @@
 </div>
 
 {#if error}
-  <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-    {error}
-  </div>
+  <FeedbackNotice message={error} tone="danger" priority="blocking" class="mb-4" />
 {/if}
 
 <div class="mb-4 grid gap-3 lg:grid-cols-2">
@@ -528,7 +527,11 @@
   onClose={() => (selectedEntry = null)}
 >
   {#if detailLoading}
-    <p class="text-sm text-surface-400">{t("Loading...")}</p>
+    <div class="space-y-3" aria-busy="true" aria-label={t("Loading...")}>
+      <div class="h-10 animate-pulse rounded-lg bg-surface-100"></div>
+      <div class="h-24 animate-pulse rounded-lg bg-surface-100"></div>
+      <div class="h-16 animate-pulse rounded-lg bg-surface-100"></div>
+    </div>
   {:else if selectedEntry}
     <AuditLogDetail entry={selectedEntry} />
   {/if}

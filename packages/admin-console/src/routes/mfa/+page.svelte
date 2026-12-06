@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { FeedbackNotice, notification } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import MetricBlock from "@svadmin/ui/components/content/MetricBlock.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
@@ -70,6 +71,7 @@
       });
       await loadMfaStatus();
       saved = true;
+      notification.success(t("toast.saved"));
     } catch (requestError) {
       error = requestError;
     }
@@ -87,11 +89,9 @@
     headingLevel="h2"
   />
 </div>
-{#if saved}<div
-    class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-700"
-  >
-    {t("Saved")}
-  </div>{/if}
+{#if saved}
+  <FeedbackNotice message={t("Saved")} tone="info" class="mb-4" />
+{/if}
 
 <RequestState {loading} {error} onRetry={loadMfaStatus}>
   <div class="space-y-6">
@@ -127,14 +127,10 @@
         >{saving ? t("Saving...") : t("Save")}</button
       >
     </section>
-    <section class="rounded-xl border border-blue-200 bg-blue-50 p-5">
-      <h3 class="font-semibold text-blue-950">
-        {t("mfa.supabaseBoundaryTitle")}
-      </h3>
-      <p class="mt-2 text-sm leading-6 text-blue-800">
-        {t("mfa.supabaseBoundary")}
-      </p>
-    </section>
+    <FeedbackNotice
+      tone="info"
+      message={`${t("mfa.supabaseBoundaryTitle")} — ${t("mfa.supabaseBoundary")}`}
+    />
     <a
       href={`${resolve("/users")}?from=mfa`}
       class="inline-flex items-center text-sm font-semibold text-brand-700 hover:text-brand-900"

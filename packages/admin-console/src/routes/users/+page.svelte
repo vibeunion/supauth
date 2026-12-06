@@ -3,9 +3,11 @@
     CopyButton,
     DataTableShell,
     DetailDrawer,
+    FeedbackNotice,
     FilterToolbar,
     ListPagination,
     StatusPill,
+    notification,
   } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { UserView, UserRoleView, UserPermissionView, ApplicationView, KeyedOperation, CollectionPayload, ValueEvent } from "#lib/management-view-types.js";
@@ -588,6 +590,7 @@
       newUser = { email: "", password: "" };
       showCreate = false;
       await load();
+      notification.success(t("toast.created"));
     } catch (requestError) {
       reportUserMutationFailure(operation, requestError);
     } finally {
@@ -634,6 +637,7 @@
       if (!clearUserMutationLock(operation.ownerContext)) return;
       if (selectedUser?.id === user.id) selectedUser = readBackUser;
       await load();
+      notification.success(t("toast.updated"));
     } catch (requestError) {
       reportUserMutationFailure(operation, requestError);
     } finally {
@@ -661,6 +665,7 @@
       if (!clearUserMutationLock(operation.ownerContext)) return;
       if (selectedUser?.id === user.id) selectedUser = null;
       await load();
+      notification.success(t("toast.deleted"));
     } catch (requestError) {
       reportUserMutationFailure(operation, requestError);
     } finally {
@@ -699,6 +704,7 @@
       }
       if (!clearUserMutationLock(operation.ownerContext)) return;
       if (selectedUser?.id === userId) selectedUser = readBackUser;
+      notification.success(t("toast.updated"));
     } catch (requestError) {
       reportUserMutationFailure(operation, requestError);
     } finally {
@@ -824,12 +830,7 @@
 </form>
 
 {#if mutationStorageError}
-  <div
-    class="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
-    role="alert"
-  >
-    {mutationStorageError}
-  </div>
+  <FeedbackNotice message={mutationStorageError} tone="danger" priority="blocking" class="mb-4" />
 {/if}
 
 {#if userUnverifiedMutations.length}
@@ -861,15 +862,17 @@
 {/if}
 
 {#if error}
-  <div
-    class="mb-4 flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
-  >
-    <span>{errorMessage(error)}</span>
-    <button
-      onclick={() => (error = null)}
-      class="shrink-0 text-red-400 hover:text-red-600">&times;</button
-    >
-  </div>
+  <FeedbackNotice message={errorMessage(error)} tone="danger" priority="blocking" class="mb-4">
+    {#snippet action()}
+      <button
+        type="button"
+        onclick={() => (error = null)}
+        class="text-xs font-medium text-surface-600 underline hover:text-surface-900"
+      >
+        {t("Close")}
+      </button>
+    {/snippet}
+  </FeedbackNotice>
 {/if}
 
 <DetailDrawer
@@ -1153,7 +1156,11 @@
       </nav>
 
       {#if drawerLoading}
-        <p class="text-sm text-surface-400">{t("Loading...")}</p>
+        <div class="space-y-3" aria-busy="true" aria-label={t("Loading...")}>
+          <div class="h-10 animate-pulse rounded-lg bg-surface-100"></div>
+          <div class="h-24 animate-pulse rounded-lg bg-surface-100"></div>
+          <div class="h-16 animate-pulse rounded-lg bg-surface-100"></div>
+        </div>
       {:else if activeTab === "profile" || activeTab === "connectedAccounts"}
         <UserProfileTab
           mode={activeTab}

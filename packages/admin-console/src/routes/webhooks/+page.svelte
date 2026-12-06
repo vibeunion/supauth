@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CopyButton, DataTableShell, FeedbackNotice, FilterToolbar, StatusPill } from '@svadmin/ui';
+  import { CopyButton, DataTableShell, FeedbackNotice, FilterToolbar, StatusPill, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import WebhookCreateDrawer from "./WebhookCreateDrawer.svelte";
   import WebhookDeliveriesPanel from "./WebhookDeliveriesPanel.svelte";
@@ -448,6 +448,7 @@
       }
       showCreate = false;
       newWebhook = { url: "", events: [], enabled: true };
+      notification.success(t("toast.created"));
     } catch (requestError) {
       if (!webhookCreateOperations.isCurrent(operation)) return;
       if (creationMayHaveCommitted) {
@@ -510,6 +511,7 @@
       }
       diagnosticRequests.invalidate(id);
       delete diagnostics[id];
+      notification.success(t("toast.deleted"));
     } catch (requestError) {
       if (!webhookOperations.isCurrent(operation)) return;
       if (deletionMayHaveCommitted) {
@@ -581,6 +583,9 @@
           "Webhook status was verified but the reconciliation lock could not be cleared. Reconcile storage before trying again.",
         );
         return;
+      }
+      if (typeof notification !== "undefined") {
+        notification.success(t("toast.updated"));
       }
     } catch (requestError) {
       if (pageDisposed || !webhookOperations.isCurrent(operation)) return;

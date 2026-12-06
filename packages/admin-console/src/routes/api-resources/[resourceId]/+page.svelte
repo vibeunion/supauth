@@ -1,6 +1,6 @@
 <script lang="ts">
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import { CopyButton } from "@svadmin/ui";
+  import { CopyButton, FeedbackNotice } from "@svadmin/ui";
   import type { ResourceView, ResourceApplicationView, ResourceLoadContext, Operation, DurableMutationLocks } from "#lib/management-view-types.js";
   import { onMount } from "svelte";
   import { page } from "$app/state";
@@ -305,12 +305,7 @@
 </div>
 
 {#if mutationStorageError}
-  <div
-    class="mb-4 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800"
-    role="alert"
-  >
-    {mutationStorageError}
-  </div>
+  <FeedbackNotice message={mutationStorageError} tone="danger" priority="blocking" class="mb-4" />
 {/if}
 
 <DetailTabs

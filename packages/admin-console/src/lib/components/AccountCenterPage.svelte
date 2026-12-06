@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { CopyButton, FeedbackNotice, StatusPill } from "@svadmin/ui";
+  import { CopyButton, FeedbackNotice, StatusPill, notification } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import { decodeSchema, JsonObjectSchema } from "@supauth/shared";
   import type { AccountCenterRow } from "./account-center-settings.js";
   import type { MutationReconciliation } from "#lib/mutation-reconciliation.js";
@@ -37,6 +38,26 @@
     delete_account_enabled: false,
     delete_account_url: "",
   });
+  let savedFormCopy = $state<typeof form | null>(null);
+  let savedFormSnapshot = $state<string | null>(null);
+  let formDirty = $derived(
+    !loading &&
+      savedFormSnapshot !== null &&
+      JSON.stringify(form) !== savedFormSnapshot,
+  );
+
+  function setFormBaseline() {
+    savedFormCopy = { ...form };
+    savedFormSnapshot = JSON.stringify(form);
+  }
+
+  function discardAccountCenterChanges() {
+    if (!savedFormCopy) return;
+    form = { ...savedFormCopy };
+    success = null;
+    error = null;
+    deleteAccountUrlError = null;
+  }
 
   function normalizeValue(config: AccountCenterRow | null) {
     const value = accountCenterValue(config?.value);
@@ -73,6 +94,7 @@
   async function readAccountCenter() {
     const config = await readAccountCenterConfig(listTenantConfigs);
     form = normalizeValue(config);
+    setFormBaseline();
   }
 
   async function load() {
@@ -157,7 +179,9 @@
       });
       if (reconciliation.status === "success") {
         form = normalizeValue(reconciliation.readBackValue);
+        setFormBaseline();
         success = t("Account Center settings saved");
+        notification.success(t("toast.saved"));
       } else reconciliationStatus = reconciliation.status;
     } finally {
       saving = false;
@@ -196,11 +220,7 @@
 {/if}
 
 {#if success}
-  <div
-    class="bg-green-50 border border-green-200 rounded-lg p-4 text-green-700 mb-4"
-  >
-    {success}
-  </div>
+  <FeedbackNotice message={success} tone="info" class="mb-4" />
 {/if}
 
 {#if reconciliationStatus}
@@ -442,4 +462,10 @@
       </div>
     </section>
   </div>
+  <UnsavedChangesBar
+    dirty={formDirty}
+    {saving}
+    onSave={saveAccountCenter}
+    onDiscard={discardAccountCenterChanges}
+  />
 {/if}

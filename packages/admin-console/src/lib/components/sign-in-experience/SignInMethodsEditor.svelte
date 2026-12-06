@@ -12,6 +12,7 @@
   import { t } from "#lib/i18n.js";
   import { Button, FeedbackNotice, StatusPill, Switch, notification } from '@svadmin/ui';
   import SignInExperiencePreview from './SignInExperiencePreview.svelte';
+  import UnsavedChangesBar from '#lib/components/UnsavedChangesBar.svelte';
   import { resolveAuthoritativeSignupEnabled } from "./signup-authority.js";
   import DefaultLoginEmailDomainEditor from "./DefaultLoginEmailDomainEditor.svelte";
   import {
@@ -33,6 +34,21 @@
   let reconciliationStatus = $state<MutationReconciliation<unknown>["status"] | null>(null);
   let signUpEnabled = $state(true);
   let enabledMethods = $state(["password"]);
+  let savedSnapshot = $state<string | null>(null);
+  let savedMethodsCopy = $state<{ signUpEnabled: boolean; enabledMethods: string[] } | null>(null);
+  let methodsDirty = $derived(
+    !loading &&
+      savedSnapshot !== null &&
+      JSON.stringify({ signUpEnabled, enabledMethods }) !== savedSnapshot,
+  );
+
+  function discardMethodsChanges() {
+    if (!savedMethodsCopy) return;
+    signUpEnabled = savedMethodsCopy.signUpEnabled;
+    enabledMethods = [...savedMethodsCopy.enabledMethods];
+    saved = false;
+    error = null;
+  }
 
   function setMethodEnabled(methodName: string, enabled: boolean) {
     if (enabled && !enabledMethods.includes(methodName))
@@ -59,6 +75,11 @@
     ).filter((methodName) =>
       signInMethods.some((method) => method.value === methodName),
     );
+    savedMethodsCopy = {
+      signUpEnabled,
+      enabledMethods: [...enabledMethods],
+    };
+    savedSnapshot = JSON.stringify(savedMethodsCopy);
   }
 
   async function readMethods() {
@@ -147,11 +168,7 @@
 </div>
 
 {#if error}<FeedbackNotice message={error} tone="danger" priority="blocking" class="mb-4" />{/if}
-{#if saved}<div
-    class="mb-4 rounded-lg border border-green-200 bg-green-50 p-4 text-green-700"
-  >
-    {t("Saved")}
-  </div>{/if}
+{#if saved}<FeedbackNotice message={t("Saved")} tone="info" class="mb-4" />{/if}
 {#if reconciliationStatus}<div
     class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900"
     role="alert"
@@ -220,11 +237,7 @@
 
       <DefaultLoginEmailDomainEditor />
 
-      <div
-        class="rounded-xl border border-blue-200 bg-blue-50 p-5 text-sm leading-6 text-blue-800"
-      >
-        {t("signIn.supabaseMethodBoundary")}
-      </div>
+      <FeedbackNotice tone="info" message={t("signIn.supabaseMethodBoundary")} />
     </div>
 
     <SignInExperiencePreview
@@ -232,4 +245,11 @@
       {enabledMethods}
     />
   </div>
+  <UnsavedChangesBar
+    dirty={methodsDirty}
+    {saving}
+    disabled={enabledMethods.length === 0}
+    onSave={saveMethods}
+    onDiscard={discardMethodsChanges}
+  />
 {/if}

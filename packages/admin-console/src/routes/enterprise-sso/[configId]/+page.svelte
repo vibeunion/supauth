@@ -1,6 +1,6 @@
 <script lang="ts">
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import { CopyButton } from "@svadmin/ui";
+  import { CopyButton, FeedbackNotice } from "@svadmin/ui";
   import { adminEndpoints, decodeSchema } from "@supauth/shared";
   import type { EnterpriseSsoView, CapabilitiesView, ResourceLoadContext, Operation } from "#lib/management-view-types.js";
   import { page } from "$app/state";
@@ -313,13 +313,11 @@
       >
     </section>
   {:else}
-    <section class="rounded-xl border border-blue-200 bg-blue-50 p-6">
-      <h3 class="font-semibold text-blue-950">{t("detail.idpInitiated")}</h3>
-      <p class="mt-2 text-sm leading-6 text-blue-800">
-        {t(
-          "This project reports verified IdP-initiated inbound SSO support. SupaOAuth remains a service provider and never acts as a SAML identity provider.",
-        )}
-      </p>
-    </section>
+    <FeedbackNotice
+      tone="info"
+      message={`${t("detail.idpInitiated")} — ${t(
+        "This project reports verified IdP-initiated inbound SSO support. SupaOAuth remains a service provider and never acts as a SAML identity provider.",
+      )}`}
+    />
   {/if}
 </RequestState>

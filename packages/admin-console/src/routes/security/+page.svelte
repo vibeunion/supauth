@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { FeedbackNotice, StatusPill } from "@svadmin/ui";
+  import { FeedbackNotice, StatusPill, notification } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import { decodeSchema, JsonObjectSchema, type AdminEndpointResult } from "@supauth/shared";
   import type { SettingsMutationOptions } from "#lib/authoritative-settings-readback.js";
   import type { MutationReconciliation } from "#lib/mutation-reconciliation.js";
@@ -87,6 +88,82 @@
   let activeTab = $derived(
     tabFromRoute(page.params.tab, tabValues, "password"),
   );
+  let savedSecurityFormsCopy = $state<{
+    password: typeof passwordForm;
+    captcha: { provider: string; enabled: boolean; secret: string; secret_configured: boolean };
+    blocklist: { allowed_email_domains: string; blocked_email_domains: string; blocked_oauth_providers: string; allowed_oauth_providers: string; invite_only: boolean };
+    general: typeof generalForm;
+  } | null>(null);
+
+  function captureSecurityBaseline() {
+    savedSecurityFormsCopy = {
+      password: { ...passwordForm },
+      captcha: {
+        provider: captchaForm.provider,
+        enabled: captchaForm.enabled,
+        secret: captchaForm.secret,
+        secret_configured: captchaForm.secret_configured,
+      },
+      blocklist: {
+        allowed_email_domains: blocklistForm.allowed_email_domains,
+        blocked_email_domains: blocklistForm.blocked_email_domains,
+        blocked_oauth_providers: blocklistForm.blocked_oauth_providers,
+        allowed_oauth_providers: blocklistForm.allowed_oauth_providers,
+        invite_only: blocklistForm.invite_only,
+      },
+      general: { ...generalForm },
+    };
+  }
+
+  let activeSecurityDirty = $derived.by(() => {
+    if (loading || !savedSecurityFormsCopy) return false;
+    if (activeTab === "password") {
+      return JSON.stringify(passwordForm) !== JSON.stringify(savedSecurityFormsCopy.password);
+    }
+    if (activeTab === "captcha") {
+      return (
+        captchaForm.provider !== savedSecurityFormsCopy.captcha.provider ||
+        captchaForm.enabled !== savedSecurityFormsCopy.captcha.enabled ||
+        captchaForm.secret !== savedSecurityFormsCopy.captcha.secret
+      );
+    }
+    if (activeTab === "blocklist") {
+      return (
+        blocklistForm.allowed_email_domains !== savedSecurityFormsCopy.blocklist.allowed_email_domains ||
+        blocklistForm.blocked_email_domains !== savedSecurityFormsCopy.blocklist.blocked_email_domains ||
+        blocklistForm.blocked_oauth_providers !== savedSecurityFormsCopy.blocklist.blocked_oauth_providers ||
+        blocklistForm.allowed_oauth_providers !== savedSecurityFormsCopy.blocklist.allowed_oauth_providers ||
+        blocklistForm.invite_only !== savedSecurityFormsCopy.blocklist.invite_only
+      );
+    }
+    if (activeTab === "general") {
+      return JSON.stringify(generalForm) !== JSON.stringify(savedSecurityFormsCopy.general);
+    }
+    return false;
+  });
+
+  function discardActiveSecurityTab() {
+    if (!savedSecurityFormsCopy) return;
+    if (activeTab === "password") passwordForm = { ...savedSecurityFormsCopy.password };
+    else if (activeTab === "captcha") captchaForm = { ...savedSecurityFormsCopy.captcha };
+    else if (activeTab === "blocklist") {
+      blocklistForm = {
+        ...blocklistForm,
+        ...savedSecurityFormsCopy.blocklist,
+      };
+    } else if (activeTab === "general") {
+      generalForm = { ...savedSecurityFormsCopy.general };
+    }
+    saved = false;
+    error = null;
+  }
+
+  function saveActiveSecurityTab() {
+    if (activeTab === "password") return savePasswordPolicy();
+    if (activeTab === "captcha") return saveCaptcha();
+    if (activeTab === "blocklist") return saveBlocklist();
+    return saveGeneral();
+  }
 
   function requiredCharacters() {
     if (passwordForm.character_policy === "strong")
@@ -225,6 +302,7 @@
       signupPolicyConfig(securitySnapshot),
       securitySnapshot.beforeUserCreatedHookStatus,
     );
+    captureSecurityBaseline();
   }
 
   async function readSecurityState() {
@@ -260,6 +338,7 @@
       if (reconciliation.status === "success") {
         applySecuritySnapshot(reconciliation.readBackValue);
         saved = true;
+        notification.success(t("toast.saved"));
       }
       else reconciliationStatus = reconciliation.status;
     } finally {
@@ -717,16 +796,20 @@
         class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
         >{saving ? t("Saving...") : t("Save")}</button
       >
-      <section class="rounded-xl border border-blue-200 bg-blue-50 p-5">
-        <h3 class="font-semibold text-blue-950">
-          {t("tenant.runtimeConsistency")}
-        </h3>
-        <p class="mt-2 text-sm text-blue-800">
-          {runtimeConsistency?.consistent
+      <FeedbackNotice
+        tone="info"
+        message={`${t("tenant.runtimeConsistency")}: ${
+          runtimeConsistency?.consistent
             ? t("tenant.consistent")
-            : t("tenant.reviewRequired")}
-        </p>
-      </section>
+            : t("tenant.reviewRequired")
+        }`}
+      />
     </div>
   {/if}
+  <UnsavedChangesBar
+    dirty={activeSecurityDirty}
+    {saving}
+    onSave={saveActiveSecurityTab}
+    onDiscard={discardActiveSecurityTab}
+  />
 </RequestState>

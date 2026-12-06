@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CopyButton, DetailDrawer, FeedbackNotice, FilterToolbar } from '@svadmin/ui';
+  import { CopyButton, DetailDrawer, FeedbackNotice, FilterToolbar, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { OrganizationView, KeyedOperation, CollectionPayload } from "#lib/management-view-types.js";
   import { onMount } from "svelte";
@@ -427,6 +427,7 @@
       searchDraft = "";
       currentPage = 1;
       await loadOrganizations();
+      notification.success(t("toast.created"));
     } catch (requestError) {
       reportOrganizationMutationFailure(operation, requestError);
     } finally {
@@ -455,6 +456,7 @@
       if (!deletionConfirmed) return organizationMutationUnknown();
       if (!clearOrganizationMutationLock(operation.ownerContext)) return;
       await loadOrganizations();
+      notification.success(t("toast.deleted"));
     } catch (requestError) {
       reportOrganizationMutationFailure(operation, requestError);
     } finally {

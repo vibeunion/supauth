@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { Button, FeedbackNotice, StatusPill } from "@svadmin/ui";
+  import { Button, FeedbackNotice, StatusPill, notification } from "@svadmin/ui";
   import {
     LOGIN_EMAIL_DOMAIN_CONFIG,
     parseLoginEmailDomainInput,
@@ -66,6 +66,7 @@
         savedDomain = result.readBackValue;
         input = savedDomain ?? "";
         saved = true;
+        notification.success(t("toast.saved"));
       } else {
         error = t(`save.${result.status}.title`);
       }

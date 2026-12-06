@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DetailDrawer, FeedbackNotice, FilterToolbar, StatusPill } from '@svadmin/ui';
+  import { DetailDrawer, FeedbackNotice, FilterToolbar, StatusPill, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { ConnectorView, ConnectorFactoryView, DurableMutationLocks, CollectionPayload, KeyedOperation } from "#lib/management-view-types.js";
   import { adminEndpoints, decodeSchema, Type } from "@supauth/shared";
@@ -284,6 +284,9 @@
       await submitConnectorToggle(connector.id, expectedEnabled);
       submitted = true;
       await reconcileSubmittedToggle(connector.id, expectedEnabled, operation);
+      if (connectorToggleOperations.isCurrent(operation)) {
+        notification.success(t("toast.updated"));
+      }
     } catch (requestError) {
       if (!connectorToggleOperations.isCurrent(operation)) return;
       reportConnectorToggleFailure(connector.id, submitted, requestError);
@@ -539,6 +542,7 @@
       }
       selectedFactory = null;
       factoryForm = {};
+      notification.success(t("toast.created"));
     } catch (requestError) {
       if (!factoryCreateOperations.isCurrent(operation)) return;
       error = creationMayHaveCommitted

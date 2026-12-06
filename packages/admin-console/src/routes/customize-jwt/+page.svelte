@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CopyButton, StatusPill } from "@svadmin/ui";
+  import { CopyButton, FeedbackNotice, StatusPill } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { decodeSchema, JsonObjectSchema, type AdminEndpointResult, type JsonValue } from "@supauth/shared";
   import { errorMessage } from "#lib/resource-page.js";
@@ -319,18 +319,15 @@
     {#if projectLoading}
       <p class="mb-4 text-sm text-surface-400">{t("common.loading")}</p>
     {:else if projectError}
-      <div
-        class="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-        role="alert"
-      >
-        <p>{projectError}</p>
-        <button
-          type="button"
-          onclick={loadProjectContext}
-          class="mt-3 rounded-lg border border-red-300 px-3 py-1.5 font-medium text-red-800 hover:bg-red-100"
-          >{t("Refresh")}</button
-        >
-      </div>
+      <FeedbackNotice message={projectError} tone="danger" priority="blocking" class="mb-4">
+        {#snippet action()}
+          <button
+            type="button"
+            onclick={loadProjectContext}
+            class="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-800 hover:bg-red-100"
+          >{t("Refresh")}</button>
+        {/snippet}
+      </FeedbackNotice>
     {/if}
     <textarea
       bind:value={extensionDraft}
@@ -426,18 +423,15 @@
       >
     </div>
     {#if hookError}
-      <div
-        class="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-        role="alert"
-      >
-        <p>{hookError}</p>
-        <button
-          type="button"
-          onclick={loadHookStatus}
-          class="mt-3 rounded-lg border border-red-300 px-3 py-1.5 font-medium text-red-800 hover:bg-red-100"
-          >{t("Refresh")}</button
-        >
-      </div>
+      <FeedbackNotice message={hookError} tone="danger" priority="blocking" class="mt-4">
+        {#snippet action()}
+          <button
+            type="button"
+            onclick={loadHookStatus}
+            class="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-800 hover:bg-red-100"
+          >{t("Refresh")}</button>
+        {/snippet}
+      </FeedbackNotice>
     {/if}
     <div class="mt-4 rounded-lg bg-surface-950 p-4 text-sm text-white">
       <p class="flex flex-wrap items-center gap-2"><span class="text-surface-400">POST</span> <code>{hookConfig.uri || hookPath}</code> <CopyButton value={hookConfig.uri || hookPath} description={t("jwt.hookUri")} /></p>
@@ -530,17 +524,15 @@
     {#if compatibilityLoading}
       <p class="mt-3 text-surface-400">{t("common.loading")}</p>
     {:else if compatibilityError}
-      <div
-        class="mt-3 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
-      >
-        <p>{compatibilityError}</p>
-        <button
-          type="button"
-          onclick={loadCompatibility}
-          class="mt-3 rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-100"
-          >{t("Refresh")}</button
-        >
-      </div>
+      <FeedbackNotice message={compatibilityError} tone="danger" priority="blocking" class="mt-3">
+        {#snippet action()}
+          <button
+            type="button"
+            onclick={loadCompatibility}
+            class="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-800 hover:bg-red-100"
+          >{t("Refresh")}</button>
+        {/snippet}
+      </FeedbackNotice>
     {:else}
       <div class="mt-4 space-y-2">
         {#each compatibilityReport?.checks || [] as compatibilityCheck (compatibilityCheck.check_id)}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CopyButton, DataTableShell } from "@svadmin/ui";
+  import { CopyButton, DataTableShell, FeedbackNotice, notification } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { RoleView, PermissionView, UserView, ApplicationView, OrganizationView, AssignmentView, ResourceLoadContext, Operation, KeyedOperation, CollectionPage, CollectionPayload, ValueEvent } from "#lib/management-view-types.js";
   import { onDestroy, onMount, tick } from "svelte";
@@ -635,6 +635,7 @@
       commitRoleCreation(createdRole);
       await loadRoles();
       if (!createdRole?.id) await selectCreatedRole(operation, roleName);
+      if (isCurrentRoleListMutation(operation)) notification.success(t("toast.created"));
     } catch (requestError) {
       if (isActiveRoleListMutation(operation)) error = errorMessage(requestError);
     } finally {
@@ -707,6 +708,7 @@
       if (!createdRole) return;
       commitTemplateRole(createdRole, template);
       await loadRoles();
+      if (isCurrentRoleListMutation(operation)) notification.success(t("toast.created"));
     } catch (requestError) {
       if (isActiveRoleListMutation(operation)) error = errorMessage(requestError);
     } finally {
@@ -743,6 +745,7 @@
       if (!isCurrentRoleListMutation(operation)) return;
       editingRoleId = null;
       await loadRoles();
+      if (isCurrentRoleListMutation(operation)) notification.success(t("toast.saved"));
     } catch (requestError) {
       if (isActiveRoleListMutation(operation)) error = errorMessage(requestError);
     } finally {
@@ -765,6 +768,7 @@
       if (!isCurrentRoleListMutation(operation)) return;
       selectedRoleId = null;
       await loadRoles();
+      if (isCurrentRoleListMutation(operation)) notification.success(t("toast.deleted"));
     } catch (requestError) {
       if (isActiveRoleListMutation(operation)) error = errorMessage(requestError);
     } finally {
@@ -1168,11 +1172,7 @@
   </div>
 
   {#if error}
-    <div
-      class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-    >
-      {error}
-    </div>
+    <FeedbackNotice message={error} tone="danger" priority="blocking" />
   {/if}
 
   <RoleSummaryCards

@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import { FeedbackNotice, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import { adminEndpoints, decodeSchema, type AdminEndpointResult } from '@supauth/shared';
   import { errorMessage } from '#lib/resource-page.js';
   import type { MutationReconciliation } from '#lib/mutation-reconciliation.js';
@@ -47,8 +48,15 @@
     primary_color: '',
     background_url: '',
   });
+  let savedBrandingCopy = $state<typeof branding | null>(null);
+  let savedBrandingSnapshot = $state<string | null>(null);
   let logoPreviewUrl = $derived(localPreviewUrls.logo);
   let faviconPreviewUrl = $derived(localPreviewUrls.favicon);
+  let brandingDirty = $derived(
+    !loading &&
+      savedBrandingSnapshot !== null &&
+      JSON.stringify(branding) !== savedBrandingSnapshot,
+  );
 
   function syncBranding(signInExperience: AdminEndpointResult<'getSignInExperience'>) {
     const currentBranding = signInExperience?.branding || {};
@@ -60,7 +68,16 @@
       primary_color: managedBranding.primary_color || '',
       background_url: managedBranding.background_url || '',
     };
+    savedBrandingCopy = { ...branding };
+    savedBrandingSnapshot = JSON.stringify(branding);
     previewFailures = { logo: false, favicon: false };
+  }
+
+  function discardBrandingChanges() {
+    if (!savedBrandingCopy) return;
+    branding = { ...savedBrandingCopy };
+    saved = false;
+    error = null;
   }
 
   function setLocalPreview(assetType: AssetType, previewBlob: Blob) {
@@ -159,6 +176,7 @@
       if (reconciliation.status === 'success') {
         syncBranding(reconciliation.readBackValue);
         saved = true;
+        notification.success(t('toast.saved'));
       } else reconciliationStatus = reconciliation.status;
     } finally {
       saving = false;
@@ -219,7 +237,7 @@
   </div>
 {/if}
 {#if saved}
-  <div class="mb-4 rounded-lg border border-green-200 bg-green-50 p-4 text-green-700">{t('Saved')}</div>
+  <FeedbackNotice message={t('Saved')} tone="info" class="mb-4" />
 {/if}
 
 {#if loading}
@@ -334,4 +352,10 @@
       </div>
     </section>
   </div>
+  <UnsavedChangesBar
+    dirty={brandingDirty}
+    {saving}
+    onSave={saveBranding}
+    onDiscard={discardBrandingChanges}
+  />
 {/if}

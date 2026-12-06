@@ -70,6 +70,6 @@
       </div>
     </section>
 
-    <div class="rounded-xl border border-blue-200 bg-blue-50 p-5 text-sm leading-6 text-blue-800">{t('tenant.oidcSupabaseBoundary')}</div>
+    <FeedbackNotice tone="info" message={t('tenant.oidcSupabaseBoundary')} />
   </div>
 </RequestState>

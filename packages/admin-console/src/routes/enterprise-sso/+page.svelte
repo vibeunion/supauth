@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CopyButton, DataTableShell, DetailDrawer, FeedbackNotice, FilterToolbar, StatusPill } from '@svadmin/ui';
+  import { CopyButton, DataTableShell, DetailDrawer, FeedbackNotice, FilterToolbar, StatusPill, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { ConnectorView, EnterpriseSsoView, DurableMutationLocks, CollectionPayload } from "#lib/management-view-types.js";
   import { decodeSchema, Type } from "@supauth/shared";
@@ -273,6 +273,7 @@
       if (!clearCreateLock()) return;
       form = newEnterpriseSsoForm();
       showCreate = false;
+      notification.success(t("toast.created"));
     } catch (requestError) {
       if (!createOperations.isCurrent(operation)) return;
       if (creationMayHaveCommitted) {

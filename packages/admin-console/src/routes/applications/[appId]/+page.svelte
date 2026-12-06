@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CopyButton, FeedbackNotice, StatusPill } from '@svadmin/ui';
+  import { CopyButton, FeedbackNotice, StatusPill, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import ApplicationBrandingTab from "./ApplicationBrandingTab.svelte";
   import ApplicationPermissionsTab from "./ApplicationPermissionsTab.svelte";
@@ -426,7 +426,10 @@
     error = null;
     try {
       await command(operation.ownerContext.resourceId);
-      if (isCurrentMutation(operation)) await loadApplicationData();
+      if (isCurrentMutation(operation)) {
+        await loadApplicationData();
+        notification.success(t("toast.saved"));
+      }
     } catch (requestError) {
       if (isCurrentMutation(operation)) error = requestError;
     } finally {
@@ -535,6 +538,7 @@
         return;
       }
       revealedSecret = returnedSecret;
+      if (isCurrentMutation(operation)) notification.success(t("toast.saved"));
     } catch (requestError) {
       if (rotationAccepted) {
         recordApplicationMutationUnknown(
@@ -603,7 +607,10 @@
         }
         return;
       }
-      if (isCurrentMutation(operation)) await goto(resolve("/applications"));
+      if (isCurrentMutation(operation)) {
+        notification.success(t("toast.deleted"));
+        await goto(resolve("/applications"));
+      }
     } catch (requestError) {
       if (deletionMayHaveCommitted) {
         recordApplicationMutationUnknown(
@@ -671,7 +678,10 @@
         }
         return;
       }
-      if (isCurrentMutation(operation)) initializeBranding(readBack);
+      if (isCurrentMutation(operation)) {
+        initializeBranding(readBack);
+        notification.success(t("toast.saved"));
+      }
     } catch (requestError) {
       if (clearingMayHaveCommitted) {
         recordApplicationMutationUnknown(
@@ -746,7 +756,10 @@
         }
         return;
       }
-      if (isCurrentMutation(operation)) bindings = listedBindings;
+      if (isCurrentMutation(operation)) {
+        bindings = listedBindings;
+        notification.success(t("toast.deleted"));
+      }
     } catch (requestError) {
       if (unbindMayHaveCommitted) {
         recordApplicationMutationUnknown("unbind", mutationResourceId);
