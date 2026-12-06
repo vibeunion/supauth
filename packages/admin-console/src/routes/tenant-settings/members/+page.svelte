@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DataTableShell } from "@svadmin/ui";
   import DataPanel from "@svadmin/ui/components/content/DataPanel.svelte";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { adminEndpoints, decodeSchema, type AdminEndpointResult } from "@supauth/shared";
@@ -109,37 +110,48 @@
         >
       </div>
     </DataPanel>
-    <RequestState empty={members.length === 0} emptyTitle={t("tenant.members.empty")}
-      ><DataPanel padding="none" class="overflow-hidden">
-        <table>
-          <thead
-            ><tr><th>{t("Email")}</th><th>{t("tenant.members.role")}</th><th></th></tr></thead
-          ><tbody
-            >{#each members as member (member.id)}<tr
-                ><td>{member.email || ("user_id" in member && typeof member.user_id === "string" ? member.user_id : "")}</td><td
-                  ><select
+    <RequestState empty={members.length === 0} emptyTitle={t("tenant.members.empty")}>
+      <DataTableShell caption={t("tenant.members.title")} count={members.length} stickyActions>
+        <table class="w-full text-sm">
+          <thead class="border-b border-surface-200 bg-surface-50">
+            <tr>
+              <th class="px-4 py-3 text-left font-medium text-surface-600">{t("Email")}</th>
+              <th class="px-4 py-3 text-left font-medium text-surface-600">{t("tenant.members.role")}</th>
+              <th class="px-4 py-3 text-right font-medium text-surface-600"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each members as member (member.id)}
+              <tr class="border-b border-surface-100">
+                <td class="px-4 py-3 text-surface-900">
+                  {member.email || ("user_id" in member && typeof member.user_id === "string" ? member.user_id : "")}
+                </td>
+                <td class="px-4 py-3">
+                  <select
                     value={member.role}
                     onchange={(event) => changeMemberRole(member.id, event)}
-                    ><option value="viewer">{t("tenant.role.viewer")}</option><option
-                      value="member">{t("tenant.role.member")}</option
-                    ><option value="admin">{t("tenant.role.admin")}</option><option value="owner"
-                      >{t("tenant.role.owner")}</option
-                    ></select
-                  ></td
-                ><td class="text-right"
-                  ><button
+                    class="rounded-lg border border-surface-300 bg-white px-2.5 py-1 text-sm"
+                  >
+                    <option value="viewer">{t("tenant.role.viewer")}</option>
+                    <option value="member">{t("tenant.role.member")}</option>
+                    <option value="admin">{t("tenant.role.admin")}</option>
+                    <option value="owner">{t("tenant.role.owner")}</option>
+                  </select>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <button
                     disabled={saving}
                     onclick={() =>
                       runMutation(() => removeTenantMember(member.id))}
-                    class="text-sm text-red-600 disabled:opacity-50"
-                    >{t("Delete")}</button
-                  ></td
-                ></tr
-              >{/each}</tbody
-          >
+                    class="text-sm text-red-600 hover:text-red-800 disabled:opacity-50"
+                  >{t("Delete")}</button>
+                </td>
+              </tr>
+            {/each}
+          </tbody>
         </table>
-      </DataPanel></RequestState
-    >
+      </DataTableShell>
+    </RequestState>
     <DataPanel title={t("organizations.invitations")} headingLevel="h3">
       <div class="mt-4 space-y-2">
         {#each invitations as invitation (invitation.id)}<p

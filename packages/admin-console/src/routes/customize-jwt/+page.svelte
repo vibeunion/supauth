@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { CopyButton, StatusPill } from "@svadmin/ui";
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { decodeSchema, JsonObjectSchema, type AdminEndpointResult, type JsonValue } from "@supauth/shared";
   import { errorMessage } from "#lib/resource-page.js";
   import { onMount } from "svelte";
@@ -254,32 +256,35 @@
   }
 </script>
 
-<div class="mb-6">
-  <p class="text-xs font-semibold uppercase tracking-[0.14em] text-brand-600">
-    {t("jwt.eyebrow")}
-  </p>
-  <h2 class="mt-2 text-3xl font-bold text-surface-950">{t("jwt.title")}</h2>
-  <p class="mt-2 max-w-3xl text-sm leading-6 text-surface-500">
-    {t("jwt.description")}
-  </p>
+<div class="mb-5">
+  <ContentPageHeader
+    eyebrow={t("jwt.eyebrow")}
+    title={t("jwt.title")}
+    description={t("jwt.description")}
+    headingLevel="h2"
+  >
+    {#snippet actions()}
+      <StatusPill
+        tone={hookState === "active" ? "success" : hookState === "inactive" || hookState === "unavailable" ? "warning" : "neutral"}
+        label={t(hookStateLabelKeys[hookState])}
+      />
+    {/snippet}
+  </ContentPageHeader>
 </div>
 
-<div class="space-y-6">
-  <section class="rounded-xl border border-amber-200 bg-amber-50 p-5" role="note">
-    <h3 class="font-semibold text-amber-950">{t("jwt.readOnlyTitle")}</h3>
+<div class="space-y-5">
+  <details class="group rounded-xl border border-blue-200 bg-blue-50/70 p-4" role="note">
+    <summary class="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-blue-950">
+      <span>{t("jwt.supabaseContractTitle")} · {t("jwt.readOnlyTitle")}</span>
+      <span class="text-xs font-medium text-blue-700 transition-transform group-open:rotate-180">▾</span>
+    </summary>
     <p class="mt-2 text-sm leading-6 text-amber-900">
       {t("jwt.readOnlyDescription")}
     </p>
-  </section>
-
-  <section class="rounded-xl border border-blue-200 bg-blue-50 p-5">
-    <h3 class="font-semibold text-blue-950">
-      {t("jwt.supabaseContractTitle")}
-    </h3>
     <p class="mt-2 text-sm leading-6 text-blue-800">
       {t("jwt.supabaseContract")}
     </p>
-    <div class="mt-4 flex flex-wrap gap-2">
+    <div class="mt-3 flex flex-wrap gap-2">
       {#each SUPABASE_REQUIRED_CLAIMS as requiredClaim (requiredClaim)}
         <code
           class="rounded-full border border-blue-200 bg-white/70 px-2.5 py-1 text-xs text-blue-800"
@@ -287,7 +292,7 @@
         >
       {/each}
     </div>
-    <p class="mt-4 text-xs leading-5 text-blue-800">
+    <p class="mt-3 text-xs leading-5 text-blue-800">
       {t("jwt.runtimeRoles")}
       {#each SUPABASE_RUNTIME_ROLES as runtimeRole, roleIndex (runtimeRole)}
         <code class="rounded bg-white/70 px-1.5 py-0.5">{runtimeRole}</code
@@ -300,7 +305,7 @@
         permissionLimit: SUPAOAUTH_PERMISSION_PROJECTION_LIMIT,
       })}
     </p>
-  </section>
+  </details>
 
   <section class="console-card p-6">
     <div class="mb-4">
@@ -387,13 +392,16 @@
   </section>
 
   <section class="console-card p-6">
-    <div class="mb-4">
-      <h3 class="text-lg font-semibold text-surface-900">
-        {t("jwt.previewTitle")}
-      </h3>
-      <p class="mt-1 text-sm leading-6 text-surface-500">
-        {t("jwt.previewDescription")}
-      </p>
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h3 class="text-lg font-semibold text-surface-900">
+          {t("jwt.previewTitle")}
+        </h3>
+        <p class="mt-1 text-sm leading-6 text-surface-500">
+          {t("jwt.previewDescription")}
+        </p>
+      </div>
+      <CopyButton value={JSON.stringify(claimPreview, null, 2)} description={t("jwt.previewTitle")} />
     </div>
     <pre
       class="max-h-[28rem] overflow-auto rounded-lg bg-surface-950 p-4 text-xs leading-6 text-surface-100">{JSON.stringify(
@@ -432,7 +440,7 @@
       </div>
     {/if}
     <div class="mt-4 rounded-lg bg-surface-950 p-4 text-sm text-white">
-      <p><span class="text-surface-400">POST</span> <code>{hookConfig.uri || hookPath}</code></p>
+      <p class="flex flex-wrap items-center gap-2"><span class="text-surface-400">POST</span> <code>{hookConfig.uri || hookPath}</code> <CopyButton value={hookConfig.uri || hookPath} description={t("jwt.hookUri")} /></p>
       <p class="mt-2">
         <span class="text-surface-400">Protocol</span>
         <code>Standard Webhooks v1</code>

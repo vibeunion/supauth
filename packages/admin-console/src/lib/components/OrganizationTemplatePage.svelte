@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { CopyButton, DetailDrawer, StatusPill } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
   import { errorMessage } from "#lib/resource-page.js";
@@ -217,20 +218,28 @@
   onMount(loadTemplates);
 </script>
 
-<div class="flex items-center justify-between mb-6">
-  <ContentPageHeader title={t("Organization Templates")} headingLevel="h2" />
-  <button
-    onclick={() => (showCreate = !showCreate)}
-    class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700"
-  >
-    {showCreate ? t("Cancel") : `+ ${t("New Template")}`}
-  </button>
-</div>
+<ContentPageHeader
+  title={t("Organization Templates")}
+  headingLevel="h2"
+  class="mb-6"
+>
+  {#snippet actions()}
+    <button
+      type="button"
+      onclick={() => (showCreate = !showCreate)}
+      class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700"
+    >
+      {showCreate ? t("Cancel") : `+ ${t("New Template")}`}
+    </button>
+  {/snippet}
+</ContentPageHeader>
 
-{#if showCreate}
-  <section
-    class="bg-white rounded-xl border border-surface-200 p-6 mb-6 space-y-4"
-  >
+<DetailDrawer
+  open={showCreate}
+  title={t("New Template")}
+  onClose={() => (showCreate = false)}
+>
+  <section class="space-y-4">
     <div>
       <label
         for="template-name"
@@ -285,14 +294,24 @@
       <input type="checkbox" bind:checked={form.is_default} />
       {t("Set as default template")}
     </label>
-    <button
-      onclick={createOrganizationTemplate}
-      disabled={!form.name.trim()}
-      class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-      >{t("Create")}</button
-    >
+    <div class="flex items-center justify-end gap-3 pt-2">
+      <button
+        type="button"
+        onclick={() => (showCreate = false)}
+        class="px-4 py-2 border border-surface-300 text-surface-700 rounded-lg text-sm font-medium hover:bg-surface-50"
+      >
+        {t("Cancel")}
+      </button>
+      <button
+        type="button"
+        onclick={createOrganizationTemplate}
+        disabled={!form.name.trim()}
+        class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >{t("Create")}</button
+      >
+    </div>
   </section>
-{/if}
+</DetailDrawer>
 
 <RequestState
   {loading}
@@ -309,16 +328,14 @@
       <article class="bg-white rounded-xl border border-surface-200 p-5">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div class="min-w-0">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <h4 class="font-semibold text-surface-900">
                 {templateName(template)}
               </h4>
               {#if defaultTemplate}
-                <span
-                  class="px-2 py-0.5 bg-green-100 text-green-700 rounded text-xs"
-                  >{t("Default")}</span
-                >
+                <StatusPill tone="success" label={t("Default")} />
               {/if}
+              <CopyButton value={template.id} description={t("ID")} />
             </div>
             <p class="text-sm text-surface-500 mt-1">
               {templateDescription(template) || ""}

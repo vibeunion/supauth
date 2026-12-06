@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import MetricBlock from "@svadmin/ui/components/content/MetricBlock.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
   import { onMount } from "svelte";
@@ -79,15 +80,12 @@
 </script>
 
 <div class="mb-6">
-  <div>
-    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-brand-600">
-      {t("mfa.eyebrow")}
-    </p>
-    <h2 class="mt-2 text-3xl font-bold text-surface-950">{t("mfa.title")}</h2>
-    <p class="mt-2 max-w-2xl text-sm leading-6 text-surface-500">
-      {t("mfa.description")}
-    </p>
-  </div>
+  <ContentPageHeader
+    eyebrow={t("mfa.eyebrow")}
+    title={t("mfa.title")}
+    description={t("mfa.description")}
+    headingLevel="h2"
+  />
 </div>
 {#if saved}<div
     class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-700"

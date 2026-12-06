@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { CopyButton, StatusPill } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { decodeSchema, JsonObjectSchema } from "@supauth/shared";
   import type { AccountCenterRow } from "./account-center-settings.js";
@@ -166,23 +167,29 @@
   onMount(load);
 </script>
 
-<div class="flex items-center justify-between mb-6">
-  <div>
-    <ContentPageHeader title={t("Account Center")} headingLevel="h2" />
-    <p class="text-sm text-surface-500 mt-1">
-      {t(
-        "Configure the hosted self-service account center exposed at /account.",
-      )}
-    </p>
-  </div>
-  <button
-    onclick={saveAccountCenter}
-    disabled={saving || loading}
-    class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 disabled:opacity-50"
-  >
-    {saving ? t("Saving...") : t("Save")}
-  </button>
-</div>
+<ContentPageHeader
+  title={t("Account Center")}
+  description={t("Configure the hosted self-service account center exposed at /account.")}
+  headingLevel="h2"
+  class="mb-6"
+>
+  {#snippet actions()}
+    <div class="flex items-center gap-3">
+      <StatusPill
+        tone={form.enabled ? "success" : "neutral"}
+        label={form.enabled ? t("Enabled") : t("Disabled")}
+      />
+      <button
+        type="button"
+        onclick={saveAccountCenter}
+        disabled={saving || loading}
+        class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 disabled:opacity-50"
+      >
+        {saving ? t("Saving...") : t("Save")}
+      </button>
+    </div>
+  {/snippet}
+</ContentPageHeader>
 
 {#if error}
   <div
@@ -422,25 +429,18 @@
       <h3 class="text-lg font-semibold text-surface-800 mb-4">
         {t("Hosted URLs")}
       </h3>
-      <div class="flex flex-wrap gap-3">
-        <a
-          class="text-sm text-brand-600 hover:text-brand-800"
-          href="/account"
-          target="_blank"
-          rel="noreferrer">/account</a
-        >
-        <a
-          class="text-sm text-brand-600 hover:text-brand-800"
-          href="/account.html"
-          target="_blank"
-          rel="noreferrer">/account.html</a
-        >
-        <a
-          class="text-sm text-brand-600 hover:text-brand-800"
-          href="/account/password"
-          target="_blank"
-          rel="noreferrer">/account/password</a
-        >
+      <div class="flex flex-wrap items-center gap-4">
+        {#each ["/account", "/account.html", "/account/password"] as hostedPath}
+          <div class="inline-flex items-center gap-1.5 rounded-lg border border-surface-200 px-3 py-1.5">
+            <a
+              class="text-sm text-brand-600 hover:text-brand-800 font-mono"
+              href={hostedPath}
+              target="_blank"
+              rel="noreferrer">{hostedPath}</a
+            >
+            <CopyButton value={hostedPath} description={t("Hosted URLs")} />
+          </div>
+        {/each}
       </div>
     </section>
   </div>

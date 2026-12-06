@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { CopyButton, DataTableShell } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
   import type { DurableMutationLocks, MutationLockDescriptor } from "#lib/mutation-reconciliation.js";
@@ -313,25 +314,36 @@
     </section>
 
     {#if customUiStatus?.files?.length}
-      <section class="console-card overflow-hidden">
-        <div class="border-b border-surface-100 p-5">
-          <h3 class="font-semibold text-surface-900">{t("customUi.filesTitle")}</h3>
-        </div>
-        <div class="overflow-x-auto">
-          <table>
-            <thead><tr><th>{t("customUi.filePath")}</th><th>{t("customUi.fileType")}</th><th>{t("customUi.fileSize")}</th></tr></thead>
-            <tbody>
-              {#each customUiStatus.files as customUiFile (customUiFile.path)}
-                <tr>
-                  <td><code class="text-xs">{customUiFile.path}</code></td>
-                  <td>{customUiFile.content_type}</td>
-                  <td>{fileSize(customUiFile.size)}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <DataTableShell
+        title={t("customUi.filesTitle")}
+        count={customUiStatus.files.length}
+        caption={t("customUi.tableCaption")}
+        stickyActions
+      >
+        <table class="w-full text-sm">
+          <thead class="border-b border-surface-200 bg-surface-50">
+            <tr>
+              <th class="px-4 py-3 text-left font-medium text-surface-600">{t("customUi.filePath")}</th>
+              <th class="px-4 py-3 text-left font-medium text-surface-600">{t("customUi.fileType")}</th>
+              <th class="px-4 py-3 text-right font-medium text-surface-600">{t("customUi.fileSize")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each customUiStatus.files as customUiFile (customUiFile.path)}
+              <tr class="border-b border-surface-100">
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-1.5">
+                    <code class="text-xs text-surface-800">{customUiFile.path}</code>
+                    <CopyButton value={customUiFile.path} description={t("customUi.filePath")} />
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-surface-600">{customUiFile.content_type}</td>
+                <td class="px-4 py-3 text-right text-surface-600">{fileSize(customUiFile.size)}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </DataTableShell>
     {/if}
 
     <section class="rounded-xl border border-amber-200 bg-amber-50 p-5">

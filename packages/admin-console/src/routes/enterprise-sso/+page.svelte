@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import { CopyButton, DataTableShell, DetailDrawer, FeedbackNotice, FilterToolbar, StatusPill } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { ConnectorView, EnterpriseSsoView, DurableMutationLocks, CollectionPayload } from "#lib/management-view-types.js";
   import { decodeSchema, Type } from "@supauth/shared";
@@ -26,6 +26,25 @@
   let error = $state<string | null>(null);
   let showCreate = $state(false);
   let creating = $state(false);
+  let ssoSearch = $state("");
+  const filteredConfigs = $derived(
+    configs.filter((config) => {
+      const term = ssoSearch.trim().toLowerCase();
+      if (!term) return true;
+      const haystack = [
+        config.id,
+        config.connectorId,
+        config.connector_id,
+        config.ssoProtocol,
+        config.sso_protocol,
+        ...(config.domains || []),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(term);
+    }),
+  );
   let mutationLocks = $state<DurableMutationLocks<"create">>({});
   let mutationStorageReady = $state(false);
   let mutationStorageError = $state<string | null>(null);
@@ -282,12 +301,16 @@
   });
 </script>
 
-<div class="flex items-center justify-between mb-6">
-  <ContentPageHeader title={t("Enterprise SSO")} headingLevel="h2" />
+<div class="mb-5 flex flex-wrap items-start justify-between gap-4">
+  <ContentPageHeader
+    title={t("Enterprise SSO")}
+    description={t("sso.subtitle")}
+    headingLevel="h2"
+  />
   {#if !showCreate}
     <button
       onclick={startCreate}
-      class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+      class="shrink-0 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
     >
       + {t("New SSO")}
     </button>
@@ -320,22 +343,28 @@
   </div>
 {/if}
 
-{#if showCreate}
+<DetailDrawer
+  open={showCreate}
+  title={t("New SSO")}
+  description={t("sso.subtitle")}
+  width="max-w-xl w-full"
+  onClose={cancelCreate}
+>
   <fieldset
-    class="bg-white rounded-xl border border-surface-200 p-6 mb-6 space-y-4"
+    class="space-y-4 border-0 p-0"
     disabled={creating}
   >
     <div>
       <label
         for="connector-id"
-        class="block text-sm font-medium text-surface-700 mb-1"
+        class="mb-1 block text-sm font-medium text-surface-700"
         >{t("Enterprise Connector")}</label
       >
       <select
         id="connector-id"
         value={form.connector_id}
         onchange={(event) => selectConnector(event.currentTarget.value)}
-        class="w-full px-3 py-2 border border-surface-300 rounded-lg text-sm"
+        class="w-full rounded-lg border border-surface-300 px-3 py-2 text-sm"
       >
         <option value="">{t("Select an enabled enterprise connector...")}</option>
         {#each enterpriseConnectors as connector (connectorRecordId(connector))}
@@ -353,13 +382,13 @@
     <div>
       <label
         for="domains"
-        class="block text-sm font-medium text-surface-700 mb-1"
+        class="mb-1 block text-sm font-medium text-surface-700"
         >{t("Domains")}</label
       >
       <input
         id="domains"
         bind:value={form.domains}
-        class="w-full px-3 py-2 border border-surface-300 rounded-lg text-sm"
+        class="w-full rounded-lg border border-surface-300 px-3 py-2 text-sm"
         placeholder="example.com, company.com"
       />
     </div>
@@ -367,20 +396,20 @@
       <div>
         <label
           for="protocol"
-          class="block text-sm font-medium text-surface-700 mb-1"
+          class="mb-1 block text-sm font-medium text-surface-700"
           >{t("Protocol")}</label
         >
         <select
           id="protocol"
           value={form.sso_protocol}
           disabled
-          class="w-full px-3 py-2 border border-surface-300 rounded-lg bg-surface-50 text-sm"
+          class="w-full rounded-lg border border-surface-300 bg-surface-50 px-3 py-2 text-sm"
         >
           <option value="oidc">OIDC</option>
           <option value="saml">SAML</option>
         </select>
       </div>
-      <label class="flex items-center gap-2 text-sm text-surface-700 mt-7">
+      <label class="mt-7 flex items-center gap-2 text-sm text-surface-700">
         <input type="checkbox" bind:checked={form.jit_provisioning} />
         {t("JIT provisioning")}
       </label>
@@ -388,40 +417,31 @@
     <div>
       <label
         for="org-map"
-        class="block text-sm font-medium text-surface-700 mb-1"
+        class="mb-1 block text-sm font-medium text-surface-700"
         >{t("Org Mapping JSON")}</label
       >
       <textarea
         id="org-map"
         bind:value={form.org_membership_mapping}
-        class="w-full h-20 px-3 py-2 border border-surface-300 rounded-lg text-sm font-mono"
+        class="h-20 w-full rounded-lg border border-surface-300 px-3 py-2 font-mono text-sm"
       ></textarea>
     </div>
     <div>
       <label
         for="role-map"
-        class="block text-sm font-medium text-surface-700 mb-1"
+        class="mb-1 block text-sm font-medium text-surface-700"
         >{t("Role Mapping JSON")}</label
       >
       <textarea
         id="role-map"
         bind:value={form.role_mapping}
-        class="w-full h-20 px-3 py-2 border border-surface-300 rounded-lg text-sm font-mono"
+        class="h-20 w-full rounded-lg border border-surface-300 px-3 py-2 font-mono text-sm"
       ></textarea>
     </div>
     <p class="text-sm text-surface-500">
       {t("Organization and role mappings are saved only; the runtime JIT flow does not apply them yet.")}
     </p>
-    <div class="flex items-center gap-3">
-      <button
-        disabled={creating ||
-          !mutationStorageReady ||
-          createOutcomeUnknown ||
-          !form.connector_id.trim()}
-        onclick={handleCreate}
-        class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 disabled:opacity-50"
-        >{creating ? t("Loading...") : t("Create")}</button
-      >
+    <div class="flex items-center justify-end gap-3 border-t border-surface-200 pt-4">
       <button
         type="button"
         onclick={cancelCreate}
@@ -429,40 +449,113 @@
       >
         {t("Cancel")}
       </button>
+      <button
+        disabled={creating ||
+          !mutationStorageReady ||
+          createOutcomeUnknown ||
+          !form.connector_id.trim()}
+        onclick={handleCreate}
+        class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+        >{creating ? t("Loading...") : t("Create")}</button
+      >
     </div>
   </fieldset>
+</DetailDrawer>
+
+{#if !loading && configs.length > 0}
+  <div class="mb-4">
+    <FilterToolbar
+      bind:query={ssoSearch}
+      placeholder={t("sso.searchPlaceholder")}
+      clearLabel={t("audit.clearFilters")}
+    />
+  </div>
 {/if}
 
 {#if loading}
   <p class="text-surface-400">{t("Loading...")}</p>
 {:else if configs.length === 0}
   <div
-    class="bg-surface-50 rounded-xl border border-surface-200 p-8 text-center"
+    class="rounded-xl border border-surface-200 bg-surface-50 p-8 text-center"
   >
     <p class="text-surface-500">{t("No enterprise SSO configuration")}</p>
   </div>
 {:else}
-  <div class="space-y-3">
-    {#each configs as config (config.id)}
-      <div class="bg-white rounded-xl border border-surface-200 p-5">
-        <a
-          href={resolve(
-            `/enterprise-sso/${encodeURIComponent(config.id)}/connection`,
-          )}
-          class="font-mono text-sm text-surface-900 hover:text-brand-700"
-          >{config.connectorId || config.connector_id}</a
-        >
-        <p class="text-sm text-surface-500 mt-2">
-          {(config.domains || []).join(", ")}
-        </p>
-        <p class="text-xs text-surface-400 mt-1">
-          {t("Protocol:")}
-          {config.ssoProtocol || config.sso_protocol} · {t("JIT:")}
-          {(config.jitProvisioning ?? config.jit_provisioning)
-            ? t("enabled")
-            : t("disabled")}
-        </p>
-      </div>
-    {/each}
-  </div>
+  <DataTableShell
+    caption={t("sso.tableCaption")}
+    count={filteredConfigs.length}
+    stickyActions
+  >
+    <table class="min-w-[54rem] w-full text-sm">
+      <thead class="border-b border-surface-200 bg-surface-50">
+        <tr>
+          <th class="px-4 py-3 text-left font-medium text-surface-600">
+            {t("Enterprise Connector")}
+          </th>
+          <th class="px-4 py-3 text-left font-medium text-surface-600">
+            {t("Domains")}
+          </th>
+          <th class="px-4 py-3 text-left font-medium text-surface-600">
+            {t("Protocol")} / JIT
+          </th>
+          <th class="min-w-[11rem] whitespace-nowrap px-4 py-3 text-right font-medium text-surface-600">
+            {t("Actions")}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each filteredConfigs as config (config.id)}
+          {@const jitOn = Boolean(config.jitProvisioning ?? config.jit_provisioning)}
+          <tr class="border-b border-surface-100 hover:bg-surface-50/70">
+            <td class="px-4 py-3.5 align-top">
+              <a
+                href={resolve(
+                  `/enterprise-sso/${encodeURIComponent(config.id)}/connection`,
+                )}
+                class="font-mono text-sm font-semibold text-surface-900 hover:text-brand-700"
+                >{config.connectorId || config.connector_id}</a
+              >
+              <div class="mt-1 flex items-center gap-1.5 font-mono text-xs text-surface-400">
+                <span class="truncate">{config.id}</span>
+                <CopyButton value={config.id} description={t("ID")} />
+              </div>
+            </td>
+            <td class="px-4 py-3.5 align-top text-sm text-surface-600">
+              {(config.domains || []).join(", ") || "-"}
+            </td>
+            <td class="px-4 py-3.5 align-top">
+              <div class="flex flex-wrap items-center gap-2">
+                <StatusPill
+                  tone="info"
+                  label={String(config.ssoProtocol || config.sso_protocol || "oidc").toUpperCase()}
+                />
+                <StatusPill
+                  tone={jitOn ? "success" : "neutral"}
+                  label={`JIT: ${jitOn ? t("enabled") : t("disabled")}`}
+                />
+              </div>
+            </td>
+            <td class="min-w-[11rem] whitespace-nowrap px-4 py-3.5 text-right align-top">
+              <div class="inline-flex items-center gap-2">
+                <a
+                  href={resolve(
+                    `/enterprise-sso/${encodeURIComponent(config.id)}/connection`,
+                  )}
+                  class="rounded-lg border border-surface-300 px-2.5 py-1 text-xs font-semibold text-surface-700 hover:bg-surface-50"
+                  >{t("View")}</a
+                >
+                <a
+                  href={resolve(
+                    `/audit-logs?resource_type=enterprise_sso&resource_id=${encodeURIComponent(config.id)}`,
+                  )}
+                  class="rounded-lg border border-surface-200 px-2.5 py-1 text-xs font-medium text-surface-600 hover:bg-surface-50"
+                  >{t("sso.auditLogs")}</a
+                >
+              </div>
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </DataTableShell>
 {/if}
