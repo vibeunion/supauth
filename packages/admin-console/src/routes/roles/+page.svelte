@@ -1,5 +1,4 @@
 <script lang="ts">
-  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
   import DataTableShell from "@svadmin/ui/components/DataTableShell.svelte";
   import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
   import { notification } from "@svadmin/ui";
@@ -13,17 +12,18 @@
   import RoleCoveragePanel from "#lib/components/roles/RoleCoveragePanel.svelte";
   import RoleDetailMetrics from "./RoleDetailMetrics.svelte";
   import RoleWorkspaceTabs from "./RoleWorkspaceTabs.svelte";
+  import RoleEmptyState from "./RoleEmptyState.svelte";
+  import RoleHeaderMeta from "./RoleHeaderMeta.svelte";
+  import RoleCatalogItemCard from "./RoleCatalogItemCard.svelte";
+  import RoleAssignmentRowCells from "./RoleAssignmentRowCells.svelte";
   import { readQueryParam, syncQueryParams } from "#lib/url-query-sync.js";
   import { t } from "#lib/i18n.js";
   import {
     applicationId,
     applicationLabel,
-    assignmentApplication,
     assignmentAuditHref,
-    assignmentCreatedAt,
     assignmentIdOf,
     assignmentKey,
-    assignmentOrganization,
     assignmentTarget,
     confirmPermissionChange,
     customPermissions,
@@ -33,13 +33,11 @@
     groupCoverage,
     normalizeText,
     organizationId,
-    organizationLabel,
     permissionNames,
     permissionsOf,
     riskBadge,
     roleRisk,
     userId,
-    userLabel,
   } from "#lib/roles-view-helpers.js";
   import RequestState from "#lib/components/RequestState.svelte";
   import {
@@ -55,7 +53,6 @@
   } from "#lib/resource-page.js";
   import {
     PERMISSION_CATALOG,
-    PERMISSION_GROUPS,
     permissionDescription,
     permissionLabel,
     permissionMeta,
@@ -86,7 +83,12 @@
     buildPermissionGroupTargets,
     buildRoleAssignmentPayload,
     type CatalogPermission,
+    expandGroupMap,
     filterVisibleCatalogGroups,
+    findRoleByName,
+    mapApplicationTargetOptions,
+    mapOrganizationTargetOptions,
+    mapUserTargetOptions,
     type PermissionDraft,
     summarizeRoleTotals,
   } from "./role-page-helpers.js";
@@ -127,15 +129,11 @@
   }
 
   function expandAllCatalogGroups() {
-    const next: Record<string, boolean> = {};
-    for (const entry of visibleCatalogGroups) next[entry.group] = true;
-    expandedGroups = { ...expandedGroups, ...next };
+    expandedGroups = expandGroupMap(visibleCatalogGroups, expandedGroups, true);
   }
 
   function collapseAllCatalogGroups() {
-    const next: Record<string, boolean> = {};
-    for (const entry of visibleCatalogGroups) next[entry.group] = false;
-    expandedGroups = { ...expandedGroups, ...next };
+    expandedGroups = expandGroupMap(visibleCatalogGroups, expandedGroups, false);
   }
   let customPermission = $state({ name: "", description: "" });
   let cloneRole = $state({ name: "", description: "" });
@@ -247,9 +245,7 @@
   }
 
   function roleByName(name: string) {
-    return roles.find(
-      (role) => normalizeText(role.name) === normalizeText(name),
-    );
+    return findRoleByName(roles, name);
   }
 
   function chooseTarget(id: string) {
@@ -1108,32 +1104,16 @@
   const targetOptions = $derived.by(() => {
     if (assignmentForm.targetType === "user") {
       if (!userTargetResultsVisible) return [];
-      return users
-        .map((user) => ({ id: userId(user), label: userLabel(user) }))
-        .filter((option) => option.id);
+      return mapUserTargetOptions(users);
     }
     const term = normalizeText(targetSearch);
-    return applications
-      .map((application) => ({
-        id: applicationId(application),
-        label: applicationLabel(application),
-      }))
-      .filter((option) => option.id)
-      .filter(
-        (option) =>
-          !term ||
-          normalizeText(`${option.label} ${option.id}`).includes(term),
-      )
-      .slice(0, 8);
+    return mapApplicationTargetOptions(applications, term);
   });
 
   const organizationOptions = $derived.by(() =>
-    organizationTargetResultsVisible ? organizations
-      .map((organization) => ({
-        id: organizationId(organization),
-        label: organizationLabel(organization),
-      }))
-      .filter((option) => option.id) : [],
+    mapOrganizationTargetOptions(
+      organizationTargetResultsVisible ? organizations : [],
+    ),
   );
 
   let consumedCreateQuery = false;
@@ -1296,22 +1276,8 @@
     </div>
   {/if}
 
-  {#if loading}
-    <div class="grid gap-4 lg:grid-cols-[20rem_1fr]" aria-busy="true">
-      <div class="h-64 animate-pulse rounded-2xl border border-surface-200 bg-white"></div>
-      <div class="h-64 animate-pulse rounded-2xl border border-surface-200 bg-white"></div>
-    </div>
-  {:else if roles.length === 0}
-    <div
-      class="rounded-2xl border border-dashed border-surface-300 bg-surface-50 p-10 text-center"
-    >
-      <p class="text-lg font-semibold text-surface-700">
-        {t("No roles defined")}
-      </p>
-      <p class="mt-2 text-sm text-surface-500">
-        {t("Create roles to control access with fine-grained permissions")}
-      </p>
-    </div>
+  {#if loading || roles.length === 0}
+    <RoleEmptyState {loading} />
   {:else}
     <div class="grid gap-5 xl:grid-cols-[360px_1fr]">
       <aside
@@ -1427,22 +1393,7 @@
                     >
                   </fieldset>
                 {:else}
-                  <div class="flex flex-wrap items-center gap-3">
-                    <a
-                      href={resolve(
-                        `/roles/${encodeURIComponent(selectedRole.id)}/general`,
-                      )}
-                      class="text-2xl font-bold text-surface-950 hover:text-brand-700"
-                      >{selectedRole.name}</a
-                    >
-                    <span
-                      class="rounded-full border px-2.5 py-1 text-xs font-semibold {risk.tone}"
-                      >{risk.label}</span
-                    >
-                  </div>
-                  <p class="mt-2 text-sm text-surface-500">
-                    {selectedRole.description || t("roles.noDescription")}
-                  </p>
+                  <RoleHeaderMeta role={selectedRole} {risk} />
                 {/if}
               </div>
               <div class="flex shrink-0 gap-2">
@@ -1641,27 +1592,7 @@
                           ? 'border-brand-300 bg-brand-50'
                           : 'border-surface-200 bg-white hover:border-brand-200'} disabled:cursor-wait disabled:opacity-60"
                       >
-                        <div class="flex items-start gap-3">
-                          <span
-                            class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border {checked
-                              ? 'border-brand-600 bg-brand-600 text-white'
-                              : 'border-surface-300 bg-white text-transparent'}"
-                            >✓</span
-                          >
-                          <span class="min-w-0">
-                            <span class="block font-semibold text-surface-900"
-                              >{t(item.labelKey)}</span
-                            >
-                            <code
-                              class="mt-1 inline-block rounded bg-surface-100 px-1.5 py-0.5 text-[11px] text-surface-500"
-                              >{item.name}</code
-                            >
-                            <span
-                              class="mt-2 block text-xs leading-5 text-surface-500"
-                              >{t(item.descKey)}</span
-                            >
-                          </span>
-                        </div>
+                        <RoleCatalogItemCard {item} {checked} />
                       </button>
                     {/each}
                   </div>
@@ -1974,29 +1905,7 @@
                         {@const target = assignmentTarget(assignment)}
                         {@const assignmentId = assignmentIdOf(assignment)}
                         <tr class="border-t border-surface-100">
-                          <td class="px-3 py-2 text-surface-700"
-                            >{target.type}</td
-                          >
-                          <td class="px-3 py-2">
-                            <div class="flex items-center gap-1.5">
-                              <code
-                                class="rounded bg-surface-100 px-1.5 py-0.5 text-xs text-surface-600"
-                                >{target.id}</code
-                              >
-                              {#if target.id && target.id !== "-"}
-                                <CopyButton value={target.id} description={t("roles.targetId")} />
-                              {/if}
-                            </div>
-                          </td>
-                          <td class="px-3 py-2 text-surface-500"
-                            >{assignmentApplication(assignment)}</td
-                          >
-                          <td class="px-3 py-2 text-surface-500"
-                            >{assignmentOrganization(assignment)}</td
-                          >
-                          <td class="px-3 py-2 text-xs text-surface-500"
-                            >{assignmentCreatedAt(assignment)}</td
-                          >
+                          <RoleAssignmentRowCells {assignment} {target} />
                           <td class="px-3 py-2 text-right">
                             <button
                               onclick={() =>

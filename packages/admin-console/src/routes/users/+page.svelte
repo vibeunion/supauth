@@ -1,15 +1,13 @@
 <script lang="ts">
-  import CopyButton from '@svadmin/ui/components/CopyButton.svelte';
   import DataTableShell from '@svadmin/ui/components/DataTableShell.svelte';
   import DetailDrawer from '@svadmin/ui/components/DetailDrawer.svelte';
   import EmptyState from '@svadmin/ui/components/EmptyState.svelte';
   import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
   import FilterToolbar from '@svadmin/ui/components/content/FilterToolbar.svelte';
   import ListPagination from '@svadmin/ui/components/ListPagination.svelte';
-  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
   import { notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import type { UserView, UserRoleView, UserPermissionView, ApplicationView, RoleView, KeyedOperation, CollectionPayload, ValueEvent } from "#lib/management-view-types.js";
+  import type { UserView, UserRoleView, UserPermissionView, ApplicationView, RoleView, KeyedOperation, ValueEvent } from "#lib/management-view-types.js";
   import { onMount, tick } from "svelte";
   import { resolve } from "#lib/sveltekit-paths.js";
   import { page } from "$app/state";
@@ -21,16 +19,29 @@
   import UserRolesTab from "./UserRolesTab.svelte";
   import UserBatchBar from "./UserBatchBar.svelte";
   import UserCreateDrawer from "./UserCreateDrawer.svelte";
+  import UserUnverifiedMutationsBanner from "./UserUnverifiedMutationsBanner.svelte";
+  import UserRowSummaryCells from "./UserRowSummaryCells.svelte";
   import {
-    avatarUrl,
     displayName,
     factorTypeLabel,
-    formatDate,
-    formatDay,
-    initials,
     providerLabel,
     providers,
   } from "./user-helpers.js";
+  import {
+    completeUserSearch,
+    createdUserFromReadBack,
+    executeBatchUserMutation,
+    factorStillPresent,
+    isSuspended,
+    nextRowMenuFocusIndex,
+    parseUserMutationLocks,
+    type UserMutationContext,
+    type UserMutationLock,
+    userIdentity,
+    userMutationKey,
+    userNotFound,
+    validatedUser,
+  } from "./user-mutation-helpers.js";
   import {
     collectionItems,
     collectionPage,
@@ -56,24 +67,8 @@
 
   const USER_MUTATION_LOCKS_KEY =
     "supaoauth.admin.user-mutation-locks.v1";
-  const USER_MUTATION_ACTIONS = new Set([
-    "create",
-    "delete",
-    "reset-factor",
-    "restore",
-    "suspend",
-  ]);
-  const USER_MUTATION_LOCK_FIELDS = new Set([
-    "action",
-    "ownerId",
-    "recordedAt",
-    "resourceId",
-  ]);
 
-  type UserMutationContext = { action: string; resourceId: string; ownerId: string };
-  type UserMutationLock = UserMutationContext & { recordedAt: number };
   type UserOperation = KeyedOperation<string, UserMutationContext>;
-  type UserResponse = UserView | { user: UserView } | null;
   type PermissionLoadContext = { generation: number; userId: string; applicationId: string };
   const initialUserSearchQuery = readQueryParam("q") ?? "";
   const initialUserPageQuery = Number(readQueryParam("page") || "1");
@@ -137,65 +132,6 @@
   let rolesPermissionsGeneration = 0;
   const userListRequests = createLatestRequestTracker();
   const userMutationTracker = createKeyedSingleFlightTracker();
-
-  function userMutationKey(action: string, resourceId: string) {
-    return `${action}:${resourceId}`;
-  }
-
-  function validUserMutationLock(mutationKey: string, lock: unknown): lock is UserMutationLock {
-    if (!lock || typeof lock !== "object" || Array.isArray(lock)) return false;
-    if (!("action" in lock && "resourceId" in lock && "ownerId" in lock && "recordedAt" in lock)) return false;
-    const lockFields = Object.keys(lock);
-    return (
-      lockFields.length === USER_MUTATION_LOCK_FIELDS.size &&
-      lockFields.every((field) => USER_MUTATION_LOCK_FIELDS.has(field)) &&
-      typeof lock.action === "string" &&
-      USER_MUTATION_ACTIONS.has(lock.action) &&
-      typeof lock.resourceId === "string" &&
-      Boolean(lock.resourceId) &&
-      typeof lock.ownerId === "string" &&
-      Boolean(lock.ownerId) &&
-      typeof lock.recordedAt === "number" &&
-      Number.isSafeInteger(lock.recordedAt) &&
-      lock.recordedAt > 0 &&
-      userMutationOwnerMatches({ action: lock.action, ownerId: lock.ownerId, resourceId: lock.resourceId }) &&
-      mutationKey === userMutationKey(lock.action, lock.resourceId)
-    );
-  }
-
-  function userMutationOwnerMatches(lock: UserMutationContext) {
-    if (lock.action === "create") {
-      return lock.ownerId === "new" && lock.resourceId === "new";
-    }
-    if (lock.action === "reset-factor") {
-      const factorPrefix = `${lock.ownerId}:`;
-      return (
-        lock.resourceId.startsWith(factorPrefix) &&
-        lock.resourceId.length > factorPrefix.length
-      );
-    }
-    return lock.resourceId === lock.ownerId;
-  }
-
-  function parseUserMutationLocks(serializedLocks: string | null): Record<string, UserMutationLock> | null {
-    if (serializedLocks === null) return {};
-    let storedLocks: unknown;
-    try {
-      storedLocks = JSON.parse(serializedLocks);
-    } catch (parseError) {
-      if (parseError instanceof SyntaxError) return null;
-      throw parseError;
-    }
-    if (!storedLocks || typeof storedLocks !== "object" || Array.isArray(storedLocks)) {
-      return null;
-    }
-    const validated: Record<string, UserMutationLock> = {};
-    for (const [key, lock] of Object.entries(storedLocks)) {
-      if (!validUserMutationLock(key, lock)) return null;
-      validated[key] = lock;
-    }
-    return validated;
-  }
 
   function mutationStorageFailure() {
     mutationStorageReady = false;
@@ -326,73 +262,14 @@
     else error = requestError;
   }
 
-  function userIdentity(payload: UserResponse) {
-    const candidate = payload && "user" in payload ? payload.user : payload;
-    return typeof candidate?.id === "string" ? candidate.id : "";
-  }
-
-  function validatedUser(payload: UserResponse, expectedId: string) {
-    const candidate = payload && "user" in payload ? payload.user : payload;
-    if (
-      !candidate ||
-      typeof candidate !== "object" ||
-      Array.isArray(candidate) ||
-      userIdentity(candidate) !== expectedId
-    ) {
-      throw new Error("Management API returned an invalid user read-back");
-    }
-    return candidate;
-  }
-
-  function completeUserSearch(response: CollectionPayload<UserView>) {
-    const page = collectionPage(response);
-    if (!page.complete || !page.items.every((user) => userIdentity(user))) {
-      throw new Error("Management API returned an incomplete user search");
-    }
-    return page.items;
-  }
-
   async function readCompleteUserSearch(email: string) {
     return completeUserSearch(
       await listUsers({ page: 1, limit: 100, search: email }),
     );
   }
 
-  function normalizedEmail(user: UserView) {
-    return typeof user?.email === "string" ? user.email.trim().toLowerCase() : "";
-  }
-
-  function createdUserFromReadBack(usersReadBack: UserView[], beforeUserIds: Set<string>, response: UserResponse, email: string) {
-    const expectedEmail = email.toLowerCase();
-    const responseId = userIdentity(response);
-    const newMatches = usersReadBack.filter(
-      (user) =>
-        !beforeUserIds.has(userIdentity(user)) &&
-        normalizedEmail(user) === expectedEmail,
-    );
-    if (responseId) {
-      return newMatches.find((user) => userIdentity(user) === responseId) || null;
-    }
-    return newMatches.length === 1 ? newMatches[0] : null;
-  }
-
   async function readUserDetail(userId: string) {
     return validatedUser(await getUser(userId), userId);
-  }
-
-  function factorStillPresent(user: UserView, factorId: string) {
-    if (!Array.isArray(user.factors)) {
-      throw new Error("Management API returned an invalid MFA factor read-back");
-    }
-    return user.factors.some((factor) => factor?.id === factorId);
-  }
-
-  function userNotFound(requestError: unknown) {
-    return (
-      typeof requestError === "object" && requestError !== null &&
-      (("statusCode" in requestError && Number(requestError.statusCode) === 404) ||
-        ("code" in requestError && requestError.code === "not_found"))
-    );
   }
 
   async function userDeletedFromReadBack(userId: string) {
@@ -403,11 +280,6 @@
       if (userNotFound(requestError)) return true;
       throw requestError;
     }
-  }
-
-  function isSuspended(user: UserView | null) {
-    const until = user?.banned_until;
-    return Boolean(until && until !== "none");
   }
 
   function resetRolesPermissions() {
@@ -870,23 +742,14 @@
       return;
     }
     const items = rowMenuItems();
-    if (items.length === 0) return;
     const activeIndex =
       document.activeElement instanceof HTMLElement
         ? items.indexOf(document.activeElement)
         : -1;
-    if (event.key === "ArrowDown") {
+    const nextIndex = nextRowMenuFocusIndex(event.key, activeIndex, items.length);
+    if (nextIndex !== null) {
       event.preventDefault();
-      items[(activeIndex + 1) % items.length]?.focus();
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      items[(activeIndex - 1 + items.length) % items.length]?.focus();
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      items[0]?.focus();
-    } else if (event.key === "End") {
-      event.preventDefault();
-      items[items.length - 1]?.focus();
+      items[nextIndex]?.focus();
     }
   }
 
@@ -908,22 +771,11 @@
 
     batchPending = true;
     batchNotice = null;
-    let succeeded = 0;
-    let failed = 0;
-    const succeededIds = new Set<string>();
-    for (const target of targets) {
-      try {
-        if (shouldSuspend) {
-          await suspendUser(target.id, {});
-        } else {
-          await unsuspendUser(target.id);
-        }
-        succeeded += 1;
-        succeededIds.add(target.id);
-      } catch {
-        failed += 1;
-      }
-    }
+    const { succeeded, failed, succeededIds } = await executeBatchUserMutation(
+      targets,
+      (target) => target.id,
+      (target) => (shouldSuspend ? suspendUser(target.id, {}) : unsuspendUser(target.id)),
+    );
     selectedUserIds = selectedUserIds.filter((id) => !succeededIds.has(id));
     await load();
     batchPending = false;
@@ -951,18 +803,11 @@
 
     batchPending = true;
     batchNotice = null;
-    let succeeded = 0;
-    let failed = 0;
-    const succeededIds = new Set<string>();
-    for (const target of targets) {
-      try {
-        await assignRole(batchRoleId, { user_id: target.id });
-        succeeded += 1;
-        succeededIds.add(target.id);
-      } catch {
-        failed += 1;
-      }
-    }
+    const { succeeded, failed, succeededIds } = await executeBatchUserMutation(
+      targets,
+      (target) => target.id,
+      (target) => assignRole(batchRoleId, { user_id: target.id }),
+    );
     selectedUserIds = selectedUserIds.filter((id) => !succeededIds.has(id));
     batchPending = false;
     if (failed === 0) {
@@ -1063,31 +908,12 @@
 {/if}
 
 {#if userUnverifiedMutations.length}
-  <section class="console-card mb-4 border-amber-200 bg-amber-50 p-4">
-    <h3 class="font-semibold text-amber-900">{t("mutation.reconcile")}</h3>
-    <p class="mt-1 text-sm text-amber-800">{t("mutation.outcomeUnknown")}</p>
-    <div class="mt-3 grid gap-2">
-      {#each userUnverifiedMutations as [mutationKey, lock] (mutationKey)}
-        <div
-          class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white px-3 py-2"
-        >
-          <code class="break-all text-xs text-surface-700">
-            {t("mutation.pending", {
-              action: lock.action,
-              resourceId: lock.resourceId,
-            })}
-          </code>
-          <button
-            type="button"
-            disabled={!mutationStorageReady || userResourcePending(lock.ownerId)}
-            onclick={() => acknowledgeUserMutation(lock)}
-            class="shrink-0 rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
-            >{t("mutation.allowRetry")}</button
-          >
-        </div>
-      {/each}
-    </div>
-  </section>
+  <UserUnverifiedMutationsBanner
+    locks={userUnverifiedMutations}
+    {mutationStorageReady}
+    isOwnerPending={(ownerId) => userResourcePending(ownerId)}
+    onAcknowledge={(lock) => acknowledgeUserMutation(lock)}
+  />
 {/if}
 
 {#if error}
@@ -1212,48 +1038,7 @@
                 class="h-4 w-4 rounded border-surface-300"
               />
             </td>
-            <td class="px-4 py-3">
-              <div class="flex items-center gap-3">
-                {#if avatarUrl(user)}
-                  <img
-                    src={avatarUrl(user)}
-                    alt=""
-                    class="h-9 w-9 rounded-full bg-surface-100 object-cover"
-                  />
-                {:else}
-                  <div
-                    class="grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700"
-                  >
-                    {initials(user)}
-                  </div>
-                {/if}
-                <div class="min-w-0">
-                  <div class="truncate font-medium text-surface-900">
-                    {displayName(user)}
-                  </div>
-                  <div class="flex items-center gap-1.5 text-xs text-surface-400">
-                    <span class="max-w-[16rem] truncate">{user.email || user.id}</span>
-                    <!-- svelte-ignore a11y_click_events_have_key_events -->
-                    <!-- svelte-ignore a11y_no_static_element_interactions -->
-                    <span onclick={(e) => e.stopPropagation()}>
-                      <CopyButton value={user.id} description={t("users.userId")} />
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </td>
-            <td class="px-4 py-3">
-              <StatusPill
-                label={suspended ? t("users.suspended") : t("users.active")}
-                tone={suspended ? "danger" : "success"}
-              />
-            </td>
-            <td class="px-4 py-3 text-surface-500"
-              >{formatDate(user.last_sign_in_at) || t("users.never")}</td
-            >
-            <td class="px-4 py-3 text-surface-500"
-              >{formatDay(user.created_at) || "-"}</td
-            >
+            <UserRowSummaryCells {user} {suspended} />
             <td class="relative px-4 py-3 text-right">
               <button
                 type="button"

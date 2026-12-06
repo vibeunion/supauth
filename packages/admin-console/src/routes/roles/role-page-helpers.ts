@@ -1,4 +1,10 @@
-import type { PermissionView, RoleView } from "#lib/management-view-types.js";
+import type {
+  ApplicationView,
+  OrganizationView,
+  PermissionView,
+  RoleView,
+  UserView,
+} from "#lib/management-view-types.js";
 import { t } from "#lib/i18n.js";
 import {
   PERMISSION_CATALOG,
@@ -7,11 +13,17 @@ import {
   permissionMeta,
 } from "#lib/permission-catalog.js";
 import {
+  applicationId,
+  applicationLabel,
   customPermissions,
   normalizeText,
+  organizationId,
+  organizationLabel,
   permissionNames,
   permissionsOf,
   roleRisk,
+  userId,
+  userLabel,
 } from "#lib/roles-view-helpers.js";
 
 export interface RoleTotalsSummary {
@@ -132,4 +144,58 @@ export function buildRoleAssignmentPayload(
     ...target,
     ...(organizationId ? { organization_id: organizationId } : {}),
   };
+}
+
+export function expandGroupMap(
+  groups: ReadonlyArray<{ group: string }>,
+  current: Record<string, boolean>,
+  open: boolean,
+): Record<string, boolean> {
+  const next: Record<string, boolean> = {};
+  for (const entry of groups) {
+    next[entry.group] = open;
+  }
+  return { ...current, ...next };
+}
+
+export function roleMatchesQuery(role: RoleView, term: string): boolean {
+  if (!term) return true;
+  const haystack = [role.name, role.description].map(normalizeText).join(" ");
+  return haystack.includes(term);
+}
+
+export function findRoleByName(roles: readonly RoleView[], name: string): RoleView | undefined {
+  return roles.find((role) => normalizeText(role.name) === normalizeText(name));
+}
+
+export function mapUserTargetOptions(users: readonly UserView[]) {
+  return users
+    .map((user) => ({ id: userId(user), label: userLabel(user) }))
+    .filter((option) => option.id);
+}
+
+export function mapApplicationTargetOptions(
+  applications: readonly ApplicationView[],
+  term: string,
+) {
+  return applications
+    .map((application) => ({
+      id: applicationId(application),
+      label: applicationLabel(application),
+    }))
+    .filter((option) => option.id)
+    .filter(
+      (option) =>
+        !term || normalizeText(`${option.label} ${option.id}`).includes(term),
+    )
+    .slice(0, 8);
+}
+
+export function mapOrganizationTargetOptions(organizations: readonly OrganizationView[]) {
+  return organizations
+    .map((organization) => ({
+      id: organizationId(organization),
+      label: organizationLabel(organization),
+    }))
+    .filter((option) => option.id);
 }
