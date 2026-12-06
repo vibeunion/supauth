@@ -1,6 +1,5 @@
 <script lang="ts">
   import {
-    BatchActionBar,
     CopyButton,
     DataTableShell,
     DetailDrawer,
@@ -22,6 +21,8 @@
   import { t } from "#lib/i18n.js";
   import UserProfileTab from "./UserProfileTab.svelte";
   import UserRolesTab from "./UserRolesTab.svelte";
+  import UserBatchBar from "./UserBatchBar.svelte";
+  import UserCreateDrawer from "./UserCreateDrawer.svelte";
   import {
     avatarUrl,
     displayName,
@@ -1098,57 +1099,23 @@
   </FeedbackNotice>
 {/if}
 
-<DetailDrawer
+<UserCreateDrawer
   open={showCreate}
-  title={t("users.new")}
-  description={t("users.createDrawerDescription")}
-  width="max-w-lg w-full"
+  bind:newUser
   onClose={() => (showCreate = false)}
 >
-  <div class="space-y-4">
-    <div>
-      <label
-        for="new-user-email"
-        class="mb-1 block text-sm font-medium text-surface-700"
-        >{t("Email")}</label
-      ><input
-        id="new-user-email"
-        type="email"
-        bind:value={newUser.email}
-        class="w-full"
-      />
-    </div>
-    <div>
-      <label
-        for="new-user-password"
-        class="mb-1 block text-sm font-medium text-surface-700"
-        >{t("Password")}</label
-      ><input
-        id="new-user-password"
-        type="password"
-        bind:value={newUser.password}
-        class="w-full"
-      />
-    </div>
-    <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
-      <button
-        type="button"
-        onclick={() => (showCreate = false)}
-        class="rounded-lg border border-surface-300 px-4 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50"
-        >{t("Cancel")}</button
-      >
-      <button
-        disabled={!newUser.email.trim() ||
-          !newUser.password ||
-          !mutationStorageReady ||
-          userResourceBusy("new")}
-        onclick={handleCreateUser}
-        class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >{t("Create")}</button
-      >
-    </div>
-  </div>
-</DetailDrawer>
+  {#snippet submitAction()}
+    <button
+      disabled={!newUser.email.trim() ||
+        !newUser.password ||
+        !mutationStorageReady ||
+        userResourceBusy("new")}
+      onclick={handleCreateUser}
+      class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >{t("Create")}</button
+    >
+  {/snippet}
+</UserCreateDrawer>
 
 {#if loading}
   <div class="space-y-3 rounded-xl border border-surface-200 bg-white p-6" aria-busy="true">
@@ -1163,15 +1130,10 @@
     class="rounded-xl border border-surface-200 bg-surface-50 p-8"
   >
     {#snippet extra()}
-      {#if search}
+      {#if search || statusFilter !== "all"}
         <button
           type="button"
-          onclick={() => {
-            search = "";
-            searchDraft = "";
-            currentPage = 1;
-            void load();
-          }}
+          onclick={clearUserSearch}
           class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
         >
           {t("audit.clearFilters")}
@@ -1180,68 +1142,23 @@
     {/snippet}
   </EmptyState>
 {:else}
-  {#if batchNotice}
-    <FeedbackNotice tone={batchNotice.tone} message={batchNotice.message} class="mb-4" />
-  {/if}
-  {#if selectedUserIds.length > 0}
-    <div data-users-batch-bar class="mb-4">
-      <BatchActionBar
-        selectedCount={selectedUserIds.length}
-        totalCount={filteredUsers.length}
-        selectedLabel={t("users.batch.selected", { count: selectedUserIds.length })}
-        clearLabel={t("users.batch.clear")}
-        pending={batchPending}
-        onclear={() => {
-          selectedUserIds = [];
-          batchNotice = null;
-        }}
-      >
-        {#snippet actions()}
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={batchPending || selectedActiveCount === 0 || !mutationStorageReady}
-              onclick={() => void handleBatchSuspend(true)}
-              class="rounded-lg border border-surface-300 bg-white px-2.5 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {t("users.batch.suspend")}
-            </button>
-            <button
-              type="button"
-              disabled={batchPending || selectedSuspendedCount === 0 || !mutationStorageReady}
-              onclick={() => void handleBatchSuspend(false)}
-              class="rounded-lg border border-surface-300 bg-white px-2.5 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {t("users.batch.restore")}
-            </button>
-            {#if availableRoles.length > 0}
-              <div class="flex items-center gap-1.5">
-                <select
-                  aria-label={t("users.batch.selectRole")}
-                  bind:value={batchRoleId}
-                  disabled={batchPending}
-                  class="h-8 rounded-lg border border-surface-300 bg-white px-2 text-xs text-surface-700"
-                >
-                  <option value="">{t("users.batch.selectRole")}</option>
-                  {#each availableRoles as roleOption (roleOption.id)}
-                    <option value={roleOption.id}>{roleOption.name}</option>
-                  {/each}
-                </select>
-                <button
-                  type="button"
-                  disabled={batchPending || !batchRoleId}
-                  onclick={() => void handleBatchAssignRole()}
-                  class="rounded-lg bg-brand-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {t("users.batch.assignRole")}
-                </button>
-              </div>
-            {/if}
-          </div>
-        {/snippet}
-      </BatchActionBar>
-    </div>
-  {/if}
+  <UserBatchBar
+    selectedCount={selectedUserIds.length}
+    totalCount={filteredUsers.length}
+    {batchPending}
+    {selectedActiveCount}
+    {selectedSuspendedCount}
+    {mutationStorageReady}
+    {availableRoles}
+    bind:batchRoleId
+    {batchNotice}
+    onClear={() => {
+      selectedUserIds = [];
+      batchNotice = null;
+    }}
+    onBatchSuspend={(shouldSuspend) => void handleBatchSuspend(shouldSuspend)}
+    onBatchAssignRole={() => void handleBatchAssignRole()}
+  />
   <DataTableShell
     caption={t("users.tableCaption")}
     count={totalUsers}

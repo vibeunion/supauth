@@ -1,4 +1,3 @@
-import { GoTrueClient } from '@supabase/auth-js';
 import type { SSOAuthProvider, SSOSession, TokenStorage } from '@svadmin/sso';
 import { isUnknownRecord } from './unknown-value.js';
 
@@ -184,15 +183,26 @@ export class AdminMfaStepUp {
   constructor(
     private readonly provider: Pick<SSOAuthProvider, 'getSession'>,
     private readonly storage: ObservedAdminSsoStorage,
-    private readonly client: GoTrueMfaClient,
+    private client?: GoTrueMfaClient,
+    private readonly clientLoader?: () => Promise<GoTrueMfaClient>,
   ) {}
 
+  private async getClient(): Promise<GoTrueMfaClient> {
+    if (this.client) return this.client;
+    if (!this.clientLoader) {
+      throw new Error('管理员 MFA 客户端尚未配置，请重新登录。');
+    }
+    this.client = await this.clientLoader();
+    return this.client;
+  }
+
   private async mfaContext(): Promise<{ client: GoTrueMfaClient; expected: ExpectedSsoSession }> {
+    const client = await this.getClient();
     const session = await this.provider.getSession();
     if (!session?.access_token || !session.refresh_token) {
       throw new Error('管理员 OAuth 会话缺少刷新凭据，请重新登录。');
     }
-    const restored = await this.client.setSession({
+    const restored = await client.setSession({
       access_token: session.access_token,
       refresh_token: session.refresh_token,
     });
@@ -200,7 +210,7 @@ export class AdminMfaStepUp {
       throw new Error(`无法恢复管理员 MFA 会话：${adminAuthErrorMessage(restored.error, '请重新登录。')}`);
     }
     return {
-      client: this.client,
+      client,
       expected: { access_token: session.access_token, refresh_token: session.refresh_token },
     };
   }
@@ -238,12 +248,14 @@ export function createAdminMfaStepUp(
   provider: Pick<SSOAuthProvider, 'getSession'>,
   storage: ObservedAdminSsoStorage,
 ): AdminMfaStepUp {
-  const client = new GoTrueClient({
-    url: issuer.replace(/\/+$/, ''),
-    storageKey: `${SESSION_STORAGE_PREFIX}ceremony`,
-    persistSession: false,
-    autoRefreshToken: false,
-    detectSessionInUrl: false,
+  return new AdminMfaStepUp(provider, storage, undefined, async () => {
+    const { GoTrueClient } = await import('@supabase/auth-js');
+    return new GoTrueClient({
+      url: issuer.replace(/\/+$/, ''),
+      storageKey: `${SESSION_STORAGE_PREFIX}ceremony`,
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    });
   });
-  return new AdminMfaStepUp(provider, storage, client);
 }

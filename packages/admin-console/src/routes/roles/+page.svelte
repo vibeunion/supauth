@@ -8,6 +8,8 @@
   import { confirm } from "#lib/confirm-dialog.svelte.js";
   import RoleSummaryCards from "#lib/components/roles/RoleSummaryCards.svelte";
   import RoleCoveragePanel from "#lib/components/roles/RoleCoveragePanel.svelte";
+  import RoleDetailMetrics from "./RoleDetailMetrics.svelte";
+  import RoleWorkspaceTabs from "./RoleWorkspaceTabs.svelte";
   import { readQueryParam, syncQueryParams } from "#lib/url-query-sync.js";
   import { t } from "#lib/i18n.js";
   import {
@@ -1462,35 +1464,15 @@
               </div>
             </div>
 
-            <div class="mt-5 grid gap-3 md:grid-cols-3">
-              <div class="rounded-xl bg-surface-50 p-3">
-                <p class="text-xs font-medium text-surface-400">
-                  {t("roles.grantedPermissions")}
-                </p>
-                <p class="mt-1 text-xl font-bold text-surface-950">
-                  {permissionsOf(selectedRole).length}
-                </p>
-              </div>
-              <div class="rounded-xl bg-surface-50 p-3">
-                <p class="text-xs font-medium text-surface-400">
-                  {t("roles.catalogCoverage")}
-                </p>
-                <p class="mt-1 text-xl font-bold text-surface-950">
-                  {selectedCoverage.reduce(
-                    (sum, entry) => sum + entry.ownedCount,
-                    0,
-                  )} / {PERMISSION_CATALOG.length}
-                </p>
-              </div>
-              <div class="rounded-xl bg-surface-50 p-3">
-                <p class="text-xs font-medium text-surface-400">
-                  {t("roles.customPermissions")}
-                </p>
-                <p class="mt-1 text-xl font-bold text-surface-950">
-                  {customPermissions(selectedRole).length}
-                </p>
-              </div>
-            </div>
+            <RoleDetailMetrics
+              grantedCount={permissionsOf(selectedRole).length}
+              catalogCoveredCount={selectedCoverage.reduce(
+                (sum, entry) => sum + entry.ownedCount,
+                0,
+              )}
+              catalogTotalCount={PERMISSION_CATALOG.length}
+              customCount={customPermissions(selectedRole).length}
+            />
           </div>
 
           {#if showClone}
@@ -1559,54 +1541,14 @@
             </div>
           {/if}
 
-          <div
-            role="tablist"
-            aria-label={selectedRole.name}
-            class="inline-flex flex-wrap gap-1 rounded-xl border border-surface-200 bg-surface-50 p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeRoleTab === "permissions"}
-              onclick={() => (activeRoleTab = "permissions")}
-              class="rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {activeRoleTab === 'permissions'
-                ? 'bg-white text-brand-700 shadow-sm'
-                : 'text-surface-600 hover:text-surface-900'}"
-            >
-              {t("roles.tabPermissions")}
-              <span class="ml-1.5 rounded-full bg-surface-100 px-1.5 py-0.5 text-xs text-surface-600">
-                {permissionsOf(selectedRole).length}
-              </span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeRoleTab === "assignments"}
-              onclick={() => (activeRoleTab = "assignments")}
-              class="rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {activeRoleTab === 'assignments'
-                ? 'bg-white text-brand-700 shadow-sm'
-                : 'text-surface-600 hover:text-surface-900'}"
-            >
-              {t("roles.tabAssignments")}
-              <span class="ml-1.5 rounded-full bg-surface-100 px-1.5 py-0.5 text-xs text-surface-600">
-                {selectedRoleAssignments.length}
-              </span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeRoleTab === "advanced"}
-              onclick={() => (activeRoleTab = "advanced")}
-              class="rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {activeRoleTab === 'advanced'
-                ? 'bg-white text-brand-700 shadow-sm'
-                : 'text-surface-600 hover:text-surface-900'}"
-            >
-              {t("roles.tabAdvanced")}
-              <span class="ml-1.5 rounded-full bg-surface-100 px-1.5 py-0.5 text-xs text-surface-600">
-                {customPermissions(selectedRole).length}
-              </span>
-            </button>
-          </div>
+          <RoleWorkspaceTabs
+            roleName={selectedRole.name}
+            activeTab={activeRoleTab}
+            permissionsCount={permissionsOf(selectedRole).length}
+            assignmentsCount={selectedRoleAssignments.length}
+            customPermissionsCount={customPermissions(selectedRole).length}
+            onSelectTab={(tab) => (activeRoleTab = tab)}
+          />
 
           {#if activeRoleTab === "permissions"}
           <RoleCoveragePanel
