@@ -52,17 +52,17 @@ export async function ensureLocaleLoaded(targetLocale) {
     : preferredLocale();
   if (locale === "zh-CN" && !dictionaries["zh-CN"]) {
     if (!zhLoadPromise) {
-      zhLoadPromise = import("./i18n/zh-CN.js")
-        .then((mod) => {
-          dictionaries["zh-CN"] = mod.zhCN;
-          dictionaries["zh"] = mod.zhCN;
-        })
-        .catch((error) => {
-          zhLoadPromise = null;
-          throw error;
-        });
+      zhLoadPromise = import("./i18n/zh-CN.js").then((mod) => {
+        dictionaries["zh-CN"] = mod.zhCN;
+        dictionaries["zh"] = mod.zhCN;
+      });
     }
-    await zhLoadPromise;
+    try {
+      await zhLoadPromise;
+    } catch (error) {
+      zhLoadPromise = null;
+      throw error;
+    }
   }
   return locale;
 }
