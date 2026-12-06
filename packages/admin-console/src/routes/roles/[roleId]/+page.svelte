@@ -504,9 +504,11 @@
         <div class="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_auto]">
           <input
             bind:value={newPermission.name}
+            aria-label={t("Name")}
             placeholder="users.read"
           /><input
             bind:value={newPermission.description}
+            aria-label={t("Description")}
             placeholder={t("Description")}
           /><button
             disabled={saving || !newPermission.name.trim()}

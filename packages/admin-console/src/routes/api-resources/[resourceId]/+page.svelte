@@ -392,8 +392,13 @@
       <section class="console-card p-5">
         <h3 class="font-semibold text-surface-900">{t("New Scope")}</h3>
         <div class="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_auto]">
-          <input bind:value={newScope.name} placeholder="read:orders" /><input
+          <input
+            bind:value={newScope.name}
+            aria-label={t("Name")}
+            placeholder="read:orders"
+          /><input
             bind:value={newScope.description}
+            aria-label={t("Description")}
             placeholder={t("Description")}
           /><button
             disabled={saving || !newScope.name.trim()}

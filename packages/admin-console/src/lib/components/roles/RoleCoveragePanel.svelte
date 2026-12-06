@@ -42,6 +42,7 @@
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
       <select
         value={selectedGroup}
+        aria-label={t("roles.allGroups")}
         onchange={(event) => onSelectGroup(event.currentTarget.value)}
         class="rounded-xl border border-surface-300 bg-white px-3 py-2 text-sm"
       >
@@ -52,6 +53,7 @@
       </select>
       <input
         value={permissionQuery}
+        aria-label={t("roles.searchPermissions")}
         oninput={(event) => onQueryChange(event.currentTarget.value)}
         class="rounded-xl border border-surface-300 px-3 py-2 text-sm"
         placeholder={t("roles.searchPermissions")}

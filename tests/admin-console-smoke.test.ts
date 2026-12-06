@@ -376,12 +376,35 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
               return !label;
             })
             .map((btn) => btn.outerHTML.slice(0, 120));
+          const visibleUnlabeledControls = Array.from(
+            document.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+              'input:not([type="hidden"]), select, textarea',
+            ),
+          )
+            .filter((control) => {
+              if (control.hasAttribute('aria-hidden')) return false;
+              if (control.closest('details:not([open])')) return false;
+              if (typeof control.checkVisibility === 'function') {
+                return control.checkVisibility({ checkVisibilityCSS: true });
+              }
+              return control instanceof HTMLElement && control.offsetParent !== null;
+            })
+            .filter((control) => {
+              const hasLabel = control.labels !== null && control.labels.length > 0;
+              const accessibleName =
+                control.getAttribute('aria-label')?.trim() ||
+                control.getAttribute('aria-labelledby')?.trim() ||
+                control.getAttribute('title')?.trim();
+              return !hasLabel && !accessibleName;
+            })
+            .map((control) => control.outerHTML.slice(0, 120));
           return {
             path: window.location.pathname,
             horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
             hasMain: document.querySelector('main') !== null,
             hasNav: document.querySelector('nav') !== null,
             visibleUnlabeledButtons,
+            visibleUnlabeledControls,
           };
         });
         expect({ path: route.path, horizontalOverflow: layoutAudit.horizontalOverflow }).toEqual({
@@ -391,6 +414,10 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
         expect(layoutAudit.hasMain).toBe(true);
         expect(layoutAudit.hasNav).toBe(true);
         expect(layoutAudit.visibleUnlabeledButtons).toEqual([]);
+        expect({ path: route.path, visibleUnlabeledControls: layoutAudit.visibleUnlabeledControls }).toEqual({
+          path: route.path,
+          visibleUnlabeledControls: [],
+        });
         if (screenshotsDir && route.screenshotName) {
           await page.screenshot({ path: join(screenshotsDir, route.screenshotName), fullPage: false });
         }

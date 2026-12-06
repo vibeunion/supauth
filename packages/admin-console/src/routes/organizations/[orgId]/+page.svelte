@@ -718,9 +718,11 @@
         <div class="mt-4 grid gap-3 md:grid-cols-[1fr_10rem_auto]">
           <input
             bind:value={newMember.user_id}
+            aria-label={t("organizations.placeholder.userId")}
             placeholder={t("organizations.placeholder.userId")}
           /><input
             bind:value={newMember.role}
+            aria-label={t("organizations.placeholder.role")}
             placeholder={t("organizations.placeholder.role")}
           /><button
             disabled={saving || !newMember.user_id.trim()}
@@ -769,6 +771,7 @@
           <input
             type="email"
             bind:value={inviteEmail}
+            aria-label={t("Email")}
             placeholder="user@example.com"
             class="min-w-0 flex-1"
           /><button
@@ -800,6 +803,7 @@
         <div class="mt-4 grid gap-3 md:grid-cols-[1fr_auto]">
           <input
             bind:value={newApplication.app_id}
+            aria-label={t("organizations.applicationAccess")}
             placeholder="client_id"
           /><button
             disabled={saving || !newApplication.app_id.trim()}

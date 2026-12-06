@@ -45,12 +45,15 @@
     <div class="mt-4 grid gap-3">
       <input
         bind:value={consent.user_scopes}
+        aria-label={t("User scopes, comma-separated")}
         placeholder={t("User scopes, comma-separated")}
       /><input
         bind:value={consent.organization_scopes}
+        aria-label={t("Organization scopes, comma-separated")}
         placeholder={t("Organization scopes, comma-separated")}
       /><input
         bind:value={consent.allowed_organization_ids}
+        aria-label={t("Allowed organization IDs, comma-separated")}
         placeholder={t("Allowed organization IDs, comma-separated")}
       /><label class="flex items-center gap-2 text-sm text-surface-700"
         ><input
@@ -69,7 +72,10 @@
   <section class="console-card p-6">
     <h3 class="font-semibold text-surface-900">{t("Resource Bindings")}</h3>
     <div class="mt-4 flex gap-3">
-      <select bind:value={newBinding.resource_id} class="min-w-0 flex-1"
+      <select
+        bind:value={newBinding.resource_id}
+        aria-label={t("Select resource...")}
+        class="min-w-0 flex-1"
         ><option value="">{t("Select resource...")}</option
         >{#each resources as resource (resource.id)}<option
             value={resource.id}>{resource.name}</option

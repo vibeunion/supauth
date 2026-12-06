@@ -95,8 +95,9 @@
         <input
           type="email"
           bind:value={invite.email}
+          aria-label={t("Email")}
           placeholder="admin@example.com"
-        /><select bind:value={invite.role}
+        /><select bind:value={invite.role} aria-label={t("tenant.members.role")}
           ><option value="viewer">{t("tenant.role.viewer")}</option><option value="member"
             >{t("tenant.role.member")}</option
           ><option value="admin">{t("tenant.role.admin")}</option><option value="owner"
@@ -129,6 +130,7 @@
                 <td class="px-4 py-3">
                   <select
                     value={member.role}
+                    aria-label={t("tenant.members.role")}
                     onchange={(event) => changeMemberRole(member.id, event)}
                     class="rounded-lg border border-surface-300 bg-white px-2.5 py-1 text-sm"
                   >

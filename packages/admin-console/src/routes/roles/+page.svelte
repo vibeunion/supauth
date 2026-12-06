@@ -1770,6 +1770,7 @@
                     >
                       <input
                         bind:value={targetSearch}
+                        aria-label={t("roles.searchUsers")}
                         class="min-w-0 flex-1 rounded-xl border border-surface-200 px-3 py-2 text-xs"
                         placeholder={t("roles.searchUsers")}
                       />
@@ -1783,6 +1784,7 @@
                   {:else}
                     <input
                       bind:value={targetSearch}
+                      aria-label={t("roles.searchApplications")}
                       class="mt-2 w-full rounded-xl border border-surface-200 px-3 py-2 text-xs"
                       placeholder={t("roles.searchApplications")}
                     />
@@ -1845,6 +1847,7 @@
                   >
                     <input
                       bind:value={organizationSearch}
+                      aria-label={t("roles.searchOrganizations")}
                       class="min-w-0 flex-1 rounded-xl border border-surface-200 px-3 py-2 text-xs"
                       placeholder={t("roles.searchOrganizations")}
                     />

@@ -380,11 +380,13 @@
     {#snippet filters()}
       <input
         bind:value={filter.resource_type}
+        aria-label={t("audit.filter.resourceType")}
         class="h-9 w-full min-w-0 rounded-lg border border-surface-300 bg-white px-3 text-sm text-surface-900 placeholder:text-surface-400 sm:w-44"
         placeholder={t("audit.filter.resourceType")}
       />
       <input
         bind:value={filter.actor_id}
+        aria-label={t("audit.filter.actorId")}
         class="h-9 w-full min-w-0 rounded-lg border border-surface-300 bg-white px-3 text-sm text-surface-900 placeholder:text-surface-400 sm:w-44"
         placeholder={t("audit.filter.actorId")}
       />
