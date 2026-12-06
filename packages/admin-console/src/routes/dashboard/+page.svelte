@@ -548,8 +548,10 @@
                   <span class="text-xs font-normal text-surface-500">
                     {t("dashboard.protocolParametersSummary", {
                       scopes: (discovery.scopes_supported || []).length,
+                      scopeUnit: (discovery.scopes_supported || []).length === 1 ? t("dashboard.scopeUnitSingular") : t("dashboard.scopeUnitPlural"),
                       pkce: (discovery.code_challenge_methods_supported || []).length,
                       algs: (discovery.id_token_signing_alg_values_supported || []).length,
+                      algUnit: (discovery.id_token_signing_alg_values_supported || []).length === 1 ? t("dashboard.algUnitSingular") : t("dashboard.algUnitPlural"),
                     })}
                   </span>
                 </summary>

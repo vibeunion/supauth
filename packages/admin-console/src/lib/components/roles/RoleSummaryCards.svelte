@@ -33,7 +33,13 @@
     <p class="text-xs font-medium uppercase tracking-wide text-surface-400">
       {t("roles.highRiskRoles")}
     </p>
-    <p class="mt-1 text-2xl font-bold text-red-600">{highRiskRolesCount}</p>
+    <p
+      class="mt-1 text-2xl font-bold {highRiskRolesCount > 0
+        ? 'text-red-600'
+        : 'text-surface-950'}"
+    >
+      {highRiskRolesCount}
+    </p>
   </div>
   <div class="rounded-2xl border border-surface-200 bg-white px-4 py-3 shadow-sm">
     <p class="text-xs font-medium uppercase tracking-wide text-surface-400">

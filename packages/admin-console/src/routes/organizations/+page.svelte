@@ -702,7 +702,9 @@
     </div>
     <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <p class="text-sm text-surface-500">
-        {t("organizations.resultCount", { count: totalOrganizations })}
+        {totalOrganizations === 1
+          ? t("organizations.resultCountSingular", { count: totalOrganizations })
+          : t("organizations.resultCount", { count: totalOrganizations })}
       </p>
       <ListPagination
         page={currentPage}
@@ -712,7 +714,7 @@
         pageSize={pageLimit}
         totalPages={Math.max(1, Math.ceil(totalOrganizations / pageLimit))}
         label={t("organizations.title")}
-        showSummary
+        showSummary={false}
         disabled={loading}
         onPageChange={changePage}
         class="flex-1 sm:justify-end"

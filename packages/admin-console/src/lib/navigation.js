@@ -136,17 +136,21 @@ export function resolveConsoleBreadcrumbs(currentPath, basePath, translate) {
     for (const entry of section.entries) {
       if (relativePath === entry.path || relativePath.startsWith(`${entry.path}/`)) {
         const entryHref = resolveConsolePath(entry.path, basePath);
+        const entryLabel = translate(entry.labelKey);
         if (entry.path === "/dashboard") {
-          return [{ label: translate(section.labelKey) }, { label: translate(entry.labelKey) }];
+          return [{ label: translate(section.labelKey) }, { label: entryLabel }];
         }
+        const sectionLabel = translate(section.labelKey);
         crumbs.length = 0;
-        crumbs.push({ label: translate(section.labelKey) });
+        if (sectionLabel && sectionLabel !== entryLabel) {
+          crumbs.push({ label: sectionLabel });
+        }
         const suffix = relativePath.slice(entry.path.length).replace(/^\//, "");
         if (!suffix) {
-          crumbs.push({ label: translate(entry.labelKey) });
+          crumbs.push({ label: entryLabel });
           return crumbs;
         }
-        crumbs.push({ label: translate(entry.labelKey), href: entryHref });
+        crumbs.push({ label: entryLabel, href: entryHref });
         const segments = suffix.split("/").filter(Boolean);
         const tail = segments.length > 1 ? segments[segments.length - 1] : segments[0];
         if (tail) {

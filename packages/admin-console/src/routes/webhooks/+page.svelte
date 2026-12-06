@@ -923,6 +923,7 @@
       bind:query={webhookSearch}
       placeholder={t("webhooks.searchPlaceholder")}
       clearLabel={t("audit.clearFilters")}
+      advancedLabel={t("common.filters")}
       activeFilterCount={activeWebhookFilterCount}
     >
       {#snippet filters()}

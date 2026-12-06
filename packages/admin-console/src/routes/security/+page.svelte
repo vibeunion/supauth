@@ -670,7 +670,7 @@
             id="blocked-providers"
             bind:value={blocklistForm.blocked_oauth_providers}
             class="w-full"
-            placeholder="provider-id"
+            placeholder={t("security.placeholder.providerId")}
           />
         </div>
         <div>

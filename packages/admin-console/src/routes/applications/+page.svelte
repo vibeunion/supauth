@@ -694,6 +694,7 @@
       bind:query={applicationSearch}
       placeholder={t("applications.searchPlaceholder")}
       clearLabel={t("audit.clearFilters")}
+      advancedLabel={t("common.filters")}
       {activeFilterCount}
     >
       {#snippet filters()}

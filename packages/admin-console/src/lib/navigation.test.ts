@@ -132,4 +132,16 @@ describe('admin navigation', () => {
       'action:shortcuts',
     ]);
   });
+
+  it('deduplicates adjacent section and entry breadcrumb labels when a translator returns identical text', () => {
+    const duplicateSectionTr = (key: string) =>
+      key === 'nav.section.users' || key === 'nav.users' ? 'Users' : key;
+    expect(resolveConsoleBreadcrumbs('/admin/users', '/admin', duplicateSectionTr)).toEqual([
+      { label: 'Users' },
+    ]);
+    expect(resolveConsoleBreadcrumbs('/admin/users/usr-1/roles', '/admin', duplicateSectionTr)).toEqual([
+      { label: 'Users', href: '/admin/users' },
+      { label: 'detail.roles' },
+    ]);
+  });
 });

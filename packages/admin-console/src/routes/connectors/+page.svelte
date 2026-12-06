@@ -739,6 +739,7 @@
         bind:query={connectorSearch}
         placeholder={t("connectors.searchPlaceholder")}
         clearLabel={t("audit.clearFilters")}
+        advancedLabel={t("common.filters")}
         activeFilterCount={activeConnectorFilterCount}
       >
         {#snippet filters()}

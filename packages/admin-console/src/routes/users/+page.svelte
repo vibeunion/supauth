@@ -436,6 +436,7 @@
       return true;
     }),
   );
+  const activeUserFilterCount = $derived(statusFilter === "all" ? 0 : 1);
   const selectedUserIdSet = $derived(new Set(selectedUserIds));
   const selectedUsers = $derived(
     filteredUsers.filter((candidate) => selectedUserIdSet.has(candidate.id)),
@@ -989,7 +990,11 @@
 <div class="mb-5 flex min-w-0 flex-wrap items-start justify-between gap-4">
   <ContentPageHeader
     title={t("Users")}
-    description={!loading ? t("users.userCount", { count: totalUsers }) : ""}
+    description={!loading
+      ? totalUsers === 1
+        ? t("users.userCountSingular", { count: totalUsers })
+        : t("users.userCount", { count: totalUsers })
+      : ""}
     headingLevel="h2"
   />
   <div class="flex flex-wrap items-center gap-2">
@@ -1021,6 +1026,8 @@
     bind:query={searchDraft}
     placeholder={t("users.searchPlaceholder")}
     clearLabel={t("audit.clearFilters")}
+    advancedLabel={t("common.filters")}
+    activeFilterCount={activeUserFilterCount}
   >
     {#snippet filters()}
       <select

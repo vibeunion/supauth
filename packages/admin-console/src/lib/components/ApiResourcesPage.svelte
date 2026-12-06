@@ -14,6 +14,7 @@
   import type { AdminEndpointResult } from "@supauth/shared";
   import { collectionItems, errorMessage } from "#lib/resource-page.js";
   import { resolveConsolePath } from "#lib/navigation.js";
+  import { readQueryParam, syncQueryParams } from "#lib/url-query-sync.js";
   import { onMount } from "svelte";
   import { base } from "#lib/sveltekit-paths.js";
   import { t } from "#lib/i18n.js";
@@ -27,8 +28,14 @@
   let loading = $state(true);
   let error = $state<string | null>(null);
   let showCreate = $state(false);
-  let resourceSearch = $state("");
+  let resourceSearch = $state(readQueryParam("q") ?? "");
   let newResource = $state({ name: "", indicator: "", scopes: "" });
+
+  $effect(() => {
+    syncQueryParams({
+      q: resourceSearch.trim() || null,
+    });
+  });
 
   const filteredResources = $derived.by(() => {
     const query = resourceSearch.trim().toLowerCase();

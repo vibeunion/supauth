@@ -306,12 +306,19 @@
       {#if integrityError}
         <StatusPill tone="danger" label={t("audit.integrityStatus.reviewRequired")} />
       {:else if integrity}
+        {@const eventCount = integrity.checkpoint?.event_count ?? 0}
         <StatusPill tone={integrityTone(integrity)} label={t(auditIntegrityStatusLabelKey(integrity))} />
         <span class="text-xs text-surface-500">
-          {t("audit.eventCount", { count: integrity.checkpoint?.event_count ?? 0 })}
+          {eventCount === 1
+            ? t("audit.eventCountSingular", { count: eventCount })
+            : t("audit.eventCount", { count: eventCount })}
         </span>
       {:else}
-        <span class="text-xs text-surface-400">{t("Loading...")}</span>
+        <span
+          class="inline-block h-4 w-20 animate-pulse rounded bg-surface-100"
+          aria-busy="true"
+          aria-label={t("Loading...")}
+        ></span>
       {/if}
     </div>
     {#if integrityError}

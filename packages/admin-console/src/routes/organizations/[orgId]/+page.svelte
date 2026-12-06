@@ -712,9 +712,12 @@
       <section class="console-card p-5">
         <h3 class="font-semibold text-surface-900">{t("detail.members")}</h3>
         <div class="mt-4 grid gap-3 md:grid-cols-[1fr_10rem_auto]">
-          <input bind:value={newMember.user_id} placeholder="user uuid" /><input
+          <input
+            bind:value={newMember.user_id}
+            placeholder={t("organizations.placeholder.userId")}
+          /><input
             bind:value={newMember.role}
-            placeholder="member"
+            placeholder={t("organizations.placeholder.role")}
           /><button
             disabled={saving || !newMember.user_id.trim()}
             onclick={addMember}

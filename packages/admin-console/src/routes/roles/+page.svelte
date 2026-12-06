@@ -1697,9 +1697,11 @@
                   loadAssignmentTargets(currentPageLoadContext())}
               >
                 {#if targetsLoading}
-                  <p class="mt-3 text-xs text-surface-500">
-                    {t("Loading...")}
-                  </p>
+                  <div
+                    class="mt-3 h-4 w-32 animate-pulse rounded bg-surface-100"
+                    aria-busy="true"
+                    aria-label={t("Loading...")}
+                  ></div>
                 {/if}
                 <fieldset
                   disabled={saving}
