@@ -68,15 +68,15 @@
 
   function initializationErrorMessage(code: string) {
     const messages: Record<string, string> = {
-      authentication_required: '管理员会话已失效，请重试登录。',
-      forbidden: '当前账号没有访问管理控制台的权限。',
-      service_unavailable: '认证服务暂时不可用，请重试。',
-      request_timeout: '管理员认证请求超时，请重试。',
-      request_aborted: '管理员认证请求已取消，请重试。',
-      auth_check_failed: '无法验证管理员权限，请重试。',
-      login_failed: '无法启动管理员登录，请重试。',
-      initialization_failed: '管理员认证初始化失败，请重试。',
-      legacy_custom_ui_worker_cleanup_failed: '无法确认历史 Custom UI Service Worker 已清除。为保护管理员凭据，认证已暂停，请重试。',
+      authentication_required: t('auth.error.authenticationRequired'),
+      forbidden: t('auth.error.forbidden'),
+      service_unavailable: t('auth.error.serviceUnavailable'),
+      request_timeout: t('auth.error.requestTimeout'),
+      request_aborted: t('auth.error.requestAborted'),
+      auth_check_failed: t('auth.error.authCheckFailed'),
+      login_failed: t('auth.error.loginFailed'),
+      initialization_failed: t('auth.error.initializationFailed'),
+      legacy_custom_ui_worker_cleanup_failed: t('auth.error.legacyWorkerCleanupFailed'),
     };
     return code === 'sso_not_configured'
       ? t('auth.ssoNotConfigured')

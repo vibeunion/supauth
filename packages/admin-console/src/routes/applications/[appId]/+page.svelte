@@ -110,7 +110,23 @@
     button_label: "",
     custom_css: "",
   });
+  let brandingBaseline = $state<BrandingForm>({
+    enabled: false,
+    page_title: "",
+    primary_color: "",
+    logo_url: "",
+    favicon_url: "",
+    background_url: "",
+    button_label: "",
+    custom_css: "",
+  });
   let consent = $state({
+    user_scopes: "",
+    organization_scopes: "",
+    allowed_organization_ids: "",
+    require_explicit_consent: true,
+  });
+  let consentBaseline = $state({
     user_scopes: "",
     organization_scopes: "",
     allowed_organization_ids: "",
@@ -299,7 +315,7 @@
   }
 
   function initializeConsent(consentResponse: ApplicationConsentView) {
-    consent = {
+    const nextConsent = {
       user_scopes: (
         consentResponse.userScopes ||
         consentResponse.user_scopes ||
@@ -320,14 +336,18 @@
         consentResponse.require_explicit_consent ??
         true,
     };
+    consent = nextConsent;
+    consentBaseline = { ...nextConsent };
   }
 
   function initializeBranding(brandingResponse: ApplicationBrandingView) {
-    branding = {
+    const nextBranding: BrandingForm = {
       ...branding,
       enabled: brandingResponse.enabled ?? false,
       ...(brandingResponse.branding || {}),
     };
+    branding = nextBranding;
+    brandingBaseline = { ...nextBranding };
   }
 
   function initializeAccessControl(accessControlResponse: ApplicationAccessControlView) {
@@ -356,10 +376,50 @@
       accessControl.organization_required !== accessControlBaseline.organization_required,
   );
 
+  let brandingDirty = $derived(
+    activeTab === "branding" &&
+      !loading &&
+      Boolean(application) &&
+      (branding.enabled !== brandingBaseline.enabled ||
+        (branding.page_title || "") !== (brandingBaseline.page_title || "") ||
+        (branding.primary_color || "") !== (brandingBaseline.primary_color || "") ||
+        (branding.logo_url || "") !== (brandingBaseline.logo_url || "") ||
+        (branding.background_url || "") !== (brandingBaseline.background_url || "")),
+  );
+
+  let permissionsDirty = $derived(
+    activeTab === "permissions" &&
+      !loading &&
+      Boolean(application) &&
+      (consent.user_scopes !== consentBaseline.user_scopes ||
+        consent.organization_scopes !== consentBaseline.organization_scopes ||
+        consent.allowed_organization_ids !== consentBaseline.allowed_organization_ids ||
+        consent.require_explicit_consent !== consentBaseline.require_explicit_consent),
+  );
+
+  let activeTabDirty = $derived(
+    activeTab === "settings"
+      ? settingsDirty
+      : activeTab === "rules"
+        ? rulesDirty
+        : activeTab === "branding"
+          ? brandingDirty
+          : activeTab === "permissions"
+            ? permissionsDirty
+            : false,
+  );
+
   function saveAccessControl() {
     return runMutation((ownerId) =>
       updateApplicationAccessControl(ownerId, accessControl),
     );
+  }
+
+  function saveActiveTabChanges() {
+    if (activeTab === "settings") return saveApplication();
+    if (activeTab === "rules") return saveAccessControl();
+    if (activeTab === "branding") return saveBranding();
+    if (activeTab === "permissions") return saveConsent();
   }
 
   function discardActiveTabChanges() {
@@ -373,6 +433,10 @@
         ...accessControl,
         organization_required: accessControlBaseline.organization_required,
       };
+    } else if (activeTab === "branding") {
+      branding = { ...brandingBaseline };
+    } else if (activeTab === "permissions") {
+      consent = { ...consentBaseline };
     }
   }
 
@@ -1089,14 +1153,14 @@
   {/if}
 </RequestState>
 
-{#if activeTab === "settings" || activeTab === "rules"}
+{#if activeTab === "settings" || activeTab === "rules" || activeTab === "branding" || activeTab === "permissions"}
   <UnsavedChangesBar
-    dirty={activeTab === "settings" ? settingsDirty : rulesDirty}
+    dirty={activeTabDirty}
     {saving}
     disabled={activeTab === "settings"
       ? !applicationForm.client_name.trim() || applicationForm.grant_types.length === 0
       : false}
-    onSave={activeTab === "settings" ? saveApplication : saveAccessControl}
+    onSave={saveActiveTabChanges}
     onDiscard={discardActiveTabChanges}
   />
 {/if}

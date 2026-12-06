@@ -357,6 +357,34 @@
     </p>
   </div>
 
+  {#if sectionIdPrefix === 'mobile-navigation'}
+    <div class="border-b border-surface-100 px-3 py-2.5">
+      <div
+        role="group"
+        data-mobile-perspective
+        aria-label={t('layout.perspective.label')}
+        class="grid grid-cols-3 gap-1 rounded-lg border border-surface-200 bg-white p-0.5 shadow-2xs"
+      >
+        {#each CONSOLE_PERSPECTIVES as item (item.id)}
+          <button
+            type="button"
+            data-mobile-perspective-option={item.id}
+            aria-pressed={perspectiveState.current === item.id}
+            onclick={() => selectGlobalPerspective(item.id)}
+            class={[
+              'truncate rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600',
+              perspectiveState.current === item.id
+                ? 'bg-brand-600 text-white'
+                : 'text-surface-600 hover:bg-surface-50 hover:text-surface-900',
+            ].join(' ')}
+          >
+            {t(item.labelKey)}
+          </button>
+        {/each}
+      </div>
+    </div>
+  {/if}
+
   <div class="flex-1 space-y-4 overflow-y-auto px-3 py-4">
     {#each navigationSections as navigationSection (navigationSection.labelKey)}
       {@const sectionLabelId = `${sectionIdPrefix}-${navigationSection.labelKey}`}

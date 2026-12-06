@@ -366,7 +366,7 @@
       aria-label={t("jwt.editorAria")}
       rows="16"
       spellcheck="false"
-      class="w-full rounded-lg border border-surface-300 bg-surface-950 px-4 py-3 font-mono text-sm leading-6 text-surface-100 focus:border-brand-500 focus:outline-none"
+      class="w-full rounded-lg border border-surface-300 bg-surface-950 px-4 py-3 font-mono text-sm leading-6 text-surface-100 focus:border-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
     ></textarea>
     <div
       class="mt-4 rounded-lg border {validationMessages.length

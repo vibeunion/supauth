@@ -1,6 +1,7 @@
 <script lang="ts">
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import { CopyButton, FeedbackNotice } from "@svadmin/ui";
+  import { CopyButton, FeedbackNotice, notification } from "@svadmin/ui";
+  import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import type { ResourceView, ResourceApplicationView, ResourceLoadContext, Operation, DurableMutationLocks } from "#lib/management-view-types.js";
   import { onMount } from "svelte";
   import { page } from "$app/state";
@@ -36,6 +37,7 @@
   let resource = $state<ResourceView | null>(null);
   let applications = $state<ResourceApplicationView[]>([]);
   let resourceForm = $state({ name: "", indicator: "" });
+  let resourceFormBaseline = $state({ name: "", indicator: "" });
   let newScope = $state({ name: "", description: "" });
   let loading = $state(true);
   let saving = $state(false);
@@ -172,10 +174,12 @@
         applications = collectionItems<ResourceApplicationView>(applicationResponse);
       }
       if (!isCurrentLoad(loadContext)) return;
-      resourceForm = {
+      const nextForm = {
         name: resourceResponse.name || "",
         indicator: resourceResponse.indicator || "",
       };
+      resourceForm = nextForm;
+      resourceFormBaseline = { ...nextForm };
       loadedResourceContext = loadContext;
     } catch (requestError) {
       if (isCurrentLoad(loadContext)) error = requestError;
@@ -192,7 +196,10 @@
     error = null;
     try {
       await command(operation.ownerContext, operation);
-      if (isCurrentMutation(operation)) await loadResourceData();
+      if (isCurrentMutation(operation)) {
+        await loadResourceData();
+        notification.success(t("toast.saved"));
+      }
     } catch (requestError) {
       if (isCurrentMutation(operation)) error = requestError;
     } finally {
@@ -243,7 +250,10 @@
         return;
       }
       if (!clearScopeDelete(scopeId, operation.ownerContext.resourceId)) return;
-      if (isCurrentMutation(operation)) resource = readBack;
+      if (isCurrentMutation(operation)) {
+        resource = readBack;
+        notification.success(t("toast.deleted"));
+      }
     } catch (requestError) {
       if (isCurrentMutation(operation)) {
         error = deletionMayHaveCommitted
@@ -260,6 +270,25 @@
     } finally {
       mutationTracker.finish(operation);
     }
+  }
+
+  let generalDirty = $derived(
+    activeTab === "general" &&
+      !loading &&
+      Boolean(resource) &&
+      (resourceForm.name !== resourceFormBaseline.name ||
+        resourceForm.indicator !== resourceFormBaseline.indicator),
+  );
+
+  function saveGeneral() {
+    return runMutation((mutationContext) =>
+      updateResource(mutationContext.resourceId, resourceForm),
+    );
+  }
+
+  function discardGeneral() {
+    resourceForm = { ...resourceFormBaseline };
+    error = null;
   }
 
   let lastLoadKey = "";
@@ -448,3 +477,13 @@
     </div>
   {/if}
 </RequestState>
+
+{#if activeTab === "general"}
+  <UnsavedChangesBar
+    dirty={generalDirty}
+    {saving}
+    disabled={!resourceForm.name.trim() || !resourceForm.indicator.trim()}
+    onSave={saveGeneral}
+    onDiscard={discardGeneral}
+  />
+{/if}

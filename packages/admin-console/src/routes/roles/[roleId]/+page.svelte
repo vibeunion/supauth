@@ -7,6 +7,7 @@
   import { base, resolve } from "#lib/sveltekit-paths.js";
   import { resolveConsolePath } from "#lib/navigation.js";
   import DetailTabs from "#lib/components/DetailTabs.svelte";
+  import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
   import { t } from "#lib/i18n.js";
   import { confirm } from "#lib/confirm-dialog.svelte.js";
@@ -43,6 +44,7 @@
   let permissions = $state<PermissionView[]>([]);
   let assignments = $state<AssignmentView[]>([]);
   let roleForm = $state({ name: "", description: "" });
+  let roleFormBaseline = $state({ name: "", description: "" });
   let newPermission = $state({ name: "", description: "" });
   let loading = $state(true);
   let saving = $state(false);
@@ -205,10 +207,12 @@
         assignments = collectionItems<AssignmentView>(assignmentResponse);
       }
       if (!isCurrentLoad(loadContext)) return;
-      roleForm = {
+      const nextRoleForm = {
         name: roleResponse.name || "",
         description: roleResponse.description || "",
       };
+      roleForm = nextRoleForm;
+      roleFormBaseline = { ...nextRoleForm };
       loadedRoleContext = loadContext;
     } catch (requestError) {
       if (isCurrentLoad(loadContext)) error = requestError;
@@ -382,6 +386,25 @@
     } finally {
       mutationTracker.finish(operation);
     }
+  }
+
+  let generalDirty = $derived(
+    activeTab === "general" &&
+      !loading &&
+      Boolean(role) &&
+      (roleForm.name !== roleFormBaseline.name ||
+        roleForm.description !== roleFormBaseline.description),
+  );
+
+  function saveGeneral() {
+    return runMutation((mutationContext) =>
+      updateRole(mutationContext.resourceId, roleForm),
+    );
+  }
+
+  function discardGeneral() {
+    roleForm = { ...roleFormBaseline };
+    error = null;
   }
 
   let lastLoadKey = "";
@@ -627,3 +650,13 @@
     >
   {/if}
 </RequestState>
+
+{#if activeTab === "general"}
+  <UnsavedChangesBar
+    dirty={generalDirty}
+    {saving}
+    disabled={!roleForm.name.trim()}
+    onSave={saveGeneral}
+    onDiscard={discardGeneral}
+  />
+{/if}

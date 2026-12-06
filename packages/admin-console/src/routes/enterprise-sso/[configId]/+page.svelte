@@ -1,6 +1,7 @@
 <script lang="ts">
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import { CopyButton, FeedbackNotice } from "@svadmin/ui";
+  import { CopyButton, FeedbackNotice, notification } from "@svadmin/ui";
+  import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import { adminEndpoints, decodeSchema } from "@supauth/shared";
   import type { EnterpriseSsoView, CapabilitiesView, ResourceLoadContext, Operation } from "#lib/management-view-types.js";
   import { page } from "$app/state";
@@ -30,6 +31,13 @@
   let configuration = $state<EnterpriseSsoView | null>(null);
   let capabilities = $state<CapabilitiesView | null>(null);
   let form = $state({
+    domains: "",
+    sso_protocol: "oidc",
+    jit_provisioning: true,
+    org_membership_mapping: "{}",
+    role_mapping: "{}",
+  });
+  let formBaseline = $state({
     domains: "",
     sso_protocol: "oidc",
     jit_provisioning: true,
@@ -121,7 +129,7 @@
       if (!isCurrentLoad(loadContext)) return;
       configuration = configurationResponse;
       capabilities = capabilityResponse;
-      form = {
+      const nextForm = {
         domains: (configurationResponse.domains || []).join(", "),
         sso_protocol:
           configurationResponse.ssoProtocol ||
@@ -146,6 +154,8 @@
           2,
         ),
       };
+      form = nextForm;
+      formBaseline = { ...nextForm };
       loadedConfigurationContext = loadContext;
     } catch (requestError) {
       if (isCurrentLoad(loadContext)) error = requestError;
@@ -176,12 +186,31 @@
         },
       });
       await updateEnterpriseSSOConfig(command.params.configId, command.body);
-      if (isCurrentMutation(operation)) await loadConfigurationData();
+      if (isCurrentMutation(operation)) {
+        await loadConfigurationData();
+        notification.success(t("toast.saved"));
+      }
     } catch (requestError) {
       if (isCurrentMutation(operation)) error = requestError;
     } finally {
       mutationTracker.finish(operation);
     }
+  }
+
+  let formDirty = $derived(
+    (activeTab === "connection" || activeTab === "experience") &&
+      !loading &&
+      Boolean(configuration) &&
+      (form.domains !== formBaseline.domains ||
+        form.sso_protocol !== formBaseline.sso_protocol ||
+        form.jit_provisioning !== formBaseline.jit_provisioning ||
+        form.org_membership_mapping !== formBaseline.org_membership_mapping ||
+        form.role_mapping !== formBaseline.role_mapping),
+  );
+
+  function discardConfigurationChanges() {
+    form = { ...formBaseline };
+    error = null;
   }
 
   let lastLoadKey = "";
@@ -321,3 +350,12 @@
     />
   {/if}
 </RequestState>
+
+{#if activeTab === "connection" || activeTab === "experience"}
+  <UnsavedChangesBar
+    dirty={formDirty}
+    {saving}
+    onSave={saveConfiguration}
+    onDiscard={discardConfigurationChanges}
+  />
+{/if}

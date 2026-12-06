@@ -1521,4 +1521,13 @@ export const en = {
   "signIn.defaultEmailDomainIndependentHint": "Saved independently from the Sign-in Methods card above.",
   "signIn.saveDefaultEmailDomain": "Save domain",
   "signIn.discardDefaultEmailDomain": "Discard",
+  "auth.error.authenticationRequired": "Administrator session expired. Please sign in again.",
+  "auth.error.forbidden": "This account does not have permission to access the admin console.",
+  "auth.error.serviceUnavailable": "Authentication service is temporarily unavailable. Please retry.",
+  "auth.error.requestTimeout": "Administrator authentication request timed out. Please retry.",
+  "auth.error.requestAborted": "Administrator authentication request was canceled. Please retry.",
+  "auth.error.authCheckFailed": "Failed to verify administrator permissions. Please retry.",
+  "auth.error.loginFailed": "Failed to start administrator sign-in. Please retry.",
+  "auth.error.initializationFailed": "Administrator authentication initialization failed. Please retry.",
+  "auth.error.legacyWorkerCleanupFailed": "Could not verify cleanup of legacy Custom UI Service Workers. Authentication is paused to protect admin credentials; please retry.",
 };

@@ -8,6 +8,7 @@
   import { base, resolve } from "#lib/sveltekit-paths.js";
   import { resolveConsolePath } from "#lib/navigation.js";
   import DetailTabs from "#lib/components/DetailTabs.svelte";
+  import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
   import { t } from "#lib/i18n.js";
   import { confirm } from "#lib/confirm-dialog.svelte.js";
@@ -45,6 +46,7 @@
   let deliveries = $state<WebhookDeliveryView[]>([]);
   let selectedDelivery = $state<WebhookDeliveryView | null>(null);
   let webhookForm = $state({ url: "", events: "", enabled: true });
+  let webhookFormBaseline = $state({ url: "", events: "", enabled: true });
   let loading = $state(true);
   let saving = $state(false);
   const mutationTracker = createOperationTracker((pending) => {
@@ -226,11 +228,13 @@
         deliveries = cursorCollectionPage<WebhookDeliveryView>(deliveryResponse).items;
       }
       if (!isCurrentLoad(loadContext)) return;
-      webhookForm = {
+      const nextWebhookForm = {
         url: webhookResponse.url || "",
         events: (webhookResponse.events || []).join(", "),
         enabled: webhookResponse.enabled ?? true,
       };
+      webhookForm = nextWebhookForm;
+      webhookFormBaseline = { ...nextWebhookForm };
       loadedWebhookContext = loadContext;
     } catch (requestError) {
       if (isCurrentLoad(loadContext)) error = requestError;
@@ -256,6 +260,20 @@
     } finally {
       mutationTracker.finish(operation);
     }
+  }
+
+  let settingsDirty = $derived(
+    activeTab === "settings" &&
+      !loading &&
+      Boolean(webhook) &&
+      (webhookForm.url !== webhookFormBaseline.url ||
+        webhookForm.events !== webhookFormBaseline.events ||
+        webhookForm.enabled !== webhookFormBaseline.enabled),
+  );
+
+  function discardSettings() {
+    webhookForm = { ...webhookFormBaseline };
+    error = null;
   }
 
   function saveWebhook() {
@@ -788,3 +806,13 @@
     </RequestState>
   {/if}
 </RequestState>
+
+{#if activeTab === "settings"}
+  <UnsavedChangesBar
+    dirty={settingsDirty}
+    {saving}
+    disabled={!webhookForm.url.trim()}
+    onSave={saveWebhook}
+    onDiscard={discardSettings}
+  />
+{/if}

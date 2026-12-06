@@ -1508,4 +1508,13 @@ export const zhCN = {
   "signIn.defaultEmailDomainIndependentHint": "此区域配置与上方「登录方式」表单独立保存。",
   "signIn.saveDefaultEmailDomain": "保存默认域名",
   "signIn.discardDefaultEmailDomain": "还原",
+  "auth.error.authenticationRequired": "管理员会话已失效，请重试登录。",
+  "auth.error.forbidden": "当前账号没有访问管理控制台的权限。",
+  "auth.error.serviceUnavailable": "认证服务暂时不可用，请重试。",
+  "auth.error.requestTimeout": "管理员认证请求超时，请重试。",
+  "auth.error.requestAborted": "管理员认证请求已取消，请重试。",
+  "auth.error.authCheckFailed": "无法验证管理员权限，请重试。",
+  "auth.error.loginFailed": "无法启动管理员登录，请重试。",
+  "auth.error.initializationFailed": "管理员认证初始化失败，请重试。",
+  "auth.error.legacyWorkerCleanupFailed": "无法确认历史 Custom UI Service Worker 已清除。为保护管理员凭据，认证已暂停，请重试。",
 };

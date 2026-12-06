@@ -8,14 +8,21 @@
   import { confirm } from '#lib/confirm-dialog.svelte.js';
   import { t } from '#lib/i18n.js';
   import { Button, Input, Textarea, notification } from '@svadmin/ui';
+  import UnsavedChangesBar from '#lib/components/UnsavedChangesBar.svelte';
   import SignInExperiencePreview from './SignInExperiencePreview.svelte';
 
+  const INITIAL_PROFILE_DEFINITION = '{\n  "fields": ["name", "email", "phone"]\n}';
   let loading = $state(true);
   let saving = $state(false);
   let error = $state<string | null>(null);
   let profileFields = $state<AdminEndpointResult<'listTenantConfigs'>['items']>([]);
   let fieldKey = $state('default');
-  let fieldDefinition = $state('{\n  "fields": ["name", "email", "phone"]\n}');
+  let fieldDefinition = $state(INITIAL_PROFILE_DEFINITION);
+  let savedDraft = $state({ key: 'default', definition: INITIAL_PROFILE_DEFINITION });
+  let dirty = $derived(
+    !loading &&
+      (fieldKey !== savedDraft.key || fieldDefinition !== savedDraft.definition),
+  );
 
   const parsedProfileFieldNames = $derived.by(() => {
     try {
@@ -50,6 +57,7 @@
         value: decodeSchema(JsonObjectSchema, JSON.parse(fieldDefinition)),
       });
       await loadProfileFields();
+      savedDraft = { key: fieldKey, definition: fieldDefinition };
       notification.success(t('toast.saved'));
     } catch (requestError) {
       error = requestError instanceof SyntaxError ? t('profileFields.invalidJson') : errorMessage(requestError);
@@ -115,3 +123,15 @@
 
   <SignInExperiencePreview profileFields={parsedProfileFieldNames} />
 </div>
+
+<UnsavedChangesBar
+  {dirty}
+  {saving}
+  disabled={!fieldKey.trim()}
+  onSave={saveProfileField}
+  onDiscard={() => {
+    fieldKey = savedDraft.key;
+    fieldDefinition = savedDraft.definition;
+    error = null;
+  }}
+/>

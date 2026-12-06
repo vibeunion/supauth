@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { CopyButton, DetailDrawer, StatusPill } from "@svadmin/ui";
+  import { CopyButton, DetailDrawer, StatusPill, notification } from "@svadmin/ui";
+  import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
   import { errorMessage } from "#lib/resource-page.js";
@@ -16,8 +17,14 @@
   type Template = AdminEndpointResult<"listOrgTemplates">["items"][number];
   type TemplateRole = NonNullable<Template["templateRoles"]>[number];
   type TemplateScope = NonNullable<Template["templateScopes"]>[number];
+  const INITIAL_TEMPLATE_ROLES =
+    '[{"name":"owner","permissions":["organizations.manage","resource.read","resource.write"]},{"name":"member","permissions":["resource.read"]}]';
+  const INITIAL_TEMPLATE_SCOPES =
+    '[{"name":"resource.read","description":"Read resources"},{"name":"resource.write","description":"Write resources"}]';
+
   let templates = $state<Template[]>([]);
   let loading = $state(true);
+  let saving = $state(false);
   let error = $state<string | null>(null);
   let showCreate = $state(false);
   let deletingTemplateId = $state<string | null>(null);
@@ -25,12 +32,29 @@
   let form = $state({
     name: "",
     description: "",
-    template_roles:
-      '[{"name":"owner","permissions":["organizations.manage","resource.read","resource.write"]},{"name":"member","permissions":["resource.read"]}]',
-    template_scopes:
-      '[{"name":"resource.read","description":"Read resources"},{"name":"resource.write","description":"Write resources"}]',
+    template_roles: INITIAL_TEMPLATE_ROLES,
+    template_scopes: INITIAL_TEMPLATE_SCOPES,
     is_default: false,
   });
+
+  function resetCreateForm() {
+    form = {
+      name: "",
+      description: "",
+      template_roles: INITIAL_TEMPLATE_ROLES,
+      template_scopes: INITIAL_TEMPLATE_SCOPES,
+      is_default: false,
+    };
+  }
+
+  let createDirty = $derived(
+    showCreate &&
+      (form.name !== "" ||
+        form.description !== "" ||
+        form.is_default !== false ||
+        form.template_roles !== INITIAL_TEMPLATE_ROLES ||
+        form.template_scopes !== INITIAL_TEMPLATE_SCOPES),
+  );
 
   const DEFAULT_TEMPLATE_NAME = "Default Organization";
   const DEFAULT_TEMPLATE_DESCRIPTION =
@@ -183,12 +207,17 @@
       return;
     }
     error = null;
+    saving = true;
     try {
       await createOrgTemplate(templatePayload);
+      resetCreateForm();
       showCreate = false;
       await loadTemplates();
+      notification.success(t("toast.created"));
     } catch (requestError) {
       error = errorMessage(requestError);
+    } finally {
+      saving = false;
     }
   }
 
@@ -203,6 +232,7 @@
     try {
       await deleteOrgTemplate(template.id);
       await loadTemplates();
+      notification.success(t("toast.deleted"));
     } catch (requestError) {
       error = requestError && typeof requestError === "object" && "code" in requestError && requestError.code === "default_organization_template_protected"
         ? t("orgTemplates.deleteProtected")
@@ -430,3 +460,14 @@
     {/each}
   </div>
 </RequestState>
+
+<UnsavedChangesBar
+  dirty={createDirty}
+  {saving}
+  disabled={!form.name.trim()}
+  onSave={createOrganizationTemplate}
+  onDiscard={() => {
+    resetCreateForm();
+    showCreate = false;
+  }}
+/>
