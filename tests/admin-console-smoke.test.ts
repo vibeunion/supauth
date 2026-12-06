@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import type { Browser, Page } from 'playwright';
 import { chromium } from 'playwright';
@@ -14,6 +14,9 @@ const describeSmoke = smokeEnabled ? describe : describe.skip;
 
 const repoRoot = resolve(import.meta.dir, '..');
 const buildDir = resolve(repoRoot, 'packages/admin-console/build');
+const screenshotsDir = process.env['ADMIN_SMOKE_SCREENSHOTS_DIR']
+  ? resolve(repoRoot, process.env['ADMIN_SMOKE_SCREENSHOTS_DIR'])
+  : null;
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -191,6 +194,7 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
         `Missing Admin Console build at ${indexPath}. Run: bun run --filter '@supauth/admin-console' build`,
       );
     }
+    if (screenshotsDir) mkdirSync(screenshotsDir, { recursive: true });
 
     server = Bun.serve({
       hostname: '127.0.0.1',
@@ -236,14 +240,17 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
     await server?.stop(true);
   });
 
-  async function openAuthedPage(locale: 'en' | 'zh-CN' = 'en'): Promise<{
+  async function openAuthedPage(
+    locale: 'en' | 'zh-CN' = 'en',
+    viewport: { width: number; height: number } = { width: 1440, height: 960 },
+  ): Promise<{
     page: Page;
     pageErrors: Error[];
     unmatchedApiErrors: string[];
   }> {
     if (!browser) throw new Error('Playwright browser failed to initialize');
     const context = await browser.newContext({
-      viewport: { width: 1440, height: 960 },
+      viewport,
       locale,
     });
     const page = await context.newPage();
@@ -264,35 +271,175 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
     return { page, pageErrors, unmatchedApiErrors };
   }
 
-  test('renders all core and secondary admin routes without overflow or runtime errors', async () => {
+  test('renders all core and secondary admin routes without overflow, missing landmarks, or runtime errors', async () => {
     const { page, pageErrors, unmatchedApiErrors } = await openAuthedPage('en');
     try {
-      const routes: ReadonlyArray<{ path: string; waitFor: string }> = [
-        { path: '/admin/dashboard', waitFor: 'h2' },
+      const routes: ReadonlyArray<{ path: string; waitFor: string; screenshotName?: string }> = [
+        { path: '/admin/dashboard', waitFor: 'h2', screenshotName: 'dashboard.png' },
         { path: '/admin/get-started', waitFor: 'h2' },
         { path: '/admin/applications', waitFor: 'table' },
         { path: '/admin/applications/client-one/settings', waitFor: 'h2' },
         { path: '/admin/users', waitFor: 'table' },
         { path: '/admin/roles', waitFor: 'h2' },
         { path: '/admin/webhooks', waitFor: 'table' },
-        { path: '/admin/organizations', waitFor: 'h2' },
+        { path: '/admin/organizations', waitFor: 'h2', screenshotName: 'organizations.png' },
         { path: '/admin/connectors', waitFor: 'h2' },
         { path: '/admin/enterprise-sso', waitFor: 'table' },
         { path: '/admin/security/password', waitFor: 'h2' },
         { path: '/admin/customize-jwt', waitFor: 'h2' },
-        { path: '/admin/audit-logs', waitFor: 'table' },
-        { path: '/admin/sign-in-experience/sign-up-and-sign-in', waitFor: 'h2' },
+        { path: '/admin/audit-logs', waitFor: 'table', screenshotName: 'audit-logs.png' },
+        { path: '/admin/sign-in-experience/sign-up-and-sign-in', waitFor: 'h2', screenshotName: 'sign-in-methods.png' },
         { path: '/admin/tenant-settings/oidc-configs', waitFor: 'h2' },
       ];
 
       for (const route of routes) {
-        await page.goto(`${baseUrl}${route.path}`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${baseUrl}${route.path}`, { waitUntil: 'networkidle' });
         await page.locator(route.waitFor).first().waitFor({ timeout: 10_000 });
-        const horizontalOverflow = await page.evaluate(
-          () => document.documentElement.scrollWidth > window.innerWidth,
-        );
-        expect(horizontalOverflow).toBe(false);
+        await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 5_000 }).catch(() => undefined);
+        const layoutAudit = await page.evaluate(() => {
+          const visibleUnlabeledButtons = Array.from(document.querySelectorAll('button'))
+            .filter((btn) => {
+              if (btn.hasAttribute('aria-hidden')) return false;
+              if (btn.closest('details:not([open])')) return false;
+              if (typeof btn.checkVisibility === 'function') {
+                return btn.checkVisibility({ checkVisibilityCSS: true });
+              }
+              return btn.offsetParent !== null;
+            })
+            .filter((btn) => {
+              const label =
+                (btn.innerText || btn.textContent || '').trim() ||
+                btn.getAttribute('aria-label')?.trim() ||
+                btn.getAttribute('title')?.trim() ||
+                btn.getAttribute('aria-labelledby')?.trim();
+              return !label;
+            })
+            .map((btn) => btn.outerHTML.slice(0, 120));
+          return {
+            path: window.location.pathname,
+            horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
+            hasMain: document.querySelector('main') !== null,
+            hasNav: document.querySelector('nav') !== null,
+            visibleUnlabeledButtons,
+          };
+        });
+        expect({ path: route.path, horizontalOverflow: layoutAudit.horizontalOverflow }).toEqual({
+          path: route.path,
+          horizontalOverflow: false,
+        });
+        expect(layoutAudit.hasMain).toBe(true);
+        expect(layoutAudit.hasNav).toBe(true);
+        expect(layoutAudit.visibleUnlabeledButtons).toEqual([]);
+        if (screenshotsDir && route.screenshotName) {
+          await page.screenshot({ path: join(screenshotsDir, route.screenshotName), fullPage: false });
+        }
       }
+
+      expect(unmatchedApiErrors).toEqual([]);
+      expect(pageErrors).toEqual([]);
+    } finally {
+      await page.context().close().catch(() => undefined);
+    }
+  }, 45_000);
+
+  test('supports global perspective sidebar folding, slash search hotkey, and UnsavedChangesBar with Toast', async () => {
+    const { page, pageErrors, unmatchedApiErrors } = await openAuthedPage('en');
+    try {
+      // 1. Global perspective switcher folds developer/security irrelevant nav sections without hiding access
+      await page.goto(`${baseUrl}/admin/dashboard`, { waitUntil: 'domcontentloaded' });
+      const devPerspectiveBtn = page.locator('[data-global-perspective-option="developer"]');
+      await devPerspectiveBtn.waitFor({ state: 'visible', timeout: 10_000 });
+      await devPerspectiveBtn.click();
+      await page.waitForFunction(
+        () =>
+          document.getElementById('desktop-navigation-nav.section.users')?.getAttribute('aria-expanded') === 'false' &&
+          document.getElementById('desktop-navigation-nav.section.tenant')?.getAttribute('aria-expanded') === 'false',
+      );
+      await page.locator('[data-global-perspective-option="overview"]').click();
+      await page.waitForFunction(
+        () => document.getElementById('desktop-navigation-nav.section.users')?.getAttribute('aria-expanded') === 'true',
+      );
+
+      // 2. Global "/" search hotkey focuses visible filter input inside main content
+      await page.goto(`${baseUrl}/admin/applications`, { waitUntil: 'domcontentloaded' });
+      await page.locator('table').first().waitFor({ timeout: 10_000 });
+      await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      });
+      await page.keyboard.press('/');
+      const focusedSearchInMain = await page.evaluate(
+        () =>
+          document.activeElement instanceof HTMLInputElement &&
+          Boolean(document.getElementById('admin-main-content')?.contains(document.activeElement)),
+      );
+      expect(focusedSearchInMain).toBe(true);
+
+      // 3. UnsavedChangesBar discard & save triggers SVAdmin Toast notification
+      await page.goto(`${baseUrl}/admin/sign-in-experience/content`, { waitUntil: 'domcontentloaded' });
+      const introInput = page.locator('#login-description');
+      await introInput.waitFor({ state: 'visible', timeout: 10_000 });
+      await introInput.fill('Unsaved test intro draft');
+      const unsavedBar = page.locator('[data-unsaved-changes-bar]');
+      await unsavedBar.waitFor({ state: 'visible', timeout: 5_000 });
+      await page.locator('[data-unsaved-discard]').click();
+      await unsavedBar.waitFor({ state: 'hidden', timeout: 5_000 });
+
+      await introInput.fill('Saved test intro draft');
+      await unsavedBar.waitFor({ state: 'visible', timeout: 5_000 });
+      await page.locator('[data-unsaved-save]').click();
+      await page.getByText('Changes saved').first().waitFor({ timeout: 5_000 });
+
+      expect(unmatchedApiErrors).toEqual([]);
+      expect(pageErrors).toEqual([]);
+    } finally {
+      await page.context().close().catch(() => undefined);
+    }
+  }, 45_000);
+
+  test('renders key routes cleanly at mobile 390x844 viewport with working navigation drawer', async () => {
+    const { page, pageErrors, unmatchedApiErrors } = await openAuthedPage('zh-CN', { width: 390, height: 844 });
+    try {
+      const mobileRoutes: ReadonlyArray<{ path: string; waitFor: string; screenshotName?: string }> = [
+        { path: '/admin/dashboard', waitFor: 'h2', screenshotName: 'mobile-dashboard.png' },
+        { path: '/admin/applications', waitFor: 'table' },
+        { path: '/admin/users', waitFor: 'table', screenshotName: 'mobile-users.png' },
+        { path: '/admin/roles', waitFor: 'h2', screenshotName: 'mobile-roles.png' },
+        { path: '/admin/webhooks', waitFor: 'table' },
+        { path: '/admin/audit-logs', waitFor: 'table' },
+        { path: '/admin/sign-in-experience/sign-up-and-sign-in', waitFor: 'h2' },
+      ];
+
+      for (const route of mobileRoutes) {
+        await page.goto(`${baseUrl}${route.path}`, { waitUntil: 'networkidle' });
+        await page.locator(route.waitFor).first().waitFor({ timeout: 10_000 });
+        await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 5_000 }).catch(() => undefined);
+        const mobileAudit = await page.evaluate(() => {
+          const innerWidth = window.innerWidth;
+          const scrollWidth = document.documentElement.scrollWidth;
+          return {
+            overflow: scrollWidth > innerWidth,
+            scrollWidth,
+            innerWidth,
+          };
+        });
+        expect({ path: route.path, ...mobileAudit }).toEqual({
+          path: route.path,
+          overflow: false,
+          scrollWidth: mobileAudit.innerWidth,
+          innerWidth: mobileAudit.innerWidth,
+        });
+        if (screenshotsDir && route.screenshotName) {
+          await page.screenshot({ path: join(screenshotsDir, route.screenshotName), fullPage: false });
+        }
+      }
+
+      const openDrawerBtn = page.locator('button[aria-controls="mobile-admin-navigation"]');
+      await openDrawerBtn.waitFor({ state: 'visible', timeout: 5_000 });
+      await openDrawerBtn.click();
+      const drawer = page.locator('#mobile-admin-navigation');
+      await drawer.waitFor({ state: 'visible', timeout: 5_000 });
+      await drawer.locator('button').first().click();
+      await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
 
       expect(unmatchedApiErrors).toEqual([]);
       expect(pageErrors).toEqual([]);

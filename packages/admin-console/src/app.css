@@ -130,6 +130,12 @@
   }
 }
 
+/* Keep position:absolute children inside scrollable table viewports (e.g. CopyButton sr-only live region)
+   clipped within the table container instead of expanding documentElement.scrollWidth on mobile. */
+.svadmin-data-table-shell__viewport {
+  position: relative;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

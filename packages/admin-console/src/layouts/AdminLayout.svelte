@@ -496,7 +496,7 @@
       {@render navigationPanel('desktop-navigation')}
     </nav>
 
-    <main id="admin-main-content" tabindex="-1" class="flex-1 overflow-auto bg-surface-50 pt-[70px] md:pt-0">
+    <main id="admin-main-content" tabindex="-1" class="min-w-0 flex-1 overflow-auto bg-surface-50 pt-[70px] md:pt-0">
       <div class="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-surface-200/80 pb-3">
           <Breadcrumbs items={breadcrumbs} class="mb-0" />
