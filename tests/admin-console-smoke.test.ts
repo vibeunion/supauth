@@ -281,6 +281,7 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
         { path: '/admin/applications/client-one/settings', waitFor: 'h2' },
         { path: '/admin/applications/client-one/guide', waitFor: '[data-application-guide]', screenshotName: 'application-guide.png' },
         { path: '/admin/users', waitFor: 'table', screenshotName: 'users.png' },
+        { path: '/admin/users/user-one/roles', waitFor: '[data-user-detail-assign-role]', screenshotName: 'user-detail.png' },
         { path: '/admin/roles', waitFor: 'h2' },
         { path: '/admin/webhooks', waitFor: 'table' },
         { path: '/admin/organizations', waitFor: 'h2', screenshotName: 'organizations.png' },
@@ -423,6 +424,22 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
       await page.keyboard.press('Escape');
       await rowMenu.waitFor({ state: 'hidden', timeout: 5_000 });
 
+      // 6. Users status filter & ? KeyboardShortcutsModal & User Detail assign-role control
+      const statusFilter = page.locator('[data-users-status-filter]');
+      await statusFilter.selectOption('suspended');
+      await page.waitForFunction(() => window.location.search.includes('status=suspended'));
+      await statusFilter.selectOption('all');
+
+      await page.keyboard.press('?');
+      const shortcutsDialog = page.locator('[role="dialog"]').first();
+      await shortcutsDialog.waitFor({ state: 'visible', timeout: 5_000 });
+      await page.getByText('Keyboard shortcuts').first().waitFor({ timeout: 5_000 });
+      await page.keyboard.press('Escape');
+      await shortcutsDialog.waitFor({ state: 'hidden', timeout: 5_000 });
+
+      await page.goto(`${baseUrl}/admin/users/user-one/roles`, { waitUntil: 'networkidle' });
+      await page.locator('[data-user-detail-assign-role]').waitFor({ state: 'visible', timeout: 10_000 });
+
       expect(unmatchedApiErrors).toEqual([]);
       expect(pageErrors).toEqual([]);
     } finally {
@@ -471,11 +488,20 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
       expect(await page.locator('[data-mobile-quick-jump-trigger]').isVisible()).toBe(true);
       expect(await page.locator('[data-quick-jump-trigger]').isVisible()).toBe(false);
 
+      await page.goto(`${baseUrl}/admin/users`, { waitUntil: 'networkidle' });
       const openDrawerBtn = page.locator('button[aria-controls="mobile-admin-navigation"]');
       await openDrawerBtn.waitFor({ state: 'visible', timeout: 5_000 });
       await openDrawerBtn.click();
       const drawer = page.locator('#mobile-admin-navigation');
       await drawer.waitFor({ state: 'visible', timeout: 5_000 });
+      await page.locator('[data-mobile-perspective-option="developer"]').click();
+      await page.waitForFunction(
+        () => document.getElementById('mobile-navigation-nav.section.tenant')?.getAttribute('aria-expanded') === 'false',
+      );
+      await page.locator('[data-mobile-perspective-option="overview"]').click();
+      await page.waitForFunction(
+        () => document.getElementById('mobile-navigation-nav.section.tenant')?.getAttribute('aria-expanded') === 'true',
+      );
       await page.keyboard.press('Escape');
       await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
 
