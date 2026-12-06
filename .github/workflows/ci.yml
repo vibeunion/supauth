@@ -55,6 +55,12 @@ jobs:
           ACCOUNT_CLAIM_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/supauth_account_claim_test
         run: bun run check
 
+      - name: Install Playwright Chromium for Admin Console smoke tests
+        run: bunx playwright install chromium --with-deps
+
+      - name: Run Admin Console browser smoke suite
+        run: bun run test:admin-smoke
+
       - name: Build and verify SupaCloud app artifact
         env:
           SUPACLOUD_DATABASE_GOVERNANCE: check

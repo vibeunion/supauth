@@ -3,7 +3,11 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import type { Browser, Page } from 'playwright';
 import { chromium } from 'playwright';
-import { responseForRequest } from '../packages/sdks/typescript/src/__tests__/domain-fixtures.js';
+import {
+  factory,
+  integrity,
+  responseForRequest,
+} from '../packages/sdks/typescript/src/__tests__/domain-fixtures.js';
 
 const smokeEnabled = process.env['RUN_ADMIN_SMOKE_BROWSER'] === '1';
 const describeSmoke = smokeEnabled ? describe : describe.skip;
@@ -36,7 +40,8 @@ function staticAssetPath(pathname: string): string {
   return resolve(buildDir, 'index.html');
 }
 
-function mockAdminApiPayload(apiPath: string, method: string): unknown {
+function mockAdminApiPayload(url: URL, method: string): unknown {
+  const apiPath = url.pathname.slice('/api'.length);
   if (apiPath === '/v1/public/admin-sso-config') {
     return {
       enabled: false,
@@ -56,6 +61,15 @@ function mockAdminApiPayload(apiPath: string, method: string): unknown {
       permissions: ['*'],
       authorization_source: 'development_token',
       avatar: null,
+    };
+  }
+  if (apiPath === '/v1/projects/current') {
+    return {
+      id: 'project-one',
+      ref: 'project-one',
+      project_ref: 'project-one',
+      name: 'SupaOAuth Smoke Project',
+      region: 'ap-southeast-1',
     };
   }
   if (apiPath === '/v1/security-config') {
@@ -111,6 +125,30 @@ function mockAdminApiPayload(apiPath: string, method: string): unknown {
       catalog: [{ type: 'user.created', guarantee: 'post_mutation' }],
     };
   }
+  if (apiPath === '/v1/audit/integrity') {
+    return integrity;
+  }
+  if (apiPath === '/v1/connectors/factories') {
+    return {
+      items: [factory],
+      total: 1,
+      page: 1,
+      limit: 50,
+    };
+  }
+  if (apiPath === '/v1/tenant-config' && method === 'GET' && url.searchParams.get('type')) {
+    const requestedType = url.searchParams.get('type');
+    const items = [
+      {
+        id: 'tc-email-domain',
+        configType: 'sign_in',
+        key: 'default_email_domain',
+        value: { domain: 'example.com' },
+        enabled: true,
+      },
+    ].filter((entry) => entry.configType === requestedType);
+    return { items, total: items.length };
+  }
   return responseForRequest(`http://127.0.0.1${apiPath}`, method);
 }
 
@@ -160,9 +198,8 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
       fetch(request) {
         const url = new URL(request.url);
         if (url.pathname.startsWith('/api/v1/')) {
-          const apiPath = url.pathname.slice('/api'.length);
           try {
-            const payload = mockAdminApiPayload(apiPath, request.method);
+            const payload = mockAdminApiPayload(url, request.method);
             return payload === undefined
               ? new Response(null, { status: 204 })
               : Response.json(payload);
@@ -220,28 +257,41 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
     });
     await page.addInitScript((initialLocale) => {
       window.localStorage.setItem('supaoauth_admin_token', 'smoke-token');
-      window.localStorage.setItem('supaoauth.locale', initialLocale);
+      if (!window.localStorage.getItem('supaoauth.locale')) {
+        window.localStorage.setItem('supaoauth.locale', initialLocale);
+      }
     }, locale);
     return { page, pageErrors, unmatchedApiErrors };
   }
 
-  test('renders core admin routes without uncaught runtime errors', async () => {
+  test('renders all core and secondary admin routes without overflow or runtime errors', async () => {
     const { page, pageErrors, unmatchedApiErrors } = await openAuthedPage('en');
     try {
-      const routes: Array<{ path: string; heading: RegExp }> = [
-        { path: '/admin/dashboard', heading: /Dashboard/i },
-        { path: '/admin/roles', heading: /Roles/i },
-        { path: '/admin/users', heading: /Users/i },
-        { path: '/admin/organizations', heading: /Organizations/i },
-        { path: '/admin/webhooks', heading: /Webhooks/i },
-        { path: '/admin/connectors', heading: /Connectors/i },
-        { path: '/admin/security', heading: /Security/i },
-        { path: '/admin/audit-logs', heading: /Audit Logs/i },
+      const routes: ReadonlyArray<{ path: string; waitFor: string }> = [
+        { path: '/admin/dashboard', waitFor: 'h2' },
+        { path: '/admin/get-started', waitFor: 'h2' },
+        { path: '/admin/applications', waitFor: 'table' },
+        { path: '/admin/applications/client-one/settings', waitFor: 'h2' },
+        { path: '/admin/users', waitFor: 'table' },
+        { path: '/admin/roles', waitFor: 'h2' },
+        { path: '/admin/webhooks', waitFor: 'table' },
+        { path: '/admin/organizations', waitFor: 'h2' },
+        { path: '/admin/connectors', waitFor: 'h2' },
+        { path: '/admin/enterprise-sso', waitFor: 'table' },
+        { path: '/admin/security/password', waitFor: 'h2' },
+        { path: '/admin/customize-jwt', waitFor: 'h2' },
+        { path: '/admin/audit-logs', waitFor: 'table' },
+        { path: '/admin/sign-in-experience/sign-up-and-sign-in', waitFor: 'h2' },
+        { path: '/admin/tenant-settings/oidc-configs', waitFor: 'h2' },
       ];
 
       for (const route of routes) {
         await page.goto(`${baseUrl}${route.path}`, { waitUntil: 'domcontentloaded' });
-        await page.locator('h2').filter({ hasText: route.heading }).first().waitFor({ timeout: 10_000 });
+        await page.locator(route.waitFor).first().waitFor({ timeout: 10_000 });
+        const horizontalOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        );
+        expect(horizontalOverflow).toBe(false);
       }
 
       expect(unmatchedApiErrors).toEqual([]);
@@ -249,9 +299,9 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
     } finally {
       await page.context().close().catch(() => undefined);
     }
-  }, 30_000);
+  }, 45_000);
 
-  test('supports filtering, DetailDrawer toggle, role tabs, and lazy zh-CN locale switching', async () => {
+  test('supports filtering, DetailDrawer, role tabs, lazy zh-CN toggle, ActionPalette, and ConfirmDialog', async () => {
     const { page, pageErrors, unmatchedApiErrors } = await openAuthedPage('en');
     try {
       // 1. Webhooks page: filter search + open/close Create Drawer
@@ -268,7 +318,7 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
       await drawerClose.waitFor({ timeout: 5_000 });
       await drawerClose.click();
 
-      // 2. Roles workspace: switch between Permissions / Assignments / Advanced tabs
+      // 2. Roles workspace: switch to Assignments tab
       await page.goto(`${baseUrl}/admin/roles`, { waitUntil: 'domcontentloaded' });
       const assignmentsTab = page.getByRole('tab', { name: /Assignments/i }).first();
       await assignmentsTab.waitFor({ timeout: 10_000 });
@@ -277,17 +327,44 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
         () => document.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.includes('Assignments') ?? false,
       );
 
-      // 3. Locale toggle triggers lazy loading of zh-CN dictionary and updates UI
+      // 3. Zero-reload lazy zh-CN locale switch + localized detail breadcrumb check
+      await page.evaluate(() => {
+        document.documentElement.setAttribute('data-smoke-marker', 'alive');
+      });
       const toggleButton = page.locator('[data-locale-toggle]');
       await toggleButton.waitFor({ timeout: 5_000 });
       await toggleButton.click();
       await page.waitForFunction(() => document.documentElement.lang === 'zh-CN');
       await page.getByRole('tab', { name: /角色分配/ }).first().waitFor({ timeout: 10_000 });
+      const markerAfterToggle = await page.evaluate(
+        () => document.documentElement.getAttribute('data-smoke-marker'),
+      );
+      expect(markerAfterToggle).toBe('alive');
+
+      // 4. Localized breadcrumb segment on detail route
+      await page.goto(`${baseUrl}/admin/applications/client-one/settings`, { waitUntil: 'domcontentloaded' });
+      await page.locator('h2').first().waitFor({ timeout: 10_000 });
+      const mainFirstLine = await page.locator('main').innerText();
+      expect(mainFirstLine.includes('设置')).toBe(true);
+
+      // 5. Lazy ActionPalette quick jump trigger
+      await page.locator('[data-quick-jump-trigger]').click();
+      await page.getByText('新建应用').first().waitFor({ timeout: 10_000 });
+      await page.getByText('新建角色').first().waitFor({ timeout: 5_000 });
+      await page.keyboard.press('Escape');
+
+      // 6. Lazy ConfirmDialog opens cleanly on destructive action and cancels
+      await page.goto(`${baseUrl}/admin/applications`, { waitUntil: 'domcontentloaded' });
+      await page.locator('table').first().waitFor({ timeout: 10_000 });
+      await page.locator('table button', { hasText: /删除|Delete/ }).first().click();
+      const confirmDialog = page.locator('[role="dialog"], [role="alertdialog"]').first();
+      await confirmDialog.waitFor({ state: 'visible', timeout: 10_000 });
+      await confirmDialog.locator('button', { hasText: /取消|Cancel/ }).first().click();
 
       expect(unmatchedApiErrors).toEqual([]);
       expect(pageErrors).toEqual([]);
     } finally {
       await page.context().close().catch(() => undefined);
     }
-  }, 30_000);
+  }, 45_000);
 });
