@@ -74,8 +74,17 @@
   type RoleOperation = Operation<RoleListContext>;
   type TargetPageContext = { pageContext: ResourceLoadContext; page: number; search: string; mode: string };
   type TargetRequest = KeyedOperation<string, TargetPageContext>;
-  type PermissionDraft = Pick<PermissionView, "name" | "description">;
-  type CatalogPermission = (typeof PERMISSION_CATALOG)[number];
+  import {
+    buildCatalogByGroup,
+    buildClonedPermissionPayloads,
+    buildPermissionCreatePayload,
+    buildPermissionGroupTargets,
+    buildRoleAssignmentPayload,
+    type CatalogPermission,
+    filterVisibleCatalogGroups,
+    type PermissionDraft,
+    summarizeRoleTotals,
+  } from "./role-page-helpers.js";
   type RoleTemplate = (typeof roleTemplates)[number];
   let roles = $state<RoleView[]>([]);
   let loading = $state(true);
@@ -764,11 +773,7 @@
   }
 
   function clonedPermissionPayloads(role: RoleView) {
-    return permissionsOf(role).map((permission) => ({
-      name: permission.name,
-      description:
-        permission.description || permissionDescription(permission, t),
-    }));
+    return buildClonedPermissionPayloads(role);
   }
 
   function currentCloneRequest() {
@@ -833,12 +838,7 @@
   }
 
   function permissionCreatePayload(permission: PermissionDraft) {
-    const meta = permissionMeta(permission.name);
-    return {
-      name: permission.name,
-      description:
-        permission.description || (meta?.descKey ? t(meta.descKey) : ""),
-    };
+    return buildPermissionCreatePayload(permission);
   }
 
   async function addPermission(operation: RoleOperation, role: RoleView, permission: PermissionDraft) {
@@ -882,14 +882,7 @@
   }
 
   function permissionGroupTargets(role: RoleView, group: string, action: string) {
-    const owned = permissionNames(role);
-    return PERMISSION_CATALOG.filter(
-      (permission) =>
-        permission.group === group &&
-        (action === "grant"
-          ? !owned.has(permission.name)
-          : owned.has(permission.name)),
-    );
+    return buildPermissionGroupTargets(role, group, action);
   }
 
   async function confirmedPermissionGroupTargets(role: RoleView, group: string, action: string) {
@@ -990,19 +983,7 @@
   }
 
   function roleAssignmentPayload(targetId: string) {
-    const applicationId = assignmentForm.applicationId.trim();
-    const organizationId = assignmentForm.organizationId.trim();
-    const target =
-      assignmentForm.targetType === "user"
-        ? {
-            user_id: targetId,
-            ...(applicationId ? { application_id: applicationId } : {}),
-          }
-        : { application_id: targetId };
-    return {
-      ...target,
-      ...(organizationId ? { organization_id: organizationId } : {}),
-    };
+    return buildRoleAssignmentPayload(assignmentForm, targetId);
   }
 
   function confirmRoleAssignment(role: RoleView, targetId: string) {
@@ -1101,55 +1082,13 @@
     resourceOwnedItems(assignments, assignmentsOwnerRoleId, selectedRoleId),
   );
 
-  const totals = $derived.by(() => {
-    const uniquePermissions = new Set(
-      roles.flatMap((role) =>
-        permissionsOf(role).map((permission) => permission.name),
-      ),
-    );
-    const highRisk = roles.filter(
-      (role) => roleRisk(role).level === "high",
-    ).length;
-    const customCount = roles.reduce(
-      (sum, role) => sum + customPermissions(role).length,
-      0,
-    );
-    return {
-      roles: roles.length,
-      permissions: uniquePermissions.size,
-      highRisk,
-      customCount,
-    };
-  });
+  const totals = $derived.by(() => summarizeRoleTotals(roles));
 
-  const catalogByGroup = $derived.by(() =>
-    PERMISSION_GROUPS.map((group) => ({
-      group,
-      label: t(`perm.group.${group}`),
-      items: PERMISSION_CATALOG.filter(
-        (permission) => permission.group === group,
-      ),
-    })).filter((entry) => entry.items.length > 0),
+  const catalogByGroup = $derived.by(() => buildCatalogByGroup());
+
+  const visibleCatalogGroups = $derived.by(() =>
+    filterVisibleCatalogGroups(catalogByGroup, selectedGroup, permissionQuery),
   );
-
-  const visibleCatalogGroups = $derived.by(() => {
-    const term = normalizeText(permissionQuery);
-    return catalogByGroup
-      .filter(
-        (entry) => selectedGroup === "all" || entry.group === selectedGroup,
-      )
-      .map((entry) => ({
-        ...entry,
-        items: entry.items.filter((item) => {
-          if (!term) return true;
-          return [item.name, t(item.labelKey), t(item.descKey)]
-            .map(normalizeText)
-            .join(" ")
-            .includes(term);
-        }),
-      }))
-      .filter((entry) => entry.items.length > 0);
-  });
 
   const selectedCoverage = $derived.by(() =>
     selectedRole

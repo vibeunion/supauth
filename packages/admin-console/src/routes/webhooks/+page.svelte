@@ -2,6 +2,7 @@
   import { CopyButton, DataTableShell, FeedbackNotice, FilterToolbar, StatusPill } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import WebhookCreateDrawer from "./WebhookCreateDrawer.svelte";
+  import WebhookDeliveriesPanel from "./WebhookDeliveriesPanel.svelte";
   import {
     type DiagnosticState,
     deliveryStatus,
@@ -1127,54 +1128,12 @@
               </div>
             </td>
           </tr>
-          {#if webhookUnknownLocks(wh.id).length > 0 || diagnostics[wh.id]}
-            <tr class="border-b border-surface-100 bg-surface-50/70">
-              <td colspan="3" class="px-4 py-3">
-                {#each webhookUnknownLocks(wh.id) as unknownLock (`${unknownLock.action}:${unknownLock.resourceId}`)}
-                  <div
-                    class="mb-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"
-                    role="alert"
-                  >
-                    <p>
-                      {t(
-                        "A webhook action has an unknown outcome. Reconcile the authoritative webhook or delivery state before allowing it again.",
-                      )}
-                      <code class="ml-1">{unknownLock.action}</code>
-                    </p>
-                    <button
-                      onclick={() =>
-                        acknowledgeWebhookMutation(
-                          unknownLock.action,
-                          unknownLock.resourceId,
-                        )}
-                      class="mt-2 font-semibold underline"
-                      >{t("I reconciled the state; allow this action again")}</button
-                    >
-                  </div>
-                {/each}
-                {#if diagnostics[wh.id]}
-                  <div
-                    class="rounded-lg border border-surface-200 bg-white p-3"
-                  >
-                    <p class="text-xs font-medium text-surface-700">
-                      {t("Diagnostic:")}
-                      {diagnosticState(wh.id).status}
-                    </p>
-                    {#each diagnosticState(wh.id).logs as log, index (log.id || `${wh.id}-${index}`)}
-                      <p class="mt-1 text-xs text-surface-500">
-                        {log.eventType ||
-                          log.event_type ||
-                          log.event ||
-                          t("unknown event")} · {formatTime(
-                          log.createdAt || log.created_at,
-                        )} · {deliverySucceeded(log) ? t("delivered") : t("failed")}
-                      </p>
-                    {/each}
-                  </div>
-                {/if}
-              </td>
-            </tr>
-          {/if}
+          <WebhookDeliveriesPanel
+            webhookId={wh.id}
+            unknownLocks={webhookUnknownLocks(wh.id)}
+            diagnostic={diagnostics[wh.id]}
+            onAcknowledgeMutation={acknowledgeWebhookMutation}
+          />
         {/each}
       </tbody>
     </table>
