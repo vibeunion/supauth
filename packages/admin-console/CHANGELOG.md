@@ -1,5 +1,76 @@
 # Changelog
 
+## [0.13.0](https://github.com/vibeunion/supauth/compare/admin-console-v0.12.0...admin-console-v0.13.0) (2026-12-06)
+
+
+### Features
+
+* **admin:** add application integration guide tab, users batch actions, menu keyboard a11y, and dual-save clarity ([a60745a](https://github.com/vibeunion/supauth/commit/a60745a520aec3ff9cdd44590c6729a062ad2132))
+* **admin:** add command palette quick actions, create query hooks, and detail breadcrumb tests ([4ce869b](https://github.com/vibeunion/supauth/commit/4ce869b8536c742007a2ba2f9c5f9b78c766d8da))
+* **admin:** add live sign-in preview across editors, tenant copy/status polish, URL state sync, and ListPagination ([7acd83c](https://github.com/vibeunion/supauth/commit/7acd83cb95e82b9ab1b95141f7edc005284c4742))
+* **admin:** add user detail role/MFA actions, user status filter, and lazy KeyboardShortcutsModal ([9635f5a](https://github.com/vibeunion/supauth/commit/9635f5a3cf40b94eae1f79750192361dfb92a02c))
+* **admin:** enforce 100% full-dictionary en/zh-CN i18n parity and prune dead flat keys ([0c52d47](https://github.com/vibeunion/supauth/commit/0c52d47dd50e9499eaa36864cecf9905cd425cdb))
+* **admin:** localize detail breadcrumbs, add reactive locale toggle, ConfirmDialog service, NotificationHost, and AuditLogDetail polish ([2ee8f30](https://github.com/vibeunion/supauth/commit/2ee8f30b0e84bcf93f46453b4336eb9f7e6a4980))
+* **admin:** modernize audit logs with FilterToolbar, DataTableShell, DetailDrawer, and entity deep links ([8b7e601](https://github.com/vibeunion/supauth/commit/8b7e6011fa5fd73507157e2dc8b9e5a1371d2df3))
+* **admin:** modernize organizations, webhooks, connectors, security, and detail consoles with SVAdmin primitives ([7a2502d](https://github.com/vibeunion/supauth/commit/7a2502d4270d76d763f83896c1697318a3cefdcb))
+* **admin:** organize roles workspace into permissions, assignments, and advanced tabs ([37f466a](https://github.com/vibeunion/supauth/commit/37f466af84f87cdfbd568f743fb90e2333440fb7))
+* **admin:** refactor dashboard overview as information-hierarchy sample ([ac77c59](https://github.com/vibeunion/supauth/commit/ac77c59f0fb67143f0f2aa0596200eee0530dd42))
+* **admin:** standardize remaining P1 consoles with ContentPageHeader, FilterToolbar, DataTableShell, and DetailDrawer ([06b7714](https://github.com/vibeunion/supauth/commit/06b771476432b416b06230a849c92165e9c2f1ba))
+* **admin:** streamline roles console with collapsible permission groups and DataTableShell ([6a462a2](https://github.com/vibeunion/supauth/commit/6a462a2c152d83c39238cf48aa4a93e4742c03b7))
+* **admin:** sync global perspective sidebar folding, URL filters, org pagination, EmptyState, and search hotkey ([fe7c0d8](https://github.com/vibeunion/supauth/commit/fe7c0d861c103ea64092f35bc9da673e0b156c50))
+* **admin:** unify toast notifications, add unsaved changes bar/guard, and standardize notices ([1c890aa](https://github.com/vibeunion/supauth/commit/1c890aaa0985de6f66704b66ff13af0b6818d720))
+* **admin:** upgrade applications list with FilterToolbar, DataTableShell, CopyButton, and creation drawer ([dcb3d56](https://github.com/vibeunion/supauth/commit/dcb3d563c76a6cc20adeae3265509f3b68530dc9))
+* **admin:** upgrade layout shell with collapsible nav, breadcrumbs, command palette, and tabbed quickstarts ([ae07dc9](https://github.com/vibeunion/supauth/commit/ae07dc9632e6bc846b39da7a8f92b39b9eb83b67))
+* **admin:** upgrade user, role, webhook, API resource, and SSO detail pages with ContentPageHeader and DataTableShell ([c8c800b](https://github.com/vibeunion/supauth/commit/c8c800be638e1c2f267f4af4b06168441ec3f88f))
+* **admin:** upgrade users console with FilterToolbar, DataTableShell, CopyButton, and DetailDrawer ([d114d68](https://github.com/vibeunion/supauth/commit/d114d68fdcacee04481a9b397b9887b4d871c3e7))
+* **auth:** support default login email domains ([89fcb38](https://github.com/vibeunion/supauth/commit/89fcb38b207b3ee7bb398fabb1a8d4d1506c7448))
+* **hosted:** add en/zh-CN localization for hosted account, change-password, and logout pages ([8e52ffd](https://github.com/vibeunion/supauth/commit/8e52ffdb9b1d497ccad4b00c17447ddead9c9a21))
+* **hosted:** remove inline onclick, add language switcher, and complete hosted en/zh-CN localization ([381a80f](https://github.com/vibeunion/supauth/commit/381a80f95ba5353db173db92e534bca0187a4250))
+
+
+### Bug Fixes
+
+* **admin:** add accessible labels to form controls and enforce a11y gate in E2E smoke suite ([1b4b72c](https://github.com/vibeunion/supauth/commit/1b4b72cefee1ca7e3556ffda89dd78980fe4b859))
+* **admin:** convert ui-smoke-check script to strict TypeScript for type-safety coverage ([a46eed8](https://github.com/vibeunion/supauth/commit/a46eed89f5014c0d959b9a5e958064bf6f2fd6ca))
+* **admin:** deduplicate mobile quick-jump and dashboard perspective, localize auth/error flows, expand UnsavedChangesBar ([358cd72](https://github.com/vibeunion/supauth/commit/358cd7251ff6fd461947437521c7a4550fb6a054))
+* **admin:** deduplicate projected SVAdmin permission catalog entries ([12d6b56](https://github.com/vibeunion/supauth/commit/12d6b561d1429bcb59a8ab634dd7b8ce97e533b2))
+* **admin:** degrade get-started onboarding checks independently via Promise.allSettled ([dccee81](https://github.com/vibeunion/supauth/commit/dccee81175c078181dbc4ff3107f68e80fca51af))
+* **admin:** eliminate implicit any catch binding in lazy locale loader ([112d94a](https://github.com/vibeunion/supauth/commit/112d94ab239e99417c2155a3b982760520760761))
+* **admin:** localize mobile FilterToolbar labels, deduplicate breadcrumbs, and polish counts/skeletons ([0351b9f](https://github.com/vibeunion/supauth/commit/0351b9f1e7b839e42e4cbb8c6915a25721e8246f))
+* **admin:** localize root auth errors, complete UnsavedChangesBar coverage, add mobile perspective & focus ring ([1c358ba](https://github.com/vibeunion/supauth/commit/1c358ba0dfed6fd01b8b1f92cba814a980cbdff2))
+* **admin:** pin hosted build cwd for deterministic output and migrate custom-ui confirms ([4911d3e](https://github.com/vibeunion/supauth/commit/4911d3e73cf5d95bcc94d8a0ed88762ad951cf02))
+* **admin:** rename cURL guide tab label to avoid removed token-exchange contract term ([75f9860](https://github.com/vibeunion/supauth/commit/75f98601e1dbea37a2801b4a64736e791ee192f9))
+* **auth:** 托管退出页按 global scope 撤销 SSO 会话 ([#147](https://github.com/vibeunion/supauth/issues/147)) ([018c769](https://github.com/vibeunion/supauth/commit/018c76973d12bc2f185be8896f08daddcbbc3e6b))
+* **hosted:** close missing style tag in account.html and add Chromium E2E smoke suite ([ad3e660](https://github.com/vibeunion/supauth/commit/ad3e66074f35b191765d92f3258624b99e27958c))
+* **hosted:** guard documentElement access in minimal DOM environments ([8ca2110](https://github.com/vibeunion/supauth/commit/8ca21105ce3036090b7b5b188b2fe900117135f0))
+* **hosted:** load public-api-base before hosted authorize script ([7d23439](https://github.com/vibeunion/supauth/commit/7d23439bac5b0549c9b183abd1b79b9f6768c9f7))
+
+
+### Elegance & Refactoring
+
+* **admin:** extract AST-safe helpers and read-only subcomponents from users and roles pages ([126ef43](https://github.com/vibeunion/supauth/commit/126ef4369c597df6d6db317698802597d1e6a84d))
+* **admin:** extract helpers and read-only subcomponents from roles, users, and webhooks pages ([ea90b30](https://github.com/vibeunion/supauth/commit/ea90b30e2f480fa35caf4a2e6a98426484fb0e50))
+* **admin:** extract role/user display subcomponents and add Playwright UI smoke verification script ([61ed319](https://github.com/vibeunion/supauth/commit/61ed3198275ddd676302e56010238dfecfef6dae))
+* **admin:** extract role/user subcomponents and lazy-load GoTrue MFA client ([a486745](https://github.com/vibeunion/supauth/commit/a4867459d2b268d7aa160d7879229ef382c31b19))
+* **admin:** split webhooks and application detail pages into focused components ([e5317ac](https://github.com/vibeunion/supauth/commit/e5317ac37cca6145d7c8f64abe9f416623ab8a2e))
+* **admin:** switch @svadmin/ui components to subpath imports and extract application/webhook helpers ([b9cdab6](https://github.com/vibeunion/supauth/commit/b9cdab63f02c17652604717782b787faa89d9568))
+* split admin api client, installer, adapter, and hosted helpers ([d7e748a](https://github.com/vibeunion/supauth/commit/d7e748a1cf74ae7c25fb99210b7e033579c56afe))
+* split remaining large auth routes, hosted views, SDK transport, and tooling scripts ([f1e2d43](https://github.com/vibeunion/supauth/commit/f1e2d4346b28ec00599f7be3c1a3d00a04cf0dbd))
+
+
+### Performance Improvements
+
+* **admin:** lazy-load ActionPalette and ConfirmDialog overlays and narrow layout UI imports ([af738c4](https://github.com/vibeunion/supauth/commit/af738c42a69b19741845b37a30683318d0139677))
+
+
+### Miscellaneous Chores
+
+* **admin:** align svelte, sveltekit, and vite minor versions with supacloud ([883db74](https://github.com/vibeunion/supauth/commit/883db74ec19810578f69faad167053514f2fab09))
+* **admin:** track extracted roles view helpers module ([d0c26ef](https://github.com/vibeunion/supauth/commit/d0c26ef97c709c30de9924414076e0d005d47b6f))
+* **admin:** upgrade @svadmin/ui to 0.141.0 and fix audit count string comparison & dashboard polish ([8850859](https://github.com/vibeunion/supauth/commit/8850859096eede74fbfc4e57aae782bf51abe824))
+* **deps:** upgrade SupaCloud and SVAdmin dependencies and prune obsolete patches ([891799d](https://github.com/vibeunion/supauth/commit/891799d482f21ef9680be109ad0fa6cf580995b0))
+* **deps:** upgrade SupaCloud, SVAdmin UI, Tailwind, and jose patch releases ([ea1fe09](https://github.com/vibeunion/supauth/commit/ea1fe090094520f2669202d97548f7c51e1f1fb1))
+
 ## [0.12.0](https://github.com/vibeunion/supauth/compare/admin-console-v0.11.0...admin-console-v0.12.0) (2026-11-17)
 
 
