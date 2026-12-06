@@ -397,6 +397,26 @@ describe('hosted account page behavior', () => {
     expect(actionButton(harness, 'grants-list').textContent).toBe('Revoke grant');
   });
 
+  test('avoids inline onclick handlers and switches account title live via #language', async () => {
+    expect(accountHtml).not.toMatch(/\bonclick=/i);
+    const harness = await createHarness(defaultAccountResponder, {
+      brandingPayload: { page_title: 'Acme Auth' },
+    });
+    await Bun.sleep(0);
+    expect(harness.documentTitle()).toBe('Acme Auth 账户中心');
+
+    const selector = harness.element('language');
+    selector.value = 'en';
+    await selector.dispatch('change');
+    expect(harness.documentTitle()).toBe('Acme Auth Account Center');
+    expect(harness.element('account-title').textContent).toBe('Acme Auth Account Center');
+
+    selector.value = 'zh-CN';
+    await selector.dispatch('change');
+    expect(harness.documentTitle()).toBe('Acme Auth 账户中心');
+    expect(harness.element('account-title').textContent).toBe('Acme Auth 账户中心');
+  });
+
   for (const contractCase of externalDeleteUrlContractCases) {
     test(`keeps server, Admin, and hosted delete URL policy aligned: ${contractCase.name}`, async () => {
       const harness = await createHarness(defaultAccountResponder, {

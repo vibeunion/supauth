@@ -6,11 +6,12 @@ import {
 import {
   createHostedTranslator,
   detectHostedLocale,
+  HOSTED_LOCALE_STORAGE_KEY,
+  normalizeHostedLocale,
   setElementTextIfPresent,
 } from './locale.js';
 
-const locale = detectHostedLocale('zh-CN');
-const t = createHostedTranslator({
+const CHANGE_PASSWORD_MESSAGES = {
   'zh-CN': {
     documentTitleSuffix: '修改密码',
     heading: '修改密码',
@@ -81,7 +82,10 @@ const t = createHostedTranslator({
     passwordUpdated: 'Password updated. Use your new password next time you sign in.',
     updateFailed: 'Failed to update password. Please try again later.',
   },
-}, locale);
+} as const;
+
+let currentLocale = detectHostedLocale('zh-CN');
+let t = createHostedTranslator(CHANGE_PASSWORD_MESSAGES, currentLocale);
 
 const apiBase = (window.__SUPAOAUTH_PUBLIC_API_BASE__ || '/v1/public').replace(/\/$/, '');
 const brand = requiredElement("#brand", "section");
@@ -96,28 +100,57 @@ const newPasswordInput = requiredElement("#new-password", "input");
 const confirmPasswordInput = requiredElement("#confirm-password", "input");
 const PASSWORD_POLICY_SYMBOLS = "!@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~";
 let passwordPolicy: PasswordPolicy | null = null;
+let loadedBrandTitle = '';
 
-if (typeof document !== 'undefined') {
-  if (document.documentElement) document.documentElement.lang = locale;
+function applyChangePasswordLocaleDom() {
+  if (typeof document === 'undefined') return;
+  if (document.documentElement) document.documentElement.lang = currentLocale;
+  document.title = loadedBrandTitle
+    ? `${loadedBrandTitle} - ${t('documentTitleSuffix')}`
+    : `SupaOAuth - ${t('documentTitleSuffix')}`;
   title.textContent = t('heading');
   submit.textContent = t('submitLabel');
-  if (locale === 'en') {
-    document.title = `SupaOAuth - ${t('documentTitleSuffix')}`;
-    setElementTextIfPresent('#brand .lead', t('lead'));
-    setElementTextIfPresent('label[for="email"]', t('emailLabel'));
-    setElementTextIfPresent('label[for="current-password"]', t('currentPasswordLabel'));
-    setElementTextIfPresent('label[for="new-password"]', t('newPasswordLabel'));
-    setElementTextIfPresent('label[for="confirm-password"]', t('confirmPasswordLabel'));
-    const footerEl = typeof document.querySelector === 'function' ? document.querySelector('.footer') : null;
-    if (footerEl) {
-      const link = footerEl.querySelector('a');
-      footerEl.replaceChildren(
-        document.createTextNode(t('footerBeforeLink')),
-        ...(link ? [Object.assign(link, { textContent: t('footerLink') })] : []),
-        document.createTextNode(t('footerAfterLink')),
-      );
-    }
+  setElementTextIfPresent('#brand .lead', t('lead'));
+  setElementTextIfPresent('label[for="email"]', t('emailLabel'));
+  setElementTextIfPresent('label[for="current-password"]', t('currentPasswordLabel'));
+  setElementTextIfPresent('label[for="new-password"]', t('newPasswordLabel'));
+  setElementTextIfPresent('label[for="confirm-password"]', t('confirmPasswordLabel'));
+  const footerEl = typeof document.querySelector === 'function' ? document.querySelector('.footer') : null;
+  if (footerEl && typeof document.createTextNode === 'function' && typeof footerEl.replaceChildren === 'function') {
+    const link = footerEl.querySelector('a');
+    footerEl.replaceChildren(
+      document.createTextNode(t('footerBeforeLink')),
+      ...(link ? [Object.assign(link, { textContent: t('footerLink') })] : []),
+      document.createTextNode(t('footerAfterLink')),
+    );
   }
+  if (passwordPolicy) {
+    passwordPolicyHint.textContent = passwordPolicyRequirements(passwordPolicy).join(' · ');
+  }
+  const languageSelect = typeof document.getElementById === 'function' ? document.getElementById('language') : null;
+  if (languageSelect && 'value' in languageSelect) {
+    (languageSelect as HTMLSelectElement).value = currentLocale;
+  }
+}
+
+applyChangePasswordLocaleDom();
+const initialLanguageSelect = typeof document !== 'undefined' && typeof document.getElementById === 'function'
+  ? document.getElementById('language')
+  : null;
+if (initialLanguageSelect) {
+  initialLanguageSelect.addEventListener('change', (event) => {
+    const select = event.currentTarget as { value?: unknown } | null;
+    currentLocale = normalizeHostedLocale(select?.value) ?? 'zh-CN';
+    t = createHostedTranslator(CHANGE_PASSWORD_MESSAGES, currentLocale);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(HOSTED_LOCALE_STORAGE_KEY, currentLocale);
+      }
+    } catch {
+      // Ignore storage errors.
+    }
+    applyChangePasswordLocaleDom();
+  });
 }
 
 function setMessage(kind: string, text: string) {
@@ -185,6 +218,7 @@ async function loadExperience() {
     }
     const branding = experience && typeof experience === 'object' ? experience.branding || {} : {};
     if (branding.page_title) {
+      loadedBrandTitle = branding.page_title;
       document.title = `${branding.page_title} - ${t('documentTitleSuffix')}`;
       brand.setAttribute('aria-label', branding.page_title);
       brandMark.textContent = brandInitials(branding.page_title);

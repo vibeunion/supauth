@@ -6,6 +6,42 @@ import {
   type SignInWithPasswordCredentials,
   type Subscription,
 } from '@supabase/auth-js';
+import { createHostedTranslator, detectHostedLocale } from './locale.js';
+
+const SESSION_MESSAGES = {
+  'zh-CN': {
+    magicLinkInvalid: '一次性登录链接无效或不完整，请重新生成。',
+    magicLinkSessionFailed: '一次性登录会话无法建立：{detail}',
+    unknownAuthError: '未知认证错误',
+    refreshFailed: '登录状态刷新失败，请重新登录：{detail}{cleanupSuffix}',
+    cleanupSuffix: '；本地会话清理失败：{detail}',
+    requestNotReplayableBodyUsed: '无法创建认证请求，可能是请求体已经被读取，无法安全重放。',
+    requestNotReplayableCreate: '无法创建认证请求，可能是请求体已经被读取：{detail}',
+    requestNotReplayableClone: '认证请求包含不可重放的请求体，无法在令牌刷新后安全重试：{detail}',
+    sessionReadFailed: '无法读取登录状态：{detail}',
+    sessionMissing: '当前登录状态已失效，请重新登录。',
+    refreshRetryable: '认证服务暂时不可用，登录状态已保留，请稍后重试：{detail}',
+    retryUnauthorizedCleanupFailed: '请求重试后仍未通过认证，且本地会话清理失败：{detail}',
+  },
+  en: {
+    magicLinkInvalid: 'This magic sign-in link is invalid or incomplete. Request a new link and try again.',
+    magicLinkSessionFailed: 'Unable to establish magic-link session: {detail}',
+    unknownAuthError: 'Unknown authentication error',
+    refreshFailed: 'Session refresh failed. Sign in again: {detail}{cleanupSuffix}',
+    cleanupSuffix: '; local session cleanup failed: {detail}',
+    requestNotReplayableBodyUsed: 'Unable to create authenticated request because the request body was already read.',
+    requestNotReplayableCreate: 'Unable to create authenticated request because the body is unreadable: {detail}',
+    requestNotReplayableClone: 'Authenticated request body cannot be replayed safely after token refresh: {detail}',
+    sessionReadFailed: 'Unable to read session status: {detail}',
+    sessionMissing: 'Your current sign-in session has expired. Please sign in again.',
+    refreshRetryable: 'Authentication service is temporarily unavailable. Your session is preserved; retry shortly: {detail}',
+    retryUnauthorizedCleanupFailed: 'Request remained unauthorized after retry and local session cleanup failed: {detail}',
+  },
+} as const;
+
+function sessionTranslator() {
+  return createHostedTranslator(SESSION_MESSAGES, detectHostedLocale('zh-CN'));
+}
 
 export const HOSTED_AUTH_STORAGE_KEY = 'supaoauth.hosted.auth.session';
 export const LEGACY_ACCOUNT_ACCESS_TOKEN_STORAGE_KEY = 'supaoauth.account.access_token';
@@ -98,7 +134,7 @@ function magicLinkSessionTokens(fragmentText: string): { accessToken: string; re
   const tokenType = (fragment.get('token_type') || '').toLowerCase();
   const flowType = fragment.get('type') || '';
   if (!accessToken || !refreshToken || tokenType !== 'bearer' || flowType !== 'magiclink') {
-    throw new HostedAuthError('一次性登录链接无效或不完整，请重新生成。', 'magic_link_invalid');
+    throw new HostedAuthError(sessionTranslator()('magicLinkInvalid'), 'magic_link_invalid');
   }
   return { accessToken, refreshToken };
 }
@@ -132,13 +168,16 @@ export async function consumeMagicLinkSessionFromUrl(
     refresh_token: tokens.refreshToken,
   });
   if (error || !data.session?.access_token) {
-    throw new HostedAuthError(`一次性登录会话无法建立：${errorMessage(error)}`, 'magic_link_invalid');
+    throw new HostedAuthError(
+      sessionTranslator()('magicLinkSessionFailed', { detail: errorMessage(error) }),
+      'magic_link_invalid',
+    );
   }
   return data.session;
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : '未知认证错误';
+  return error instanceof Error && error.message ? error.message : sessionTranslator()('unknownAuthError');
 }
 
 function isRetryableRefreshError(error: unknown): boolean {
@@ -152,32 +191,33 @@ function isRetryableRefreshError(error: unknown): boolean {
 }
 
 async function throwTerminalRefreshError(client: HostedAuthClient, refreshError: unknown): Promise<never> {
+  const t = sessionTranslator();
   let cleanupError: unknown = null;
   try {
     cleanupError = (await client.signOut({ scope: 'local' })).error;
   } catch (error) {
     cleanupError = error;
   }
-  const cleanupSuffix = cleanupError ? `；本地会话清理失败：${errorMessage(cleanupError)}` : '';
+  const cleanupSuffix = cleanupError
+    ? t('cleanupSuffix', { detail: errorMessage(cleanupError) })
+    : '';
   throw new HostedAuthError(
-    `登录状态刷新失败，请重新登录：${errorMessage(refreshError)}${cleanupSuffix}`,
+    t('refreshFailed', { detail: errorMessage(refreshError), cleanupSuffix }),
     'refresh_failed',
   );
 }
 
 function createReplayableRequests(input: RequestInfo | URL, init?: RequestInit): [Request, Request] {
+  const t = sessionTranslator();
   if (input instanceof Request && input.bodyUsed) {
-    throw new HostedAuthError(
-      '无法创建认证请求，可能是请求体已经被读取，无法安全重放。',
-      'request_not_replayable',
-    );
+    throw new HostedAuthError(t('requestNotReplayableBodyUsed'), 'request_not_replayable');
   }
   let request: Request;
   try {
     request = new Request(input, init);
   } catch (error) {
     throw new HostedAuthError(
-      `无法创建认证请求，可能是请求体已经被读取：${errorMessage(error)}`,
+      t('requestNotReplayableCreate', { detail: errorMessage(error) }),
       'request_not_replayable',
     );
   }
@@ -186,7 +226,7 @@ function createReplayableRequests(input: RequestInfo | URL, init?: RequestInit):
     return [request, request.clone()];
   } catch (error) {
     throw new HostedAuthError(
-      `认证请求包含不可重放的请求体，无法在令牌刷新后安全重试：${errorMessage(error)}`,
+      t('requestNotReplayableClone', { detail: errorMessage(error) }),
       'request_not_replayable',
     );
   }
@@ -199,12 +239,13 @@ function withAccessToken(request: Request, accessToken: string): Request {
 }
 
 async function requireSession(client: HostedAuthClient): Promise<Session> {
+  const t = sessionTranslator();
   const { data, error } = await client.getSession();
   if (error) {
-    throw new HostedAuthError(`无法读取登录状态：${errorMessage(error)}`, 'session_read_failed');
+    throw new HostedAuthError(t('sessionReadFailed', { detail: errorMessage(error) }), 'session_read_failed');
   }
   if (!data.session?.access_token) {
-    throw new HostedAuthError('当前登录状态已失效，请重新登录。', 'session_missing');
+    throw new HostedAuthError(t('sessionMissing'), 'session_missing');
   }
   return data.session;
 }
@@ -218,6 +259,7 @@ export function createHostedAuthApi(
   async function refreshSessionOnce(): Promise<Session> {
     if (!refreshPromise) {
       refreshPromise = (async () => {
+        const t = sessionTranslator();
         let data: Awaited<ReturnType<HostedAuthClient['refreshSession']>>['data'];
         let error: Awaited<ReturnType<HostedAuthClient['refreshSession']>>['error'];
         try {
@@ -225,7 +267,7 @@ export function createHostedAuthApi(
         } catch (refreshError) {
           if (isRetryableRefreshError(refreshError)) {
             throw new HostedAuthError(
-              `认证服务暂时不可用，登录状态已保留，请稍后重试：${errorMessage(refreshError)}`,
+              t('refreshRetryable', { detail: errorMessage(refreshError) }),
               'refresh_retryable',
             );
           }
@@ -234,7 +276,7 @@ export function createHostedAuthApi(
         if (error || !data.session?.access_token) {
           if (isAuthRetryableFetchError(error)) {
             throw new HostedAuthError(
-              `认证服务暂时不可用，登录状态已保留，请稍后重试：${errorMessage(error)}`,
+              t('refreshRetryable', { detail: errorMessage(error) }),
               'refresh_retryable',
             );
           }
@@ -279,7 +321,7 @@ export function createHostedAuthApi(
         const cleanup = await client.signOut({ scope: 'local' });
         if (cleanup.error) {
           throw new HostedAuthError(
-            `请求重试后仍未通过认证，且本地会话清理失败：${errorMessage(cleanup.error)}`,
+            sessionTranslator()('retryUnauthorizedCleanupFailed', { detail: errorMessage(cleanup.error) }),
             'refresh_failed',
           );
         }

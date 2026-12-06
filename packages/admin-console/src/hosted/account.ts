@@ -25,12 +25,12 @@ import {
   resetTotpEnrollmentDom,
   showTotpEnrollmentDom,
 } from './account-render.js';
-import { detectHostedLocale } from './locale.js';
-import { applyInitialAccountLocaleDom, createAccountTranslator } from './account-messages.js';
+import { detectHostedLocale, HOSTED_LOCALE_STORAGE_KEY, normalizeHostedLocale } from './locale.js';
+import { applyInitialAccountLocaleDom, createAccountTranslator, type AccountMessageKey } from './account-messages.js';
 
-const locale = detectHostedLocale('zh-CN');
-const t = createAccountTranslator(locale);
-applyInitialAccountLocaleDom(locale);
+let currentLocale = detectHostedLocale('zh-CN');
+let t = createAccountTranslator(currentLocale);
+applyInitialAccountLocaleDom(currentLocale);
 
 const apiBase = (window.__SUPAOAUTH_PUBLIC_API_BASE__ || '/v1/public').replace(/\/$/, '');
 const hostedAuth = window.SupaOAuthHostedAuth;
@@ -74,6 +74,8 @@ const deleteAccountLinkWrap = requiredElement("#delete-account-link-wrap", "p");
 const deleteAccountLink = requiredElement("#delete-account-link", "a");
 let pendingTotpFactorId = '';
 let accountConfigLoaded = false;
+let loadedBranding: Branding | null = null;
+let currentStatusKey: AccountMessageKey | null = null;
 let accountConfig: AccountConfig = {
   enabled: false,
   profile: { edit_mode: 'read_only', fields: ['name', 'email', 'phone'] },
@@ -94,13 +96,14 @@ let providerLinkingCapability: ProviderLinking = {
 };
 
 function applyBranding(branding: Branding | null) {
+  loadedBranding = branding;
   applyAccountBrandingDom(branding, {
     brand,
     lead,
     logo,
     brandMark,
     customStyle: requiredElement('#custom-style', 'style'),
-  }, locale);
+  }, currentLocale);
 }
 
 function moduleEnabled(name: string | null) {
@@ -238,19 +241,23 @@ function resetAccountView() {
 }
 
 function showSignedOutState() {
+  currentStatusKey = 'signedOutNote';
   accountStatusNote.textContent = t('signedOutNote');
   setMessage('info', t('signInPrompt'));
 }
 
 function showLoadingState() {
+  currentStatusKey = 'loadingNote';
   accountStatusNote.textContent = t('loadingNote');
 }
 
 function showLoadedState() {
+  currentStatusKey = 'loadedNote';
   accountStatusNote.textContent = t('loadedNote');
 }
 
 function showPartiallyLoadedState() {
+  currentStatusKey = 'partialLoadedNote';
   accountStatusNote.textContent = t('partialLoadedNote');
 }
 
@@ -454,10 +461,10 @@ async function loadAccountModules() {
     const moduleDefinition = accountModules[index];
     if (!moduleDefinition) throw new Error('Account module outcome has no definition');
     if (outcome.status === 'fulfilled') {
-      renderAccountModuleList(moduleDefinition.list, outcome.value, moduleDefinition.emptyText, moduleDefinition.action, locale);
+      renderAccountModuleList(moduleDefinition.list, outcome.value, moduleDefinition.emptyText, moduleDefinition.action, currentLocale);
     } else {
       failedModules.push(moduleDefinition.name);
-      renderAccountModuleFailure(moduleDefinition, locale);
+      renderAccountModuleFailure(moduleDefinition, currentLocale);
     }
   });
   return { ok: failedModules.length === 0, failedModules };
@@ -470,7 +477,7 @@ function accountModuleForAction(action: string | undefined) {
 async function removeAccountModuleItem(moduleDefinition: AccountModule, id: string) {
   await accountFetch(`${moduleDefinition.path}/${encodeURIComponent(id)}`, accountResponses.mutation, { method: 'DELETE' });
   const items = await loadAccountModule(moduleDefinition);
-  renderAccountModuleList(moduleDefinition.list, items, moduleDefinition.emptyText, moduleDefinition.action, locale);
+  renderAccountModuleList(moduleDefinition.list, items, moduleDefinition.emptyText, moduleDefinition.action, currentLocale);
   if (items.some((item) => itemId(item) === id)) {
     throw new AccountRequestError('mutation_not_confirmed', t('removalNotConfirmed'));
   }
@@ -685,12 +692,71 @@ async function signOutAccount(event: Event) {
 
 function handleAuthStateChange(event: AuthChangeEvent, session: Session | null) {
   if (event === 'TOKEN_REFRESHED' && session) {
+    currentStatusKey = 'sessionRefreshedNote';
     accountStatusNote.textContent = t('sessionRefreshedNote');
   }
   if (event === 'SIGNED_OUT') {
     resetAccountView();
     showSignedOutState();
   }
+}
+
+function handleProfileCopyClick(event: Event) {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const button = target.closest('button[data-copy-target]');
+  if (!(button instanceof HTMLButtonElement)) return;
+  const targetId = button.dataset['copyTarget'];
+  if (!targetId) return;
+  const sourceText = document.getElementById(targetId)?.textContent || '';
+  navigator.clipboard?.writeText(sourceText).then(() => {
+    button.textContent = t('copied');
+    setTimeout(() => {
+      button.textContent = t('copy');
+    }, 1500);
+  }).catch(() => {});
+}
+
+function switchAccountLocale(nextValue: unknown) {
+  const resolved = normalizeHostedLocale(nextValue) ?? 'zh-CN';
+  currentLocale = resolved;
+  t = createAccountTranslator(currentLocale);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(HOSTED_LOCALE_STORAGE_KEY, currentLocale);
+    }
+  } catch {
+    // Ignore storage quota or private mode restrictions.
+  }
+  applyInitialAccountLocaleDom(currentLocale);
+  if (loadedBranding) {
+    applyBranding(loadedBranding);
+    if (loadedBranding.page_title) {
+      title.textContent = `${loadedBranding.page_title} ${t('titlePrefixSuffix')}`;
+    }
+  }
+  if (currentStatusKey) {
+    accountStatusNote.textContent = t(currentStatusKey);
+  }
+  const selectEl = typeof document !== 'undefined' && typeof document.getElementById === 'function'
+    ? document.getElementById('language')
+    : null;
+  if (selectEl && 'value' in selectEl) {
+    (selectEl as HTMLSelectElement).value = currentLocale;
+  }
+}
+
+const initialLanguageSelect = typeof document !== 'undefined' && typeof document.getElementById === 'function'
+  ? document.getElementById('language')
+  : null;
+if (initialLanguageSelect) {
+  if ('value' in initialLanguageSelect) {
+    (initialLanguageSelect as HTMLSelectElement).value = currentLocale;
+  }
+  initialLanguageSelect.addEventListener('change', (event) => {
+    const select = event.currentTarget as { value?: unknown } | null;
+    switchAccountLocale(select?.value);
+  });
 }
 
 fetch(`${apiBase}/sign-in-experience/resolve`, { credentials: 'include' })
@@ -704,6 +770,7 @@ fetch(`${apiBase}/sign-in-experience/resolve`, { credentials: 'include' })
 
 loadAccountButton.addEventListener('click', loadAccount);
 logoutButtons.forEach((button) => button.addEventListener('click', signOutAccount));
+profileDetails.addEventListener('click', handleProfileCopyClick);
 profileForm.addEventListener('submit', saveProfile);
 identityLinkForm.addEventListener('submit', startIdentityLink);
 moduleGrid.addEventListener('click', handleModuleAction);

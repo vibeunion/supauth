@@ -8,6 +8,8 @@ import {
 export const ACCOUNT_MESSAGES = {
   'zh-CN': {
     titlePrefixSuffix: '账户中心',
+    copy: '复制',
+    copied: '已复制',
     centerDisabled: '账号中心当前未启用。',
     configLoadFailed: '无法加载账户中心功能配置。',
     configConnectFailed: '无法连接账户中心配置服务。',
@@ -74,6 +76,8 @@ export const ACCOUNT_MESSAGES = {
   },
   en: {
     titlePrefixSuffix: 'Account Center',
+    copy: 'Copy',
+    copied: 'Copied',
     centerDisabled: 'Account Center is currently disabled.',
     configLoadFailed: 'Unable to load Account Center configuration.',
     configConnectFailed: 'Unable to connect to Account Center configuration service.',
@@ -146,48 +150,147 @@ export function createAccountTranslator(locale: HostedLocale) {
   return createHostedTranslator<AccountMessageKey>(ACCOUNT_MESSAGES, locale);
 }
 
+const SECTION_CARD_COPY: Record<
+  HostedLocale,
+  Record<string, { title: string; desc: string; tag: string }>
+> = {
+  'zh-CN': {
+    profile: { title: '个人资料', desc: '查看邮箱、手机号、用户 ID 和显示名称。', tag: '查看资料' },
+    security: { title: '安全设置', desc: '使用当前密码验证身份并更新登录密码。', tag: '修改密码' },
+    grants: { title: '应用授权', desc: '查看已授权应用、权限范围和访问时间。', tag: '管理授权' },
+    identities: { title: '登录身份', desc: '查看邮箱、社交账号和企业 SSO 身份，并解绑不再使用的身份。', tag: '管理身份' },
+    mfa: { title: 'TOTP MFA', desc: '查看和管理由 GoTrue 保存的 TOTP 认证因子。', tag: '管理安全因子' },
+    contact: { title: '邮箱和手机号', desc: '发起邮箱或手机号变更，并交由认证运行时完成验证。', tag: '变更验证' },
+    'delete-account': { title: '注销账号', desc: '确认后删除当前登录账号。', tag: '危险操作' },
+  },
+  en: {
+    profile: { title: 'Profile', desc: 'Review your email, phone, user ID, and display name.', tag: 'View profile' },
+    security: { title: 'Security', desc: 'Verify your current password to update your sign-in password.', tag: 'Change password' },
+    grants: { title: 'App Grants', desc: 'Review authorized applications, granted scopes, and access timestamps.', tag: 'Manage grants' },
+    identities: { title: 'Sign-in Identities', desc: 'Inspect linked email, social, and enterprise SSO identities, and unlink unused ones.', tag: 'Manage identities' },
+    mfa: { title: 'TOTP MFA', desc: 'View and manage TOTP authenticators stored in GoTrue.', tag: 'Manage factors' },
+    contact: { title: 'Email & Phone', desc: 'Request email or phone updates verified by the authentication runtime.', tag: 'Update contact' },
+    'delete-account': { title: 'Delete Account', desc: 'Permanently delete the currently signed-in account after confirmation.', tag: 'Danger zone' },
+  },
+};
+
+function updateHeadingLabelPreservingSvg(heading: Element | null, text: string): void {
+  if (!heading) return;
+  const childNodes = (heading as { childNodes?: ArrayLike<{ nodeType?: number; textContent: string | null }> }).childNodes;
+  if (childNodes && childNodes.length > 0) {
+    for (let index = childNodes.length - 1; index >= 0; index -= 1) {
+      const node = childNodes[index];
+      if (node && node.nodeType === 3) {
+        node.textContent = text;
+        return;
+      }
+    }
+  }
+  heading.textContent = text;
+}
+
 export function applyInitialAccountLocaleDom(locale: HostedLocale): void {
   if (typeof document === 'undefined') return;
   if (document.documentElement) document.documentElement.lang = locale;
-  if (locale !== 'en') return;
 
-  document.title = 'SupaOAuth Account Center';
-  setElementTextIfPresent('#account-title', 'Account Center');
-  setElementTextIfPresent('#account-lead', 'Manage your SupaOAuth profile, security settings, app grants, and sign-in identities.');
-  setElementTextIfPresent('#account-panel > h2', 'Current Account');
+  const isEn = locale === 'en';
+  document.title = isEn ? 'SupaOAuth Account Center' : 'SupaOAuth 账户中心';
+  setElementTextIfPresent('#account-title', isEn ? 'Account Center' : '账户中心');
+  setElementTextIfPresent(
+    '#account-lead',
+    isEn
+      ? 'Manage your SupaOAuth profile, security settings, app grants, and sign-in identities.'
+      : '管理你的 SupaOAuth 账号资料、安全设置、应用授权和登录身份。',
+  );
+  setElementTextIfPresent('#account-panel > h2', isEn ? 'Current Account' : '当前账号');
   setElementTextIfPresent(
     '#account-panel > p',
-    'Profile details and manageable items load automatically when signed in. Sign in again or refresh if needed.',
+    isEn
+      ? 'Profile details and manageable items load automatically when signed in. Sign in again or refresh if needed.'
+      : '登录成功后会自动显示账号资料和可管理项目；如果页面没有自动加载，请重新登录或刷新资料。',
   );
-  setElementTextIfPresent('#login-link', 'Sign in / Switch account');
-  setElementTextIfPresent('#load-account', 'Refresh profile');
-  setElementTextIfPresent('#sign-out', 'Sign out this device');
-  setElementTextIfPresent('[data-logout-scope="others"]', 'Sign out other devices');
-  setElementTextIfPresent('[data-logout-scope="global"]', 'Sign out all devices');
-  setElementTextIfPresent('#account-status-note', 'Checking browser sign-in status.');
-  setElementAttributeIfPresent('#profile-name-input', 'placeholder', 'Display name');
-  setElementTextIfPresent('#save-profile', 'Save profile');
-  setElementAttributeIfPresent('#identity-link-provider', 'aria-label', 'Choose an identity provider to link');
-  setElementTextIfPresent('#identity-link-form button', 'Link identity');
-  setElementAttributeIfPresent('#email-input', 'placeholder', 'New email');
-  setElementTextIfPresent('#email-form button', 'Verify email');
-  setElementAttributeIfPresent('#phone-input', 'placeholder', 'New phone');
-  setElementTextIfPresent('#phone-form button', 'Verify phone');
-  setElementTextIfPresent('#start-totp-enroll', 'Add Authenticator');
-  setElementAttributeIfPresent('#totp-qr', 'alt', 'QR code for Authenticator');
-  setElementAttributeIfPresent('#totp-code', 'placeholder', '6-digit code');
-  setElementTextIfPresent('#totp-verify-form button', 'Verify & link');
-  setElementTextIfPresent('#delete-account-form button', 'Delete account');
-  setElementTextIfPresent('#delete-account-link', 'Continue deletion flow');
-  setElementAttributeIfPresent('.account-section-grid', 'aria-label', 'Account Center sections');
-  setElementTextIfPresent('[data-profile-field="email"] .profile-label', 'Email');
-  setElementTextIfPresent('[data-profile-field="phone"] .profile-label', 'Phone');
-  setElementTextIfPresent('[data-profile-field="id"] .profile-label', 'User ID');
-  setElementTextIfPresent('[data-profile-field="name"] .profile-label', 'Display name');
-  setElementAttributeIfPresent('[data-module="grants"]', 'aria-label', 'App grants');
-  setElementAttributeIfPresent('[data-module="identities"]', 'aria-label', 'Sign-in identities');
-  setElementAttributeIfPresent('[data-module="contact"]', 'aria-label', 'Contact details');
-  setElementAttributeIfPresent('[data-module="delete-account"]', 'aria-label', 'Delete account');
-  setElementTextIfPresent('[data-module="delete-account"] p', 'Enter DELETE to permanently delete this account.');
-  setElementTextIfPresent('[data-module="mfa"] h3', 'MFA Verification');
+  setElementTextIfPresent('#login-link', isEn ? 'Sign in / Switch account' : '登录 / 重新登录');
+  setElementTextIfPresent('#load-account', isEn ? 'Refresh profile' : '刷新资料');
+  setElementTextIfPresent('#sign-out', isEn ? 'Sign out this device' : '退出当前设备');
+  setElementTextIfPresent('[data-logout-scope="others"]', isEn ? 'Sign out other devices' : '退出其他设备');
+  setElementTextIfPresent('[data-logout-scope="global"]', isEn ? 'Sign out all devices' : '退出全部设备');
+  setElementTextIfPresent(
+    '#account-status-note',
+    isEn ? 'Checking browser sign-in status.' : '正在检查当前浏览器的登录状态。',
+  );
+  setElementAttributeIfPresent('#profile-name-input', 'placeholder', isEn ? 'Display name' : '显示名称');
+  setElementTextIfPresent('#save-profile', isEn ? 'Save profile' : '保存资料');
+  setElementAttributeIfPresent('#identity-link-provider', 'aria-label', isEn ? 'Choose an identity provider to link' : '选择要绑定的登录身份');
+  setElementTextIfPresent('#identity-link-form button', isEn ? 'Link identity' : '绑定身份');
+  setElementAttributeIfPresent('#email-input', 'placeholder', isEn ? 'New email' : '新邮箱');
+  setElementTextIfPresent('#email-form button', isEn ? 'Verify email' : '验证邮箱');
+  setElementAttributeIfPresent('#phone-input', 'placeholder', isEn ? 'New phone' : '新手机号');
+  setElementTextIfPresent('#phone-form button', isEn ? 'Verify phone' : '验证手机号');
+  setElementTextIfPresent('#start-totp-enroll', isEn ? 'Add Authenticator' : '绑定 Authenticator');
+  setElementAttributeIfPresent('#totp-qr', 'alt', isEn ? 'QR code for Authenticator' : 'Authenticator 二维码');
+  setElementAttributeIfPresent('#totp-code', 'placeholder', isEn ? '6-digit code' : '6 位动态码');
+  setElementTextIfPresent('#totp-verify-form button', isEn ? 'Verify & link' : '确认绑定');
+  setElementTextIfPresent('#delete-account-form button', isEn ? 'Delete account' : '注销');
+  setElementTextIfPresent('#delete-account-link', isEn ? 'Continue deletion flow' : '前往注销流程');
+  setElementAttributeIfPresent('.account-section-grid', 'aria-label', isEn ? 'Account Center sections' : '账户中心功能区');
+  setElementTextIfPresent('[data-profile-field="email"] .profile-label', isEn ? 'Email' : '邮箱');
+  setElementTextIfPresent('[data-profile-field="phone"] .profile-label', isEn ? 'Phone' : '手机号');
+  setElementTextIfPresent('[data-profile-field="id"] .profile-label', isEn ? 'User ID' : '用户 ID');
+  setElementTextIfPresent('[data-profile-field="name"] .profile-label', isEn ? 'Display name' : '显示名称');
+  setElementAttributeIfPresent('[data-module="grants"]', 'aria-label', isEn ? 'App grants' : '应用授权');
+  setElementAttributeIfPresent('[data-module="identities"]', 'aria-label', isEn ? 'Sign-in identities' : '登录身份');
+  setElementAttributeIfPresent('[data-module="contact"]', 'aria-label', isEn ? 'Contact details' : '联系信息');
+  setElementAttributeIfPresent('[data-module="delete-account"]', 'aria-label', isEn ? 'Delete account' : '注销账号');
+  setElementTextIfPresent(
+    '[data-module="delete-account"] p',
+    isEn ? 'Enter DELETE to permanently delete this account.' : '输入 DELETE 后注销当前账号。',
+  );
+  updateHeadingLabelPreservingSvg(
+    typeof document.querySelector === 'function' ? document.querySelector('[data-module="grants"] h3') : null,
+    isEn ? 'App grants' : '应用授权',
+  );
+  updateHeadingLabelPreservingSvg(
+    typeof document.querySelector === 'function' ? document.querySelector('[data-module="identities"] h3') : null,
+    isEn ? 'Sign-in identities' : '登录身份',
+  );
+  updateHeadingLabelPreservingSvg(
+    typeof document.querySelector === 'function' ? document.querySelector('[data-module="contact"] h3') : null,
+    isEn ? 'Contact details' : '联系信息',
+  );
+  updateHeadingLabelPreservingSvg(
+    typeof document.querySelector === 'function' ? document.querySelector('[data-module="mfa"] h3') : null,
+    isEn ? 'MFA Verification' : 'MFA 验证',
+  );
+  updateHeadingLabelPreservingSvg(
+    typeof document.querySelector === 'function' ? document.querySelector('[data-module="delete-account"] h3') : null,
+    isEn ? 'Delete account' : '注销账号',
+  );
+
+  if (typeof document.querySelectorAll === 'function') {
+    document.querySelectorAll('.copy-btn').forEach((button) => {
+      button.textContent = isEn ? 'Copy' : '复制';
+    });
+    const sectionCopy = SECTION_CARD_COPY[locale];
+    document.querySelectorAll('.account-section-card').forEach((card) => {
+      const sectionKey = card.getAttribute('data-section') || '';
+      const entry = sectionCopy[sectionKey];
+      if (!entry || typeof card.querySelector !== 'function') return;
+      updateHeadingLabelPreservingSvg(card.querySelector('h2'), entry.title);
+      const desc = card.querySelector('p');
+      if (desc) desc.textContent = entry.desc;
+      const tag = card.querySelector('.tag');
+      if (tag) tag.textContent = entry.tag;
+    });
+  }
+
+  const footer = typeof document.querySelector === 'function' ? document.querySelector('main > .footer') : null;
+  if (footer && typeof footer.querySelector === 'function' && typeof document.createTextNode === 'function' && typeof footer.replaceChildren === 'function') {
+    const link = footer.querySelector('a');
+    if (link) link.textContent = isEn ? 'sign-in page' : '登录页';
+    footer.replaceChildren(
+      document.createTextNode(isEn ? 'Need to sign in or reset your password? Return to the ' : '需要登录或找回密码时，请返回 '),
+      ...(link ? [link] : []),
+      document.createTextNode(isEn ? '.' : '。'),
+    );
+  }
 }

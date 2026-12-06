@@ -57,6 +57,7 @@ export const defaultMessages: Record<'en' | 'zh-CN', Record<string, string>> = {
     or: 'or',
     forgotLink: 'Forgot password?',
     backToSignIn: 'Back to Sign In',
+    hostedAuthUnavailable: 'Failed to load the sign-in module. Refresh the page and try again.',
   },
   'zh-CN': {
     documentTitle: 'SupaOAuth 登录',
@@ -112,6 +113,7 @@ export const defaultMessages: Record<'en' | 'zh-CN', Record<string, string>> = {
     or: '或',
     forgotLink: '忘记密码？',
     backToSignIn: '返回登录',
+    hostedAuthUnavailable: '登录组件加载失败，请刷新页面后重试。',
   },
 };
 

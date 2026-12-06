@@ -538,7 +538,7 @@ import { normalizeContentItems } from './authorize-helpers.js';
     button.textContent = t('signingIn');
     try {
       if (!hostedAuth) {
-        throw new Error('登录组件加载失败，请刷新页面后重试。');
+        throw new Error(t('hostedAuthUnavailable'));
       }
       const { data, error } = await hostedAuth.signInWithPassword({ email, password });
       if (error) {
