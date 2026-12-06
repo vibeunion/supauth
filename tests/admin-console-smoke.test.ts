@@ -401,8 +401,13 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
       expect(curlSnippet).toContain('client-one');
       expect(curlSnippet).toContain('curl');
 
-      // 5. Users BatchActionBar & keyboard-accessible row menu (focus + Escape close)
+      // 5. Users breadcrumbs deduplication, BatchActionBar & keyboard-accessible row menu (focus + Escape close)
       await page.goto(`${baseUrl}/admin/users`, { waitUntil: 'networkidle' });
+      const desktopBreadcrumb = await page.locator('.svadmin-breadcrumbs').first().innerText();
+      expect(desktopBreadcrumb).toContain('Directory');
+      expect(desktopBreadcrumb).toContain('Users');
+      expect(desktopBreadcrumb).not.toMatch(/Users\s*\/\s*Users/);
+
       const firstRowCheckbox = page.locator('tbody tr input[type="checkbox"]').first();
       await firstRowCheckbox.waitFor({ state: 'visible', timeout: 10_000 });
       await firstRowCheckbox.check();
@@ -439,6 +444,30 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
 
       await page.goto(`${baseUrl}/admin/users/user-one/roles`, { waitUntil: 'networkidle' });
       await page.locator('[data-user-detail-assign-role]').waitFor({ state: 'visible', timeout: 10_000 });
+      const userDetailBreadcrumb = await page.locator('.svadmin-breadcrumbs').first().innerText();
+      expect(userDetailBreadcrumb).toContain('Directory');
+      expect(userDetailBreadcrumb).toContain('Roles');
+
+      // 7. Organizations single footer count, Roles zero-risk neutral tone, and ApiResources URL query sync
+      await page.goto(`${baseUrl}/admin/organizations`, { waitUntil: 'networkidle' });
+      await page.getByText('1 organization').first().waitFor({ timeout: 10_000 });
+      const orgMainText = await page.locator('main').innerText();
+      expect(orgMainText).not.toContain('Total: 1');
+
+      await page.goto(`${baseUrl}/admin/roles`, { waitUntil: 'networkidle' });
+      const roleMetricsText = await page.evaluate(() => {
+        const card = Array.from(document.querySelectorAll('div')).find((el) =>
+          el.textContent?.includes('High-risk roles') && el.querySelector('p.text-2xl'),
+        );
+        return card?.querySelector('p.text-2xl')?.className || '';
+      });
+      expect(roleMetricsText).toContain('text-surface-950');
+      expect(roleMetricsText).not.toContain('text-red-600');
+
+      await page.goto(`${baseUrl}/admin/api-resources?q=orders`, { waitUntil: 'networkidle' });
+      const apiSearchInput = page.locator('[data-svadmin-filter-toolbar] input[type="search"]').first();
+      await apiSearchInput.waitFor({ state: 'visible', timeout: 10_000 });
+      expect(await apiSearchInput.inputValue()).toBe('orders');
 
       expect(unmatchedApiErrors).toEqual([]);
       expect(pageErrors).toEqual([]);
@@ -489,6 +518,12 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
       expect(await page.locator('[data-quick-jump-trigger]').isVisible()).toBe(false);
 
       await page.goto(`${baseUrl}/admin/users`, { waitUntil: 'networkidle' });
+      const mobileUsersBreadcrumb = await page.locator('.svadmin-breadcrumbs').first().innerText();
+      expect(mobileUsersBreadcrumb).toContain('用户目录');
+      expect(mobileUsersBreadcrumb).not.toMatch(/用户\s*\/\s*用户/);
+      await page.locator('[data-svadmin-filter-toolbar] button').filter({ hasText: '筛选' }).waitFor({ state: 'visible', timeout: 5_000 });
+      expect(await page.locator('[data-svadmin-filter-toolbar]').innerText()).not.toContain('Filters');
+
       const openDrawerBtn = page.locator('button[aria-controls="mobile-admin-navigation"]');
       await openDrawerBtn.waitFor({ state: 'visible', timeout: 5_000 });
       await openDrawerBtn.click();
