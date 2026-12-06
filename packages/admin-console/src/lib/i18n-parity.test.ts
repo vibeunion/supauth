@@ -29,16 +29,12 @@ function walkSourceFiles(dir: string): string[] {
   return results;
 }
 
-describe("i18n namespaced dictionary parity", () => {
-  it("keeps namespaced dot-keys in 100% parity with non-empty values in en and zh-CN", () => {
-    const enRecord = en as Record<string, string>;
-    const zhRecord = zhCN as Record<string, string>;
-    const enKeys = Object.keys(enRecord).filter((key) =>
-      NAMESPACED_KEY_PATTERN.test(key),
-    );
-    const zhKeys = Object.keys(zhRecord).filter((key) =>
-      NAMESPACED_KEY_PATTERN.test(key),
-    );
+describe("i18n full-dictionary parity", () => {
+  it("keeps 100% of dictionary keys in parity with non-empty values in en and zh-CN", () => {
+    const enRecord: Record<string, string> = en;
+    const zhRecord: Record<string, string> = zhCN;
+    const enKeys = Object.keys(enRecord);
+    const zhKeys = Object.keys(zhRecord);
 
     const missingInZh = enKeys.filter((key) => !(key in zhRecord));
     const missingInEn = zhKeys.filter((key) => !(key in enRecord));
@@ -55,6 +51,9 @@ describe("i18n namespaced dictionary parity", () => {
 
     expect(emptyInEn).toEqual([]);
     expect(emptyInZh).toEqual([]);
+
+    // Sanity check: namespaced keys remain covered too
+    expect(enKeys.some((key) => NAMESPACED_KEY_PATTERN.test(key))).toBe(true);
   });
 
   it("defines every static namespaced t(...) key used in src in both dictionaries", () => {
