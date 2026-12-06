@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DataTableShell } from "@svadmin/ui";
+  import DataTableShell from "@svadmin/ui/components/DataTableShell.svelte";
   import DataPanel from "@svadmin/ui/components/content/DataPanel.svelte";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { adminEndpoints, decodeSchema, type AdminEndpointResult } from "@supauth/shared";

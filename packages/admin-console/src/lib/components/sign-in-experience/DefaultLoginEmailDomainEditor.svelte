@@ -1,6 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { Button, FeedbackNotice, StatusPill, notification } from "@svadmin/ui";
+  import { Button } from "@svadmin/ui/components/ui/button/index.js";
+  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
+  import StatusPill from "@svadmin/ui/components/content/StatusPill.svelte";
+  import { notification } from "@svadmin/ui";
   import {
     LOGIN_EMAIL_DOMAIN_CONFIG,
     parseLoginEmailDomainInput,

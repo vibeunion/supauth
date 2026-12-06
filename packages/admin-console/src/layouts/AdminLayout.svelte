@@ -8,10 +8,7 @@
   import NotificationHost from '@svadmin/ui/components/NotificationHost.svelte';
   import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
   import { Button } from '@svadmin/ui/components/ui/button/index.js';
-  import {
-    createNotificationController,
-    provideNotificationController,
-  } from '@svadmin/ui';
+  import { createNotificationController, provideNotificationController } from '@svadmin/ui';
   import { t } from '#lib/i18n.js';
   import { createAdminLogoutController } from '#lib/admin-logout.js';
   import { brand, loadBrand } from '#lib/brand.svelte.js';

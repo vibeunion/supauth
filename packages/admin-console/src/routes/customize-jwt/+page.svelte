@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { CopyButton, FeedbackNotice, StatusPill, notification } from "@svadmin/ui";
+  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
+  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
+  import StatusPill from "@svadmin/ui/components/content/StatusPill.svelte";
+  import { notification } from "@svadmin/ui";
   import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { decodeSchema, JsonObjectSchema, type AdminEndpointResult, type JsonValue } from "@supauth/shared";

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { DetailDrawer, FeedbackNotice } from "@svadmin/ui";
+  import DetailDrawer from "@svadmin/ui/components/DetailDrawer.svelte";
+  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
   import { t } from "#lib/i18n.js";
 
   interface WebhookEventChoice {

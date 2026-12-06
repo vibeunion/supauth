@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { CopyButton, FeedbackNotice, StatusPill, notification } from '@svadmin/ui';
+  import CopyButton from '@svadmin/ui/components/CopyButton.svelte';
+  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
+  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
+  import { notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { AdminEndpointResult } from '@supauth/shared';
   import { errorMessage } from '#lib/resource-page.js';

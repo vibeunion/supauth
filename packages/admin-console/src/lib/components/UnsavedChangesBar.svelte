@@ -1,6 +1,6 @@
 <script lang="ts">
   import { beforeNavigate, goto } from "$app/navigation";
-  import { Button } from "@svadmin/ui";
+  import { Button } from "@svadmin/ui/components/ui/button/index.js";
   import { confirm } from "#lib/confirm-dialog.svelte.js";
   import { t } from "#lib/i18n.js";
 

@@ -5,7 +5,12 @@
   import { onMount } from 'svelte';
   import { getSignInExperience, updateSignInExperience } from '#lib/api/client.js';
   import { t } from '#lib/i18n.js';
-  import { Button, FeedbackNotice, Input, Select, Textarea, notification } from '@svadmin/ui';
+  import { Button } from '@svadmin/ui/components/ui/button/index.js';
+  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
+  import { Input } from '@svadmin/ui/components/ui/input/index.js';
+  import { Select } from '@svadmin/ui/components/ui/select/index.js';
+  import { Textarea } from '@svadmin/ui/components/ui/textarea/index.js';
+  import { notification } from '@svadmin/ui';
   import SignInExperiencePreview from './SignInExperiencePreview.svelte';
   import UnsavedChangesBar from '#lib/components/UnsavedChangesBar.svelte';
 

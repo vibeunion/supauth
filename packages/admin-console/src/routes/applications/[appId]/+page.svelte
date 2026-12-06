@@ -1,16 +1,30 @@
 <script lang="ts">
-  import { CopyButton, FeedbackNotice, StatusPill, notification } from '@svadmin/ui';
+  import CopyButton from '@svadmin/ui/components/CopyButton.svelte';
+  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
+  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
+  import { notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import ApplicationBrandingTab from "./ApplicationBrandingTab.svelte";
   import ApplicationGuideTab from "./ApplicationGuideTab.svelte";
   import ApplicationPermissionsTab from "./ApplicationPermissionsTab.svelte";
   import ApplicationSecondaryTabs from "./ApplicationSecondaryTabs.svelte";
   import {
+    applicationIdentity,
+    cloneApplicationForm,
+    completeApplicationList,
+    completeBindingList,
+    createApplicationForm,
+    createBrandingForm,
+    createConsentForm,
+    isApplicationBrandingDirty,
+    isApplicationPermissionsDirty,
+    isApplicationSettingsDirty,
+    signInOverrideCleared,
+    stringList,
     type ApplicationAction,
     type BrandingForm,
-    timestamp,
   } from "./app-detail-helpers.js";
-  import type { ApplicationView, AssignmentView, AuditEntryView, OrganizationView, ApplicationBindingView, ResourceView, ApplicationConsentView, ApplicationAccessControlView, ApplicationBrandingView, ResourceLoadContext, Operation, DurableMutationLocks, CollectionPayload } from "#lib/management-view-types.js";
+  import type { ApplicationView, AssignmentView, AuditEntryView, OrganizationView, ApplicationBindingView, ResourceView, ApplicationConsentView, ApplicationAccessControlView, ApplicationBrandingView, ResourceLoadContext, Operation, DurableMutationLocks } from "#lib/management-view-types.js";
   import { adminEndpoints, decodeSchema } from "@supauth/shared";
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
@@ -26,7 +40,6 @@
   import { createDurableMutationLockStore } from "#lib/mutation-reconciliation.js";
   import {
     GOTRUE_OAUTH_GRANT_TYPES,
-    supportedOAuthGrantTypes,
   } from "#lib/oauth-grant-types.js";
   import {
     applicationDetailTabValues,
@@ -246,40 +259,8 @@
     clearApplicationMutationLock(action, resourceId);
   }
 
-  function applicationIdentity(applicationResponse: ApplicationView | null) {
-    const identity = applicationResponse?.client_id || applicationResponse?.id;
-    return typeof identity === "string" ? identity : "";
-  }
-
-  function completeApplicationList(response: CollectionPayload<ApplicationView>) {
-    const listedApplications = completeCollectionItems(response);
-    if (listedApplications.every((entry) => applicationIdentity(entry))) {
-      return listedApplications;
-    }
-    throw new Error("Management API returned an application without an identity");
-  }
-
   function bindingMutationResourceId(bindingId: string) {
     return `${appId}:${bindingId}`;
-  }
-
-  function completeBindingList(response: CollectionPayload<ApplicationBindingView>) {
-    const listedBindings = completeCollectionItems(response);
-    if (listedBindings.every((binding) => typeof binding?.id === "string")) {
-      return listedBindings;
-    }
-    throw new Error("Management API returned a binding without an identity");
-  }
-
-  function signInOverrideCleared(response: ApplicationBrandingView | null, ownerId: string) {
-    if (
-      response?.application_id !== ownerId ||
-      response?.enabled !== false ||
-      response?._meta
-    )
-      return false;
-    const brandingValues = Object.values(response.branding || {});
-    return brandingValues.length >= 7 && brandingValues.every((entry) => entry == null);
   }
 
   function reconciliationError(message: string) {
@@ -292,60 +273,20 @@
     return allTabs.filter((tab) => availableTabs.has(tab.value));
   }
 
-  function stringList(rawValues: string) {
-    return rawValues
-      .split(",")
-      .map((entry) => entry.trim())
-      .filter(Boolean);
-  }
-
   function initializeApplicationForm(applicationResponse: ApplicationView) {
-    const nextForm = {
-      client_name: applicationResponse.client_name || "",
-      redirect_uris: (applicationResponse.redirect_uris || []).join(", "),
-      grant_types: supportedOAuthGrantTypes(applicationResponse.grant_types),
-      token_endpoint_auth_method:
-        applicationResponse.token_endpoint_auth_method || "client_secret_basic",
-    };
+    const nextForm = createApplicationForm(applicationResponse);
     applicationForm = nextForm;
-    applicationFormBaseline = {
-      ...nextForm,
-      grant_types: [...nextForm.grant_types],
-    };
+    applicationFormBaseline = cloneApplicationForm(nextForm);
   }
 
   function initializeConsent(consentResponse: ApplicationConsentView) {
-    const nextConsent = {
-      user_scopes: (
-        consentResponse.userScopes ||
-        consentResponse.user_scopes ||
-        []
-      ).join(", "),
-      organization_scopes: (
-        consentResponse.organizationScopes ||
-        consentResponse.organization_scopes ||
-        []
-      ).join(", "),
-      allowed_organization_ids: (
-        consentResponse.allowedOrganizationIds ||
-        consentResponse.allowed_organization_ids ||
-        []
-      ).join(", "),
-      require_explicit_consent:
-        consentResponse.requireExplicitConsent ??
-        consentResponse.require_explicit_consent ??
-        true,
-    };
+    const nextConsent = createConsentForm(consentResponse);
     consent = nextConsent;
     consentBaseline = { ...nextConsent };
   }
 
   function initializeBranding(brandingResponse: ApplicationBrandingView) {
-    const nextBranding: BrandingForm = {
-      ...branding,
-      enabled: brandingResponse.enabled ?? false,
-      ...(brandingResponse.branding || {}),
-    };
+    const nextBranding = createBrandingForm(branding, brandingResponse);
     branding = nextBranding;
     brandingBaseline = { ...nextBranding };
   }
@@ -361,12 +302,7 @@
     activeTab === "settings" &&
       !loading &&
       Boolean(application) &&
-      (applicationForm.client_name !== applicationFormBaseline.client_name ||
-        applicationForm.redirect_uris !== applicationFormBaseline.redirect_uris ||
-        applicationForm.token_endpoint_auth_method !==
-          applicationFormBaseline.token_endpoint_auth_method ||
-        JSON.stringify(applicationForm.grant_types) !==
-          JSON.stringify(applicationFormBaseline.grant_types)),
+      isApplicationSettingsDirty(applicationForm, applicationFormBaseline),
   );
 
   let rulesDirty = $derived(
@@ -380,21 +316,14 @@
     activeTab === "branding" &&
       !loading &&
       Boolean(application) &&
-      (branding.enabled !== brandingBaseline.enabled ||
-        (branding.page_title || "") !== (brandingBaseline.page_title || "") ||
-        (branding.primary_color || "") !== (brandingBaseline.primary_color || "") ||
-        (branding.logo_url || "") !== (brandingBaseline.logo_url || "") ||
-        (branding.background_url || "") !== (brandingBaseline.background_url || "")),
+      isApplicationBrandingDirty(branding, brandingBaseline),
   );
 
   let permissionsDirty = $derived(
     activeTab === "permissions" &&
       !loading &&
       Boolean(application) &&
-      (consent.user_scopes !== consentBaseline.user_scopes ||
-        consent.organization_scopes !== consentBaseline.organization_scopes ||
-        consent.allowed_organization_ids !== consentBaseline.allowed_organization_ids ||
-        consent.require_explicit_consent !== consentBaseline.require_explicit_consent),
+      isApplicationPermissionsDirty(consent, consentBaseline),
   );
 
   let activeTabDirty = $derived(

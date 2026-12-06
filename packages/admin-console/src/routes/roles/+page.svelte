@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { CopyButton, DataTableShell, FeedbackNotice, notification } from "@svadmin/ui";
+  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
+  import DataTableShell from "@svadmin/ui/components/DataTableShell.svelte";
+  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
+  import { notification } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { RoleView, PermissionView, UserView, ApplicationView, OrganizationView, AssignmentView, ResourceLoadContext, Operation, KeyedOperation, CollectionPage, CollectionPayload, ValueEvent } from "#lib/management-view-types.js";
   import { onDestroy, onMount, tick } from "svelte";

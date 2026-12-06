@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { FeedbackNotice, StatusPill, notification } from "@svadmin/ui";
+  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
+  import StatusPill from "@svadmin/ui/components/content/StatusPill.svelte";
+  import { notification } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import { decodeSchema, JsonObjectSchema, type AdminEndpointResult } from "@supauth/shared";

@@ -1,13 +1,11 @@
 <script lang="ts">
-  import {
-    CopyButton,
-    DataTableShell,
-    DetailDrawer,
-    FeedbackNotice,
-    FilterToolbar,
-    StatusPill,
-    notification,
-  } from "@svadmin/ui";
+  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
+  import DataTableShell from "@svadmin/ui/components/DataTableShell.svelte";
+  import DetailDrawer from "@svadmin/ui/components/DetailDrawer.svelte";
+  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
+  import FilterToolbar from "@svadmin/ui/components/content/FilterToolbar.svelte";
+  import StatusPill from "@svadmin/ui/components/content/StatusPill.svelte";
+  import { notification } from "@svadmin/ui";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { confirm } from "#lib/confirm-dialog.svelte.js";
   import RequestState from "#lib/components/RequestState.svelte";

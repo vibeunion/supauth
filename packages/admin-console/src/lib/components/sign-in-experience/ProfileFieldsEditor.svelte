@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import { decodeSchema, JsonObjectSchema, type AdminEndpointResult } from '@supauth/shared';
   import { errorMessage } from '#lib/resource-page.js';
@@ -7,7 +7,10 @@
   import { deleteTenantConfig, listTenantConfigs, upsertTenantConfig } from '#lib/api/client.js';
   import { confirm } from '#lib/confirm-dialog.svelte.js';
   import { t } from '#lib/i18n.js';
-  import { Button, Input, Textarea, notification } from '@svadmin/ui';
+  import { Button } from '@svadmin/ui/components/ui/button/index.js';
+  import { Input } from '@svadmin/ui/components/ui/input/index.js';
+  import { Textarea } from '@svadmin/ui/components/ui/textarea/index.js';
+  import { notification } from '@svadmin/ui';
   import UnsavedChangesBar from '#lib/components/UnsavedChangesBar.svelte';
   import SignInExperiencePreview from './SignInExperiencePreview.svelte';
 

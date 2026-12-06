@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from "#lib/i18n.js";
-  import { Button } from '@svadmin/ui';
+  import { Button } from '@svadmin/ui/components/ui/button/index.js';
 
   let { secret }: { secret: string } = $props();
   let copied = $state(false);

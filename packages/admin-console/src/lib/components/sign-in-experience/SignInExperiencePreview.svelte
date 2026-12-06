@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { StatusPill } from '@svadmin/ui';
+  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
   import { t } from '#lib/i18n.js';
 
   let {

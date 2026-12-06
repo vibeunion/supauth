@@ -10,7 +10,11 @@
     updateSignInExperience,
   } from "#lib/api/client.js";
   import { t } from "#lib/i18n.js";
-  import { Button, FeedbackNotice, StatusPill, Switch, notification } from '@svadmin/ui';
+  import { Button } from '@svadmin/ui/components/ui/button/index.js';
+  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
+  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
+  import { Switch } from '@svadmin/ui/components/ui/switch/index.js';
+  import { notification } from '@svadmin/ui';
   import SignInExperiencePreview from './SignInExperiencePreview.svelte';
   import UnsavedChangesBar from '#lib/components/UnsavedChangesBar.svelte';
   import { resolveAuthoritativeSignupEnabled } from "./signup-authority.js";

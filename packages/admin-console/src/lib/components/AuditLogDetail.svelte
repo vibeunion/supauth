@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { CopyButton, StatusPill } from '@svadmin/ui';
+  import CopyButton from '@svadmin/ui/components/CopyButton.svelte';
+  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
   import { base } from "#lib/sveltekit-paths.js";
   import { resolveConsolePath } from "#lib/navigation.js";
   import { auditText, auditDetails, type AuditEntry } from "./audit-view.js";

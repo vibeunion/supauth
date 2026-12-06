@@ -7,7 +7,10 @@
   import { t } from '#lib/i18n.js';
   import { adminAuthModeLabelKey, securityWarningLabelKey } from '#lib/tenant-settings.js';
   import { getProject, getSecurityStatus, reconcileProject } from '#lib/api/client.js';
-  import { Button, CopyButton, FeedbackNotice, StatusPill } from '@svadmin/ui';
+  import { Button } from '@svadmin/ui/components/ui/button/index.js';
+  import CopyButton from '@svadmin/ui/components/CopyButton.svelte';
+  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
+  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
 
   let project = $state<AdminEndpointResult<'getProject'> | null>(null);
   let security = $state<AdminEndpointResult<'getSecurityStatus'> | null>(null);

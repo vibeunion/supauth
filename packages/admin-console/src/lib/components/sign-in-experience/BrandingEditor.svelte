@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { FeedbackNotice, notification } from '@svadmin/ui';
+  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
+  import { notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import { adminEndpoints, decodeSchema, type AdminEndpointResult } from '@supauth/shared';
@@ -13,8 +14,8 @@
     settleAuthoritativeSettingsMutation,
   } from '#lib/authoritative-settings-readback.js';
   import { t } from '#lib/i18n.js';
-  import { Button } from '@svadmin/ui';
-  import { Input } from '@svadmin/ui';
+  import { Button } from '@svadmin/ui/components/ui/button/index.js';
+  import { Input } from '@svadmin/ui/components/ui/input/index.js';
 
   const MAX_BRANDING_FILE_SIZE = 5 * 1024 * 1024;
   const BRANDING_FILE_TYPES = new Set([

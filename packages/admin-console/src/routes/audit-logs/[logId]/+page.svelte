@@ -1,6 +1,6 @@
 <script lang="ts">
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import { CopyButton } from "@svadmin/ui";
+  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
   import type { ResourceLoadContext } from "#lib/resource-page.js";
   import { page } from "$app/state";

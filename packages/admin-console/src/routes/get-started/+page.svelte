@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { CopyButton, FeedbackNotice, StatusBadge } from '@svadmin/ui';
+  import CopyButton from '@svadmin/ui/components/CopyButton.svelte';
+  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
+  import StatusBadge from '@svadmin/ui/components/content/StatusBadge.svelte';
   import ContentPageHeader from '@svadmin/ui/components/content/ContentPageHeader.svelte';
   import DataPanel from '@svadmin/ui/components/content/DataPanel.svelte';
   import type { AdminEndpointResult } from '@supauth/shared';

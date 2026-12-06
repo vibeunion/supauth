@@ -110,3 +110,38 @@ export function signingState(wh: WebhookView): string {
   }
   return t("Signing not reported");
 }
+
+export function emptyDiagnosticState(): DiagnosticState {
+  return {
+    logs: [],
+    last: null,
+    failures: 0,
+    loading: false,
+    loaded: false,
+    pending: false,
+    status: "",
+  };
+}
+
+export function deliveryIdentity(delivery: unknown): string {
+  const identity = getField(delivery, "id", "delivery_id", "deliveryId");
+  return typeof identity === "string" ? identity : "";
+}
+
+export function filterWebhooksList(
+  webhooks: WebhookView[],
+  search: string,
+  statusFilter: "all" | "active" | "disabled",
+): WebhookView[] {
+  const term = search.trim().toLowerCase();
+  return webhooks.filter((wh) => {
+    if (statusFilter === "active" && !wh.enabled) return false;
+    if (statusFilter === "disabled" && wh.enabled) return false;
+    if (!term) return true;
+    const haystack = [wh.url, wh.id, ...(wh.events || [])]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(term);
+  });
+}

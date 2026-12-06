@@ -1,5 +1,10 @@
 <script lang="ts">
-  import { DetailDrawer, EmptyState, FeedbackNotice, FilterToolbar, StatusPill, notification } from '@svadmin/ui';
+  import DetailDrawer from '@svadmin/ui/components/DetailDrawer.svelte';
+  import EmptyState from '@svadmin/ui/components/EmptyState.svelte';
+  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
+  import FilterToolbar from '@svadmin/ui/components/content/FilterToolbar.svelte';
+  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
+  import { notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { ConnectorView, ConnectorFactoryView, DurableMutationLocks, CollectionPayload, KeyedOperation } from "#lib/management-view-types.js";
   import { adminEndpoints, decodeSchema, Type } from "@supauth/shared";

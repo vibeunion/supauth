@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { BatchActionBar, FeedbackNotice } from "@svadmin/ui";
+  import BatchActionBar from "@svadmin/ui/components/BatchActionBar.svelte";
+  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
   import type { RoleView } from "#lib/management-view-types.js";
   import { t } from "#lib/i18n.js";
 

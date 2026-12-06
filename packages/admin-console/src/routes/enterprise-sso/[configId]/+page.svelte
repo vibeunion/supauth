@@ -1,6 +1,8 @@
 <script lang="ts">
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import { CopyButton, FeedbackNotice, notification } from "@svadmin/ui";
+  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
+  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
+  import { notification } from "@svadmin/ui";
   import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import { adminEndpoints, decodeSchema } from "@supauth/shared";
   import type { EnterpriseSsoView, CapabilitiesView, ResourceLoadContext, Operation } from "#lib/management-view-types.js";

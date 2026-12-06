@@ -1,15 +1,20 @@
 <script lang="ts">
-  import { CopyButton, DataTableShell, EmptyState, FeedbackNotice, FilterToolbar, StatusPill, notification } from '@svadmin/ui';
+  import DataTableShell from '@svadmin/ui/components/DataTableShell.svelte';
+  import EmptyState from '@svadmin/ui/components/EmptyState.svelte';
+  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
+  import FilterToolbar from '@svadmin/ui/components/content/FilterToolbar.svelte';
+  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
+  import { notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import WebhookCreateDrawer from "./WebhookCreateDrawer.svelte";
   import WebhookDeliveriesPanel from "./WebhookDeliveriesPanel.svelte";
+  import WebhookEndpointCell from "./WebhookEndpointCell.svelte";
+  import WebhookHealthCell from "./WebhookHealthCell.svelte";
   import {
     type DiagnosticState,
-    deliveryStatus,
     deliverySucceeded,
-    formatTime,
-    logSignatureState,
-    signingState,
+    emptyDiagnosticState,
+    filterWebhooksList,
     summarizeDiagnostics,
   } from "./webhook-view.js";
   import type { WebhookView, WebhookDeliveryView, WebhookAction, DurableMutationLocks, KeyedOperation, CollectionPayload, WebhookEventCatalogEntry } from "#lib/management-view-types.js";
@@ -81,17 +86,7 @@
   });
   const activeWebhookFilterCount = $derived(webhookStatusFilter === "all" ? 0 : 1);
   const filteredWebhooks = $derived(
-    webhooks.filter((wh) => {
-      if (webhookStatusFilter === "active" && !wh.enabled) return false;
-      if (webhookStatusFilter === "disabled" && wh.enabled) return false;
-      const term = webhookSearch.trim().toLowerCase();
-      if (!term) return true;
-      const haystack = [wh.url, wh.id, ...(wh.events || [])]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(term);
-    }),
+    filterWebhooksList(webhooks, webhookSearch, webhookStatusFilter),
   );
   let selectableEvents = $derived(
     webhookEventChoices(availableEventCatalog, availableEvents),
@@ -176,16 +171,16 @@
     return `${whId}:${deliveryId}`;
   }
 
+  function webhookIdentity(webhook: Pick<WebhookView, "id"> | null) {
+    return typeof webhook?.id === "string" ? webhook.id : "";
+  }
+
   function getField(record: unknown, ...keys: string[]): unknown {
     for (const key of keys) {
       const value: unknown = record && typeof record === "object" ? Reflect.get(record, key) : null;
       if (value !== undefined && value !== null) return value;
     }
     return null;
-  }
-
-  function webhookIdentity(webhook: Pick<WebhookView, "id"> | null) {
-    return typeof webhook?.id === "string" ? webhook.id : "";
   }
 
   function completeWebhookList(response: CollectionPayload<WebhookView>) {
@@ -228,17 +223,7 @@
   }
 
   function diagnosticState(whId: string): DiagnosticState {
-    return (
-      diagnostics[whId] || {
-        logs: [],
-        last: null,
-        failures: 0,
-        loading: false,
-        loaded: false,
-        pending: false,
-        status: "",
-      }
-    );
+    return diagnostics[whId] || emptyDiagnosticState();
   }
 
   function updateDiagnostic(whId: string, diagnosticUpdate: Partial<DiagnosticState>) {
@@ -990,82 +975,8 @@
       <tbody>
         {#each filteredWebhooks as wh (wh.id)}
           <tr class="border-b border-surface-100 hover:bg-surface-50/70">
-            <td class="max-w-[26rem] px-4 py-3.5 align-top">
-              <div class="flex items-start gap-2">
-                <a
-                  href={resolve(`/webhooks/${encodeURIComponent(wh.id)}/settings`)}
-                  class="font-mono text-sm font-medium text-surface-900 break-all hover:text-brand-700"
-                  >{wh.url}</a
-                >
-                <CopyButton value={wh.url} description={t("URL")} />
-              </div>
-              <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                {#each wh.events || [] as evt (evt)}
-                  <span
-                    class="rounded bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700"
-                    >{evt}</span
-                  >
-                {/each}
-              </div>
-              <div class="mt-2 flex items-center gap-3 text-xs text-surface-500">
-                <span class="font-mono">{wh.id}</span>
-                <a
-                  href={resolve(
-                    `/audit-logs?resource_type=webhook&resource_id=${encodeURIComponent(wh.id)}`,
-                  )}
-                  class="font-medium text-brand-700 hover:underline"
-                >
-                  {t("webhooks.auditLogs")}
-                </a>
-              </div>
-            </td>
-            <td class="px-4 py-3.5 align-top text-xs text-surface-600">
-              <div class="space-y-1">
-                <p>
-                  <span class="font-medium text-surface-700">{t("Last status")}:</span>
-                  {diagnosticState(wh.id).loaded
-                    ? deliveryStatus(diagnosticState(wh.id).last)
-                    : t("Not reported")}
-                </p>
-                <p>
-                  <span class="font-medium text-surface-700">{t("Last delivery")}:</span>
-                  {diagnosticState(wh.id).loaded
-                    ? formatTime(
-                        getField(
-                          diagnosticState(wh.id).last,
-                          "created_at",
-                          "createdAt",
-                          "delivered_at",
-                          "deliveredAt",
-                        ),
-                      )
-                    : t("Not reported")}
-                </p>
-                <p>
-                  <span class="font-medium text-surface-700">{t("Recent failures")}:</span>
-                  {diagnosticState(wh.id).loading
-                    ? t("Loading...")
-                    : diagnosticState(wh.id).loaded
-                      ? diagnosticState(wh.id).failures
-                      : t("Not reported")}
-                </p>
-                <p>
-                  <span class="font-medium text-surface-700">{t("Signing")}:</span>
-                  {signingState(wh)}
-                  {#if wh.signing_key_id || wh.signingKeyId}
-                    <code class="ml-1 rounded bg-surface-100 px-1 py-0.5 text-[11px] text-surface-500">
-                      {wh.signing_key_id || wh.signingKeyId}
-                    </code>
-                  {/if}
-                </p>
-                <p class="text-surface-500">
-                  {t("Signature check:")}
-                  {diagnosticState(wh.id).loaded
-                    ? logSignatureState(diagnosticState(wh.id).last)
-                    : t("Not reported")}
-                </p>
-              </div>
-            </td>
+            <WebhookEndpointCell webhook={wh} />
+            <WebhookHealthCell webhook={wh} diagnostic={diagnosticState(wh.id)} />
             <td class="min-w-[24rem] whitespace-nowrap px-4 py-3.5 text-right align-top">
               <div class="inline-flex flex-wrap items-center justify-end gap-2">
                 <StatusPill

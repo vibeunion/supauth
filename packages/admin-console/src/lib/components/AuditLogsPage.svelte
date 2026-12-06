@@ -1,14 +1,11 @@
 <script lang="ts">
-  import {
-    CopyButton,
-    DataTableShell,
-    DetailDrawer,
-    EmptyState,
-    FeedbackNotice,
-    FilterToolbar,
-    StatusPill,
-    type StatusPillTone,
-  } from "@svadmin/ui";
+  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
+  import DataTableShell from "@svadmin/ui/components/DataTableShell.svelte";
+  import DetailDrawer from "@svadmin/ui/components/DetailDrawer.svelte";
+  import EmptyState from "@svadmin/ui/components/EmptyState.svelte";
+  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
+  import FilterToolbar from "@svadmin/ui/components/content/FilterToolbar.svelte";
+  import StatusPill, { type StatusPillTone } from "@svadmin/ui/components/content/StatusPill.svelte";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
   import { auditText, type AuditEntry } from "./audit-view.js";

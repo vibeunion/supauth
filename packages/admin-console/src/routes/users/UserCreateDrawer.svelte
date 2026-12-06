@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { DetailDrawer } from "@svadmin/ui";
+  import DetailDrawer from "@svadmin/ui/components/DetailDrawer.svelte";
   import { t } from "#lib/i18n.js";
 
   interface Props {

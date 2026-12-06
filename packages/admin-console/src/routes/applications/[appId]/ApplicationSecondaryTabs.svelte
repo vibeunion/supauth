@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DataTableShell } from "@svadmin/ui";
+  import DataTableShell from "@svadmin/ui/components/DataTableShell.svelte";
   import { resolve } from "#lib/sveltekit-paths.js";
   import RequestState from "#lib/components/RequestState.svelte";
   import { t } from "#lib/i18n.js";

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CopyButton } from "@svadmin/ui";
+  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
   import { resolve } from "#lib/sveltekit-paths.js";
   import { t } from "#lib/i18n.js";
 

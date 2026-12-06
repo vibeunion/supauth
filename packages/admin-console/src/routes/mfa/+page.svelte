@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { FeedbackNotice, notification } from "@svadmin/ui";
+  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
+  import { notification } from "@svadmin/ui";
   import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import MetricBlock from "@svadmin/ui/components/content/MetricBlock.svelte";

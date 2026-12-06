@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { CopyButton, DataTableShell, FeedbackNotice } from "@svadmin/ui";
+  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
+  import DataTableShell from "@svadmin/ui/components/DataTableShell.svelte";
+  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
   import type { DurableMutationLocks, MutationLockDescriptor } from "#lib/mutation-reconciliation.js";

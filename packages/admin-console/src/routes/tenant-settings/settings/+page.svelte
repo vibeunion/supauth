@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FeedbackNotice } from '@svadmin/ui';
+  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { AdminEndpointResult } from '@supauth/shared';
   import { errorMessage } from '#lib/resource-page.js';
