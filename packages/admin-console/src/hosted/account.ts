@@ -2,7 +2,7 @@ import { requiredElement, htmlElements, errorRecord, textValue } from "./dom.js"
 import {
   sdkEndpoints, readContract, decodeSchema, AccountConfigSchema, AccountConfigResponseSchema,
   accountResponses, validateAccountRequest, type AccountConfig, type ProviderLinking,
-  type Branding, type AccountUser, type AccountItem, type Enrollment,
+  type Branding, type AccountUser, type Enrollment,
 } from './contracts.js';
 import type { Static, TSchema } from '@supauth/shared';
 import type { AuthChangeEvent, Session } from '@supabase/auth-js';
@@ -12,12 +12,19 @@ import {
   accountRequestHeaders,
   authErrorEndsSession,
   itemId,
-  itemLabel,
   providerAuthorizationRedirect,
   readableError,
   sanitizedDeleteAccountConfig,
   type AccountModule,
 } from './account-helpers.js';
+import {
+  applyAccountBrandingDom,
+  displayAccountUserDom,
+  renderAccountModuleFailure,
+  renderAccountModuleList,
+  resetTotpEnrollmentDom,
+  showTotpEnrollmentDom,
+} from './account-render.js';
 
 const apiBase = (window.__SUPAOAUTH_PUBLIC_API_BASE__ || '/v1/public').replace(/\/$/, '');
 const hostedAuth = window.SupaOAuthHostedAuth;
@@ -81,33 +88,13 @@ let providerLinkingCapability: ProviderLinking = {
 };
 
 function applyBranding(branding: Branding | null) {
-  if (!branding) return;
-
-  if (branding.page_title) {
-    document.title = `${branding.page_title} 账户中心`;
-    brand.setAttribute('aria-label', branding.page_title);
-    if (lead) lead.textContent = `管理你的 ${branding.page_title} 账号资料、安全设置、应用授权和登录身份。`;
-  }
-
-  if (branding.primary_color) {
-    document.documentElement.style.setProperty('--brand', branding.primary_color);
-    document.documentElement.style.setProperty('--brand-dark', branding.primary_color);
-  }
-
-  if (branding.logo_url) {
-    logo.src = branding.logo_url;
-    logo.style.display = 'block';
-    brandMark.style.display = 'none';
-  }
-
-  if (branding.background_url) {
-    document.body.classList.add('has-bg');
-    document.body.style.backgroundImage = `url("${branding.background_url}")`;
-  }
-
-  if (branding.custom_css) {
-    requiredElement("#custom-style", "style").textContent = branding.custom_css;
-  }
+  applyAccountBrandingDom(branding, {
+    brand,
+    lead,
+    logo,
+    brandMark,
+    customStyle: requiredElement('#custom-style', 'style'),
+  });
 }
 
 function moduleEnabled(name: string | null) {
@@ -262,84 +249,28 @@ function showPartiallyLoadedState() {
 }
 
 function displayUser(user: AccountUser) {
-  const metadata = user && user.user_metadata && typeof user.user_metadata === 'object'
-    ? user.user_metadata
-    : {};
-  const name = textValue(metadata["name"]) || textValue(metadata["full_name"]) || textValue(metadata["display_name"]);
-  profileEmail.textContent = user.email || '-';
-  profilePhone.textContent = user.phone || '-';
-  profileId.textContent = user.id || '-';
-  profileName.textContent = name || '-';
-  profileNameInput.value = name || '';
-  emailInput.value = user.email || '';
-  phoneInput.value = user.phone || '';
-  profileDetails.classList.add('active');
-  if (accountConfig.profile && accountConfig.profile.edit_mode === 'editable') {
-    profileForm.classList.add('active');
-  }
-  moduleGrid.classList.add('active');
+  displayAccountUserDom(user, accountConfig, {
+    profileDetails,
+    profileForm,
+    profileEmail,
+    profilePhone,
+    profileId,
+    profileName,
+    profileNameInput,
+    emailInput,
+    phoneInput,
+    moduleGrid,
+  });
 }
 
-  function renderModuleList(list: HTMLElement, items: AccountItem[], emptyText: string, action: string) {
-    list.innerHTML = '';
-    if (!items || items.length === 0) {
-      const li = document.createElement('li');
-      li.textContent = emptyText;
-      list.appendChild(li);
-      return;
-    }
-    for (const item of items) {
-      const li = document.createElement('li');
-      const label = document.createElement('span');
-      const id = itemId(item);
-      label.textContent = itemLabel(item, id || '记录');
-      li.appendChild(label);
-      if (action && id) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset["action"] = action;
-        button.dataset["id"] = id;
-        button.textContent = action === 'revoke-grant'
-            ? '撤销授权'
-            : action === 'unlink-identity'
-              ? '解绑身份'
-              : '解绑 MFA';
-        li.appendChild(button);
-      }
-      list.appendChild(li);
-    }
-  }
+function resetTotpEnrollment() {
+  pendingTotpFactorId = '';
+  resetTotpEnrollmentDom({ totpEnroll, totpQr, totpUri, totpCodeInput });
+}
 
-  function resetTotpEnrollment() {
-    pendingTotpFactorId = '';
-    totpEnroll.classList.remove('active');
-    totpQr.hidden = true;
-    totpQr.removeAttribute('src');
-    totpUri.hidden = true;
-    totpUri.textContent = '';
-    totpCodeInput.value = '';
-  }
-
-  function showTotpEnrollment(enrollment: Enrollment) {
-    pendingTotpFactorId = enrollment.factor_id || enrollment.id || '';
-    const totp = enrollment.totp;
-    const qrCode = typeof totp.qr_code === 'string' ? totp.qr_code : '';
-    const uri = typeof totp.uri === 'string' ? totp.uri : '';
-    if (qrCode && qrCode.startsWith('data:image/')) {
-      totpQr.src = qrCode;
-      totpQr.hidden = false;
-    } else {
-      totpQr.hidden = true;
-    }
-    if (uri) {
-      totpUri.textContent = uri;
-      totpUri.hidden = false;
-    } else {
-      totpUri.hidden = true;
-    }
-    totpEnroll.classList.add('active');
-    totpCodeInput.focus();
-  }
+function showTotpEnrollment(enrollment: Enrollment) {
+  pendingTotpFactorId = showTotpEnrollmentDom(enrollment, { totpEnroll, totpQr, totpUri, totpCodeInput });
+}
 
 function endAccountSession() {
   resetAccountView();
@@ -483,161 +414,154 @@ async function saveProfile(event: Event) {
   }
 }
 
-  function enabledAccountModules(): AccountModule[] {
-    const modules: AccountModule[] = [];
-    if (moduleEnabled('grants')) {
-      modules.push({ name: '应用授权', path: '/account/grants', list: grantsList, emptyText: '没有应用授权记录。', action: 'revoke-grant' });
-    }
-    if (moduleEnabled('identities')) {
-      modules.push({ name: '登录身份', path: '/account/identities', list: identitiesList, emptyText: '没有可管理身份。', action: 'unlink-identity' });
-    }
-    if (accountConfig.security && accountConfig.security.mfa) {
-      modules.push({ name: 'MFA 因子', path: '/account/mfa', list: mfaList, emptyText: '没有 MFA 因子。', action: 'unenroll-mfa' });
-    }
-    return modules;
+function enabledAccountModules(): AccountModule[] {
+  const modules: AccountModule[] = [];
+  if (moduleEnabled('grants')) {
+    modules.push({ name: '应用授权', path: '/account/grants', list: grantsList, emptyText: '没有应用授权记录。', action: 'revoke-grant' });
   }
+  if (moduleEnabled('identities')) {
+    modules.push({ name: '登录身份', path: '/account/identities', list: identitiesList, emptyText: '没有可管理身份。', action: 'unlink-identity' });
+  }
+  if (accountConfig.security && accountConfig.security.mfa) {
+    modules.push({ name: 'MFA 因子', path: '/account/mfa', list: mfaList, emptyText: '没有 MFA 因子。', action: 'unenroll-mfa' });
+  }
+  return modules;
+}
 
-  async function loadAccountModule(moduleDefinition: AccountModule) {
-    const modulePayload = await accountFetch(moduleDefinition.path, accountResponses.items);
-    if (!Array.isArray(modulePayload.items)) {
-      throw new AccountRequestError('invalid_response', '账号项目响应无效，请稍后重试。');
+async function loadAccountModule(moduleDefinition: AccountModule) {
+  const modulePayload = await accountFetch(moduleDefinition.path, accountResponses.items);
+  if (!Array.isArray(modulePayload.items)) {
+    throw new AccountRequestError('invalid_response', '账号项目响应无效，请稍后重试。');
+  }
+  return modulePayload.items;
+}
+
+async function loadAccountModules() {
+  const accountModules = enabledAccountModules();
+  const moduleOutcomes = await Promise.allSettled(accountModules.map(loadAccountModule));
+  const blockingFailure = moduleOutcomes.find((outcome) => outcome.status === 'rejected'
+    && (!(outcome.reason instanceof AccountRequestError) || outcome.reason.sessionEnded));
+  if (blockingFailure && blockingFailure.status === 'rejected') throw blockingFailure.reason;
+
+  const failedModules: string[] = [];
+  moduleOutcomes.forEach((outcome, index) => {
+    const moduleDefinition = accountModules[index];
+    if (!moduleDefinition) throw new Error('Account module outcome has no definition');
+    if (outcome.status === 'fulfilled') {
+      renderAccountModuleList(moduleDefinition.list, outcome.value, moduleDefinition.emptyText, moduleDefinition.action);
+    } else {
+      failedModules.push(moduleDefinition.name);
+      renderAccountModuleFailure(moduleDefinition);
     }
-    return modulePayload.items;
+  });
+  return { ok: failedModules.length === 0, failedModules };
+}
+
+function accountModuleForAction(action: string | undefined) {
+  return enabledAccountModules().find((moduleDefinition) => moduleDefinition.action === action) || null;
+}
+
+async function removeAccountModuleItem(moduleDefinition: AccountModule, id: string) {
+  await accountFetch(`${moduleDefinition.path}/${encodeURIComponent(id)}`, accountResponses.mutation, { method: 'DELETE' });
+  const items = await loadAccountModule(moduleDefinition);
+  renderAccountModuleList(moduleDefinition.list, items, moduleDefinition.emptyText, moduleDefinition.action);
+  if (items.some((item) => itemId(item) === id)) {
+    throw new AccountRequestError('mutation_not_confirmed', '服务器尚未确认账号项目已移除，请重试。');
   }
+}
 
-  function renderModuleFailure(moduleDefinition: AccountModule) {
-    moduleDefinition.list.innerHTML = '';
-    const failure = document.createElement('li');
-    failure.textContent = `${moduleDefinition.name}加载失败，请重试。`;
-    moduleDefinition.list.appendChild(failure);
+async function startIdentityLink(event: Event) {
+  event.preventDefault();
+  if (identityLinkForm.hidden || !providerLinkingCapability.redirect_to) {
+    setMessage('error', '身份绑定功能当前不可用。');
+    return;
   }
-
-  async function loadAccountModules() {
-    const accountModules = enabledAccountModules();
-    const moduleOutcomes = await Promise.allSettled(accountModules.map(loadAccountModule));
-    const blockingFailure = moduleOutcomes.find((outcome) => outcome.status === 'rejected'
-      && (!(outcome.reason instanceof AccountRequestError) || outcome.reason.sessionEnded));
-    if (blockingFailure && blockingFailure.status === 'rejected') throw blockingFailure.reason;
-
-    const failedModules: string[] = [];
-    moduleOutcomes.forEach((outcome, index) => {
-      const moduleDefinition = accountModules[index];
-      if (!moduleDefinition) throw new Error('Account module outcome has no definition');
-      if (outcome.status === 'fulfilled') {
-        renderModuleList(moduleDefinition.list, outcome.value, moduleDefinition.emptyText, moduleDefinition.action);
-      } else {
-        failedModules.push(moduleDefinition.name);
-        renderModuleFailure(moduleDefinition);
-      }
+  const submitButton = requiredElement('button', 'button', identityLinkForm);
+  submitButton.disabled = true;
+  try {
+    const linkResponse = await accountFetch('/account/identities/authorize', accountResponses.identity, {
+      method: 'POST',
+      body: JSON.stringify({
+        provider: identityLinkProvider.value,
+        redirect_to: providerLinkingCapability.redirect_to,
+      }),
     });
-    return { ok: failedModules.length === 0, failedModules };
-  }
-
-  function accountModuleForAction(action: string | undefined) {
-    return enabledAccountModules().find((moduleDefinition) => moduleDefinition.action === action) || null;
-  }
-
-  async function removeAccountModuleItem(moduleDefinition: AccountModule, id: string) {
-    await accountFetch(`${moduleDefinition.path}/${encodeURIComponent(id)}`, accountResponses.mutation, { method: 'DELETE' });
-    const items = await loadAccountModule(moduleDefinition);
-    renderModuleList(moduleDefinition.list, items, moduleDefinition.emptyText, moduleDefinition.action);
-    if (items.some((item) => itemId(item) === id)) {
-      throw new AccountRequestError('mutation_not_confirmed', '服务器尚未确认账号项目已移除，请重试。');
-    }
-  }
-
-  async function startIdentityLink(event: Event) {
-    event.preventDefault();
-    if (identityLinkForm.hidden || !providerLinkingCapability.redirect_to) {
-      setMessage('error', '身份绑定功能当前不可用。');
+    const redirectUrl = providerAuthorizationRedirect(linkResponse.authorization && linkResponse.authorization.url);
+    if (!redirectUrl) {
+      setMessage('error', '认证运行时返回了无效的身份绑定地址。');
       return;
     }
-    const submitButton = requiredElement('button', 'button', identityLinkForm);
-    submitButton.disabled = true;
-    try {
-      const linkResponse = await accountFetch('/account/identities/authorize', accountResponses.identity, {
-        method: 'POST',
-        body: JSON.stringify({
-          provider: identityLinkProvider.value,
-          redirect_to: providerLinkingCapability.redirect_to,
-        }),
-      });
-      const redirectUrl = providerAuthorizationRedirect(linkResponse.authorization && linkResponse.authorization.url);
-      if (!redirectUrl) {
-        setMessage('error', '认证运行时返回了无效的身份绑定地址。');
-        return;
-      }
-      window.location.assign(redirectUrl);
-    } catch (error) {
-      reportAccountFailure(error, '无法启动身份绑定，请稍后重试。');
-    } finally {
-      submitButton.disabled = false;
-    }
+    window.location.assign(redirectUrl);
+  } catch (error) {
+    reportAccountFailure(error, '无法启动身份绑定，请稍后重试。');
+  } finally {
+    submitButton.disabled = false;
   }
+}
 
-  async function startTotpEnrollment() {
-    clearMessage();
-    startTotpEnrollButton.disabled = true;
-    try {
-      const data = await accountFetch('/account/mfa/totp/enroll', accountResponses.enrollment, {
-        method: 'POST',
-        body: JSON.stringify({ friendly_name: 'Authenticator app', issuer: document.title || 'SupaOAuth' }),
-      });
-      if (!data.enrollment) {
-        throw new AccountRequestError('invalid_response', '认证服务未返回 MFA 绑定信息，请稍后重试。');
-      }
-      showTotpEnrollment(data.enrollment);
-      setMessage('ok', '请使用 Authenticator 扫描二维码，然后输入动态码完成绑定。');
-    } catch (error) {
-      reportAccountFailure(error, '无法创建 MFA 绑定，请稍后重试。');
-    } finally {
-      startTotpEnrollButton.disabled = false;
+async function startTotpEnrollment() {
+  clearMessage();
+  startTotpEnrollButton.disabled = true;
+  try {
+    const data = await accountFetch('/account/mfa/totp/enroll', accountResponses.enrollment, {
+      method: 'POST',
+      body: JSON.stringify({ friendly_name: 'Authenticator app', issuer: document.title || 'SupaOAuth' }),
+    });
+    if (!data.enrollment) {
+      throw new AccountRequestError('invalid_response', '认证服务未返回 MFA 绑定信息，请稍后重试。');
     }
+    showTotpEnrollment(data.enrollment);
+    setMessage('ok', '请使用 Authenticator 扫描二维码，然后输入动态码完成绑定。');
+  } catch (error) {
+    reportAccountFailure(error, '无法创建 MFA 绑定，请稍后重试。');
+  } finally {
+    startTotpEnrollButton.disabled = false;
   }
+}
 
-  async function verifyTotpEnrollment(event: Event) {
-    event.preventDefault();
-    const code = totpCodeInput.value.trim();
-    if (!pendingTotpFactorId || !code) {
-      setMessage('error', '请先扫码并输入动态码。');
+async function verifyTotpEnrollment(event: Event) {
+  event.preventDefault();
+  const code = totpCodeInput.value.trim();
+  if (!pendingTotpFactorId || !code) {
+    setMessage('error', '请先扫码并输入动态码。');
+    return;
+  }
+  const verifyButton = requiredElement('button', 'button', totpVerifyForm);
+  verifyButton.disabled = true;
+  try {
+    const verificationResponse = await accountFetch(`/account/mfa/${encodeURIComponent(pendingTotpFactorId)}/verify`, accountResponses.verification, {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+    const mfaSession = verificationResponse.session;
+    if (!mfaSession
+      || typeof mfaSession !== 'object'
+      || typeof mfaSession.access_token !== 'string'
+      || typeof mfaSession.refresh_token !== 'string') {
+      setMessage('error', '认证服务未返回已升级的 MFA 会话，请重新登录后再试。');
       return;
     }
-    const verifyButton = requiredElement('button', 'button', totpVerifyForm);
-    verifyButton.disabled = true;
-    try {
-      const verificationResponse = await accountFetch(`/account/mfa/${encodeURIComponent(pendingTotpFactorId)}/verify`, accountResponses.verification, {
-        method: 'POST',
-        body: JSON.stringify({ code }),
-      });
-      const mfaSession = verificationResponse.session;
-      if (!mfaSession
-        || typeof mfaSession !== 'object'
-        || typeof mfaSession.access_token !== 'string'
-        || typeof mfaSession.refresh_token !== 'string') {
-        setMessage('error', '认证服务未返回已升级的 MFA 会话，请重新登录后再试。');
-        return;
-      }
-      const { data: savedSessionData, error: saveSessionError } = await hostedAuth.setSession({
-        access_token: mfaSession.access_token,
-        refresh_token: mfaSession.refresh_token,
-      });
-      if (saveSessionError || !savedSessionData?.session?.access_token) {
-        setMessage('error', `无法保存 MFA 登录状态：${readableError(saveSessionError, '请重新登录后再试。')}`);
-        return;
-      }
-      resetTotpEnrollment();
-      const moduleState = await loadAccountModules();
-      if (!moduleState.ok) {
-        setMessage('error', 'Authenticator 已绑定，但部分账号项目刷新失败，请重新加载。');
-        return;
-      }
-      setMessage('ok', 'Authenticator 已绑定，当前登录状态已升级。');
-    } catch (error) {
-      reportAccountFailure(error, '动态码验证失败，请重试。');
-    } finally {
-      verifyButton.disabled = false;
+    const { data: savedSessionData, error: saveSessionError } = await hostedAuth.setSession({
+      access_token: mfaSession.access_token,
+      refresh_token: mfaSession.refresh_token,
+    });
+    if (saveSessionError || !savedSessionData?.session?.access_token) {
+      setMessage('error', `无法保存 MFA 登录状态：${readableError(saveSessionError, '请重新登录后再试。')}`);
+      return;
     }
+    resetTotpEnrollment();
+    const moduleState = await loadAccountModules();
+    if (!moduleState.ok) {
+      setMessage('error', 'Authenticator 已绑定，但部分账号项目刷新失败，请重新加载。');
+      return;
+    }
+    setMessage('ok', 'Authenticator 已绑定，当前登录状态已升级。');
+  } catch (error) {
+    reportAccountFailure(error, '动态码验证失败，请重试。');
+  } finally {
+    verifyButton.disabled = false;
   }
+}
 
 async function handleModuleAction(event: Event) {
   if (!(event.target instanceof Element)) return;
@@ -769,10 +693,10 @@ fetch(`${apiBase}/sign-in-experience/resolve`, { credentials: 'include' })
 loadAccountButton.addEventListener('click', loadAccount);
 logoutButtons.forEach((button) => button.addEventListener('click', signOutAccount));
 profileForm.addEventListener('submit', saveProfile);
-  identityLinkForm.addEventListener('submit', startIdentityLink);
-  moduleGrid.addEventListener('click', handleModuleAction);
-  startTotpEnrollButton.addEventListener('click', startTotpEnrollment);
-  totpVerifyForm.addEventListener('submit', verifyTotpEnrollment);
+identityLinkForm.addEventListener('submit', startIdentityLink);
+moduleGrid.addEventListener('click', handleModuleAction);
+startTotpEnrollButton.addEventListener('click', startTotpEnrollment);
+totpVerifyForm.addEventListener('submit', verifyTotpEnrollment);
 emailForm.addEventListener('submit', updateEmail);
 phoneForm.addEventListener('submit', updatePhone);
 deleteAccountForm.addEventListener('submit', deleteAccount);
