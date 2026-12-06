@@ -148,7 +148,7 @@ export function createAccountTranslator(locale: HostedLocale) {
 
 export function applyInitialAccountLocaleDom(locale: HostedLocale): void {
   if (typeof document === 'undefined') return;
-  document.documentElement.lang = locale;
+  if (document.documentElement) document.documentElement.lang = locale;
   if (locale !== 'en') return;
 
   document.title = 'SupaOAuth Account Center';

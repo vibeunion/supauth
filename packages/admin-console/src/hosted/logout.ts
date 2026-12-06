@@ -24,7 +24,7 @@ import { createHostedTranslator, detectHostedLocale, setElementTextIfPresent } f
   window.__SUPAOAUTH_POST_LOGOUT_REDIRECT__ = null;
   const status = requiredElement("#status", "p");
   if (typeof document !== 'undefined') {
-    document.documentElement.lang = locale;
+    if (document.documentElement) document.documentElement.lang = locale;
     if (locale === 'en') {
       document.title = t('documentTitle');
       setElementTextIfPresent('main h1', t('heading'));

@@ -98,7 +98,7 @@ const PASSWORD_POLICY_SYMBOLS = "!@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~";
 let passwordPolicy: PasswordPolicy | null = null;
 
 if (typeof document !== 'undefined') {
-  document.documentElement.lang = locale;
+  if (document.documentElement) document.documentElement.lang = locale;
   title.textContent = t('heading');
   submit.textContent = t('submitLabel');
   if (locale === 'en') {
