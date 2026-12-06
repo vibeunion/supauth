@@ -90,6 +90,7 @@ export function stripConsoleBasePath(currentPath, basePath) {
 /** @type {Record<string, string>} */
 export const DETAIL_SEGMENT_LABEL_KEYS = {
   settings: "detail.settings",
+  guide: "detail.guide",
   roles: "detail.roles",
   logs: "detail.logs",
   branding: "signIn.tab.branding",

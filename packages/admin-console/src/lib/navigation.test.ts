@@ -65,6 +65,11 @@ describe('admin navigation', () => {
       { label: 'nav.applications', href: '/admin/applications' },
       { label: 'detail.settings' },
     ]);
+    expect(resolveConsoleBreadcrumbs('/admin/applications/app-123/guide', '/admin', tr)).toEqual([
+      { label: 'nav.section.authentication' },
+      { label: 'nav.applications', href: '/admin/applications' },
+      { label: 'detail.guide' },
+    ]);
     expect(resolveConsoleBreadcrumbs('/admin/dashboard', '/admin', tr)).toEqual([
       { label: 'nav.section.overview' },
       { label: 'nav.dashboard' },

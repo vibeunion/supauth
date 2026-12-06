@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    BatchActionBar,
     CopyButton,
     DataTableShell,
     DetailDrawer,
@@ -11,7 +12,7 @@
     notification,
   } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import type { UserView, UserRoleView, UserPermissionView, ApplicationView, KeyedOperation, CollectionPayload, ValueEvent } from "#lib/management-view-types.js";
+  import type { UserView, UserRoleView, UserPermissionView, ApplicationView, RoleView, KeyedOperation, CollectionPayload, ValueEvent } from "#lib/management-view-types.js";
   import { onMount, tick } from "svelte";
   import { resolve } from "#lib/sveltekit-paths.js";
   import { page } from "$app/state";
@@ -47,9 +48,11 @@
     unsuspendUser,
     deleteUser,
     resetUserMfa,
+    assignRole,
     getUserRoles,
     getUserPermissions,
     listApplications,
+    listRoles,
   } from "#lib/api/client.js";
 
   const USER_MUTATION_LOCKS_KEY =
@@ -104,6 +107,14 @@
   let menuElement = $state<HTMLDivElement | null>(null);
   let openMenuPosition = $state<{ top: number; left: number } | null>(null);
   let menuGeneration = 0;
+
+  // 批量操作
+  let selectedUserIds = $state<string[]>([]);
+  let batchPending = $state(false);
+  let batchRoleId = $state("");
+  let availableRoles = $state<RoleView[]>([]);
+  let rolesCatalogLoaded = $state(false);
+  let batchNotice = $state<{ tone: "info" | "warning" | "danger"; message: string } | null>(null);
 
   // 详情抽屉
   let selectedUser = $state<UserView | null>(null);
@@ -412,6 +423,54 @@
   }
 
   const filteredUsers = $derived(users);
+  const selectedUserIdSet = $derived(new Set(selectedUserIds));
+  const selectedUsers = $derived(
+    filteredUsers.filter((candidate) => selectedUserIdSet.has(candidate.id)),
+  );
+  const allVisibleSelected = $derived(
+    filteredUsers.length > 0 && selectedUsers.length === filteredUsers.length,
+  );
+  const selectedActiveCount = $derived(
+    selectedUsers.filter((candidate) => !isSuspended(candidate)).length,
+  );
+  const selectedSuspendedCount = $derived(
+    selectedUsers.filter((candidate) => isSuspended(candidate)).length,
+  );
+
+  function toggleSelectUser(userId: string) {
+    batchNotice = null;
+    if (selectedUserIdSet.has(userId)) {
+      selectedUserIds = selectedUserIds.filter((id) => id !== userId);
+    } else {
+      selectedUserIds = [...selectedUserIds, userId];
+    }
+  }
+
+  function toggleSelectAllVisible() {
+    batchNotice = null;
+    if (allVisibleSelected) {
+      selectedUserIds = [];
+    } else {
+      selectedUserIds = filteredUsers.map((candidate) => candidate.id);
+    }
+  }
+
+  async function ensureBatchRolesLoaded() {
+    if (rolesCatalogLoaded) return;
+    try {
+      const response = await listRoles();
+      availableRoles = collectionItems<RoleView>(response);
+      rolesCatalogLoaded = true;
+    } catch {
+      // Keep selector empty without blocking batch suspend/restore
+    }
+  }
+
+  $effect(() => {
+    if (selectedUserIds.length > 0 && !rolesCatalogLoaded) {
+      void ensureBatchRolesLoaded();
+    }
+  });
 
   async function load() {
     const request = userListRequests.begin("users", {
@@ -426,6 +485,8 @@
       if (!userListRequests.isCurrent(request)) return;
       users = collectionItems<UserView>(res);
       totalUsers = typeof res.total === "number" ? res.total : users.length;
+      const visibleIds = new Set(users.map((entry) => entry.id));
+      selectedUserIds = selectedUserIds.filter((id) => visibleIds.has(id));
     } catch (requestError) {
       if (userListRequests.isCurrent(request)) error = requestError;
     } finally {
@@ -765,6 +826,140 @@
       height: window.innerHeight,
     });
   }
+
+  function rowMenuItems(): HTMLElement[] {
+    if (!menuElement) return [];
+    return Array.from(menuElement.querySelectorAll<HTMLElement>('[role="menuitem"]')).filter(
+      (item) => !(item instanceof HTMLButtonElement && item.disabled),
+    );
+  }
+
+  $effect(() => {
+    if (!openMenuId || !openMenuPosition || !menuElement) return;
+    const firstItem = rowMenuItems()[0];
+    if (firstItem) {
+      queueMicrotask(() => firstItem.focus());
+    }
+  });
+
+  function handleMenuKeydown(event: KeyboardEvent) {
+    if (!openMenuId) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      const triggerId = openMenuId;
+      closeMenu();
+      const trigger = document.querySelector<HTMLElement>(
+        `[data-row-menu-trigger="${CSS.escape(triggerId)}"]`,
+      );
+      trigger?.focus();
+      return;
+    }
+    const items = rowMenuItems();
+    if (items.length === 0) return;
+    const activeIndex =
+      document.activeElement instanceof HTMLElement
+        ? items.indexOf(document.activeElement)
+        : -1;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      items[(activeIndex + 1) % items.length]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      items[(activeIndex - 1 + items.length) % items.length]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  }
+
+  async function handleBatchSuspend(shouldSuspend: boolean) {
+    if (batchPending || !mutationStorageReady) return;
+    const targets = selectedUsers.filter(
+      (candidate) => isSuspended(candidate) !== shouldSuspend && !userResourceBusy(candidate.id),
+    );
+    if (targets.length === 0) {
+      batchNotice = { tone: "warning", message: t("users.batch.noEligibleUsers") };
+      return;
+    }
+    const confirmed = await confirm(
+      t(shouldSuspend ? "users.batch.confirmSuspend" : "users.batch.confirmRestore", {
+        count: targets.length,
+      }),
+    );
+    if (!confirmed) return;
+
+    batchPending = true;
+    batchNotice = null;
+    let succeeded = 0;
+    let failed = 0;
+    const succeededIds = new Set<string>();
+    for (const target of targets) {
+      try {
+        if (shouldSuspend) {
+          await suspendUser(target.id, {});
+        } else {
+          await unsuspendUser(target.id);
+        }
+        succeeded += 1;
+        succeededIds.add(target.id);
+      } catch {
+        failed += 1;
+      }
+    }
+    selectedUserIds = selectedUserIds.filter((id) => !succeededIds.has(id));
+    await load();
+    batchPending = false;
+    if (failed === 0) {
+      notification.success(t("users.batch.successSummary", { count: succeeded }));
+    } else {
+      batchNotice = {
+        tone: "warning",
+        message: t("users.batch.partialSummary", { succeeded, failed }),
+      };
+    }
+  }
+
+  async function handleBatchAssignRole() {
+    if (batchPending || !batchRoleId) return;
+    const targets = selectedUsers.filter((candidate) => !userResourceBusy(candidate.id));
+    if (targets.length === 0) {
+      batchNotice = { tone: "warning", message: t("users.batch.noEligibleUsers") };
+      return;
+    }
+    const confirmed = await confirm(
+      t("users.batch.confirmAssignRole", { count: targets.length }),
+    );
+    if (!confirmed) return;
+
+    batchPending = true;
+    batchNotice = null;
+    let succeeded = 0;
+    let failed = 0;
+    const succeededIds = new Set<string>();
+    for (const target of targets) {
+      try {
+        await assignRole(batchRoleId, { user_id: target.id });
+        succeeded += 1;
+        succeededIds.add(target.id);
+      } catch {
+        failed += 1;
+      }
+    }
+    selectedUserIds = selectedUserIds.filter((id) => !succeededIds.has(id));
+    batchPending = false;
+    if (failed === 0) {
+      notification.success(t("users.batch.successSummary", { count: succeeded }));
+    } else {
+      batchNotice = {
+        tone: "warning",
+        message: t("users.batch.partialSummary", { succeeded, failed }),
+      };
+    }
+  }
 </script>
 
 {#if fromMfa}
@@ -958,6 +1153,68 @@
     {/snippet}
   </EmptyState>
 {:else}
+  {#if batchNotice}
+    <FeedbackNotice tone={batchNotice.tone} message={batchNotice.message} class="mb-4" />
+  {/if}
+  {#if selectedUserIds.length > 0}
+    <div data-users-batch-bar class="mb-4">
+      <BatchActionBar
+        selectedCount={selectedUserIds.length}
+        totalCount={filteredUsers.length}
+        selectedLabel={t("users.batch.selected", { count: selectedUserIds.length })}
+        clearLabel={t("users.batch.clear")}
+        pending={batchPending}
+        onclear={() => {
+          selectedUserIds = [];
+          batchNotice = null;
+        }}
+      >
+        {#snippet actions()}
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={batchPending || selectedActiveCount === 0 || !mutationStorageReady}
+              onclick={() => void handleBatchSuspend(true)}
+              class="rounded-lg border border-surface-300 bg-white px-2.5 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {t("users.batch.suspend")}
+            </button>
+            <button
+              type="button"
+              disabled={batchPending || selectedSuspendedCount === 0 || !mutationStorageReady}
+              onclick={() => void handleBatchSuspend(false)}
+              class="rounded-lg border border-surface-300 bg-white px-2.5 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {t("users.batch.restore")}
+            </button>
+            {#if availableRoles.length > 0}
+              <div class="flex items-center gap-1.5">
+                <select
+                  aria-label={t("users.batch.selectRole")}
+                  bind:value={batchRoleId}
+                  disabled={batchPending}
+                  class="h-8 rounded-lg border border-surface-300 bg-white px-2 text-xs text-surface-700"
+                >
+                  <option value="">{t("users.batch.selectRole")}</option>
+                  {#each availableRoles as roleOption (roleOption.id)}
+                    <option value={roleOption.id}>{roleOption.name}</option>
+                  {/each}
+                </select>
+                <button
+                  type="button"
+                  disabled={batchPending || !batchRoleId}
+                  onclick={() => void handleBatchAssignRole()}
+                  class="rounded-lg bg-brand-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {t("users.batch.assignRole")}
+                </button>
+              </div>
+            {/if}
+          </div>
+        {/snippet}
+      </BatchActionBar>
+    </div>
+  {/if}
   <DataTableShell
     caption={t("users.tableCaption")}
     count={totalUsers}
@@ -966,6 +1223,15 @@
     <table class="w-full min-w-[48rem] whitespace-nowrap text-sm">
       <thead class="border-b border-surface-200 bg-surface-50">
         <tr>
+          <th class="w-10 px-4 py-3 text-left">
+            <input
+              type="checkbox"
+              checked={allVisibleSelected}
+              aria-label={t("users.selectAll")}
+              onchange={toggleSelectAllVisible}
+              class="h-4 w-4 rounded border-surface-300"
+            />
+          </th>
           <th class="px-4 py-3 text-left font-medium text-surface-600"
             >{t("Users")}</th
           >
@@ -988,6 +1254,15 @@
             class="cursor-pointer border-b border-surface-100 transition-colors hover:bg-surface-50/60"
             onclick={() => openDrawer(user)}
           >
+            <td class="w-10 px-4 py-3" onclick={(e) => e.stopPropagation()}>
+              <input
+                type="checkbox"
+                checked={selectedUserIdSet.has(user.id)}
+                aria-label={t("users.selectRow", { email: user.email || user.id })}
+                onchange={() => toggleSelectUser(user.id)}
+                class="h-4 w-4 rounded border-surface-300"
+              />
+            </td>
             <td class="px-4 py-3">
               <div class="flex items-center gap-3">
                 {#if avatarUrl(user)}
@@ -1032,6 +1307,10 @@
             >
             <td class="relative px-4 py-3 text-right">
               <button
+                type="button"
+                data-row-menu-trigger={user.id}
+                aria-haspopup="menu"
+                aria-expanded={openMenuId === user.id}
                 onclick={(e) => toggleMenu(user.id, e)}
                 class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-surface-500 hover:bg-surface-100 hover:text-surface-700"
                 aria-label={t("users.moreActions")}>⋯</button
@@ -1050,49 +1329,57 @@
                 ></button>
                 <div
                   bind:this={menuElement}
+                  role="menu"
+                  tabindex="-1"
+                  aria-label={t("users.moreActions")}
+                  onkeydown={handleMenuKeydown}
                   style:top={`${openMenuPosition?.top ?? 0}px`}
                   style:left={`${openMenuPosition?.left ?? 0}px`}
                   style:visibility={openMenuPosition ? "visible" : "hidden"}
                   class="fixed z-30 w-44 max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-surface-200 bg-white py-1 text-left shadow-lg"
                 >
                   <a
+                    role="menuitem"
                     href={resolve(
                       `/users/${encodeURIComponent(user.id)}/settings`,
                     )}
                     onclick={(e) => e.stopPropagation()}
-                    class="block w-full px-3 py-2 text-left text-sm text-surface-700 hover:bg-surface-50"
+                    class="block w-full px-3 py-2 text-left text-sm text-surface-700 hover:bg-surface-50 focus:bg-surface-50 focus:outline-none"
                   >
                     {t("users.viewDetails")}
                   </a>
                   <a
+                    role="menuitem"
                     href={resolve(
                       `/audit-logs?resource_type=user&resource_id=${encodeURIComponent(user.id)}`,
                     )}
                     onclick={(e) => e.stopPropagation()}
-                    class="block w-full px-3 py-2 text-left text-sm text-surface-700 hover:bg-surface-50"
+                    class="block w-full px-3 py-2 text-left text-sm text-surface-700 hover:bg-surface-50 focus:bg-surface-50 focus:outline-none"
                   >
                     {t("users.auditLogs")}
                   </a>
                   <button
+                    role="menuitem"
                     type="button"
                     disabled={!mutationStorageReady || userResourceBusy(user.id)}
                     onclick={(e) => {
                       e.stopPropagation();
                       handleToggleSuspend(user);
                     }}
-                    class="w-full px-3 py-2 text-left text-sm text-surface-700 hover:bg-surface-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    class="w-full px-3 py-2 text-left text-sm text-surface-700 hover:bg-surface-50 focus:bg-surface-50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {suspended ? t("users.restore") : t("Suspend")}
                   </button>
                   <div class="my-1 border-t border-surface-100"></div>
                   <button
+                    role="menuitem"
                     type="button"
                     disabled={!mutationStorageReady || userResourceBusy(user.id)}
                     onclick={(e) => {
                       e.stopPropagation();
                       handleDelete(user);
                     }}
-                    class="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    class="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50 focus:bg-red-50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {t("users.delete")}
                   </button>

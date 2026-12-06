@@ -20,6 +20,14 @@
   let invalid = $state(false);
   let saved = $state(false);
   let error = $state<string | null>(null);
+  let isDirty = $derived(loaded && input !== (savedDomain ?? ""));
+
+  function discardDomain() {
+    input = savedDomain ?? "";
+    invalid = false;
+    saved = false;
+    error = null;
+  }
 
   async function readDomain() {
     const { items } = await listTenantConfigs(type);
@@ -86,13 +94,21 @@
       <label for="default-email-domain" class="block font-semibold text-surface-900">
         {t("signIn.defaultEmailDomain")}
       </label>
-      <StatusPill
-        tone={savedDomain ? "success" : "neutral"}
-        label={savedDomain || t("Disabled")}
-      />
+      <div class="flex flex-wrap items-center gap-2">
+        {#if isDirty}
+          <StatusPill tone="warning" label={t("unsaved.leaveTitle")} />
+        {/if}
+        <StatusPill
+          tone={savedDomain ? "success" : "neutral"}
+          label={savedDomain || t("Disabled")}
+        />
+      </div>
     </div>
     <p id="default-email-domain-hint" class="mt-1 text-sm text-surface-500">
       {t("signIn.defaultEmailDomainHint")}
+    </p>
+    <p class="mt-1 text-xs text-surface-400">
+      {t("signIn.defaultEmailDomainIndependentHint")}
     </p>
     <div class="mt-3 flex flex-wrap items-center gap-3">
       <input
@@ -111,9 +127,14 @@
       {#if !loading && !loaded}
         <Button type="button" onclick={loadDomain}>{t("signIn.defaultEmailDomainRetry")}</Button>
       {:else}
-        <Button type="submit" disabled={loading || saving || input === (savedDomain ?? "")}>
-          {saving ? t("Saving...") : t("Save")}
+        <Button type="submit" disabled={loading || saving || !isDirty}>
+          {saving ? t("Saving...") : t("signIn.saveDefaultEmailDomain")}
         </Button>
+        {#if isDirty}
+          <Button type="button" variant="outline" onclick={discardDomain} disabled={saving}>
+            {t("signIn.discardDefaultEmailDomain")}
+          </Button>
+        {/if}
       {/if}
     </div>
     {#if loading}

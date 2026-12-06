@@ -2,6 +2,7 @@
   import { CopyButton, FeedbackNotice, StatusPill, notification } from '@svadmin/ui';
   import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import ApplicationBrandingTab from "./ApplicationBrandingTab.svelte";
+  import ApplicationGuideTab from "./ApplicationGuideTab.svelte";
   import ApplicationPermissionsTab from "./ApplicationPermissionsTab.svelte";
   import ApplicationSecondaryTabs from "./ApplicationSecondaryTabs.svelte";
   import {
@@ -44,6 +45,7 @@
     getApplicationAccessControl,
     getApplicationConsent,
     getApplicationSignInExperience,
+    getDiscovery,
     listApplications,
     listApplicationBindings,
     listApplicationLogs,
@@ -59,6 +61,7 @@
 
   const allTabs = [
     { value: "settings", labelKey: "detail.settings" },
+    { value: "guide", labelKey: "detail.guide" },
     { value: "roles", labelKey: "detail.roles" },
     { value: "logs", labelKey: "detail.logs" },
     { value: "branding", labelKey: "detail.branding" },
@@ -122,6 +125,11 @@
     organization_required: false,
   });
   let newBinding = $state({ resource_id: "", scope_id: "" });
+  let discovery = $state<{
+    issuer?: string;
+    authorization_endpoint?: string;
+    token_endpoint?: string;
+  } | null>(null);
   let revealedSecret = $state("");
   let applicationMutationLocks = $state<ApplicationLocks>({});
   let mutationStorageReady = $state(false);
@@ -264,7 +272,7 @@
 
   function applicationTabs() {
     if (!application) return allTabs.filter((tab) => tab.value === "settings");
-    const availableTabs = new Set(applicationDetailTabValues(application));
+    const availableTabs = new Set([...applicationDetailTabValues(application), "guide"]);
     return allTabs.filter((tab) => availableTabs.has(tab.value));
   }
 
@@ -398,7 +406,12 @@
   }
 
   async function loadActiveTab(loadContext: ResourceLoadContext, loadTab: string) {
-    if (loadTab === "roles") {
+    if (loadTab === "guide") {
+      const discoveryResponse = await getDiscovery().catch(() => null);
+      if (isCurrentLoad(loadContext)) {
+        discovery = discoveryResponse;
+      }
+    } else if (loadTab === "roles") {
       const roleResponse = await listApplicationRoles(loadContext.resourceId);
       if (isCurrentLoad(loadContext)) roles = collectionItems<AssignmentView>(roleResponse);
     } else if (loadTab === "logs") {
@@ -464,7 +477,7 @@
       initializeApplicationForm(applicationResponse);
       const loadTab = tabFromRoute(
         loadContext.tab,
-        applicationDetailTabValues(applicationResponse),
+        [...applicationDetailTabValues(applicationResponse), "guide"],
         "settings",
       );
       await loadActiveTab(loadContext, loadTab);
@@ -1029,6 +1042,14 @@
         {/if}
       </section>
     </div>
+  {:else if activeTab === "guide"}
+    <ApplicationGuideTab
+      {appId}
+      {application}
+      issuer={discovery?.issuer || ""}
+      authorizationEndpoint={discovery?.authorization_endpoint || ""}
+      tokenEndpoint={discovery?.token_endpoint || ""}
+    />
   {:else if activeTab === "branding"}
     <ApplicationBrandingTab
       {appId}
