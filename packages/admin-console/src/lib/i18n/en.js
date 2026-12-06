@@ -1516,7 +1516,7 @@ export const en = {
   "applications.guide.tabSupabase": "Supabase JS",
   "applications.guide.tabOidc": "OIDC PKCE",
   "applications.guide.tabM2m": "Client Credentials",
-  "applications.guide.tabCurl": "cURL Token Exchange",
+  "applications.guide.tabCurl": "cURL Token Request",
   "applications.guide.copySnippet": "Copy snippet",
   "applications.guide.endpointsNote": "Authorization endpoint: {auth} · Token endpoint: {token}",
   "users.selectAll": "Select all visible users",
