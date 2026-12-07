@@ -645,7 +645,7 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
     }
   }, 45_000);
 
-  test('supports filtering, DetailDrawer, role tabs, lazy zh-CN toggle, ActionPalette, and ConfirmDialog', async () => {
+  test('supports filtering, DetailDrawer, role tabs, lazy zh-CN toggle, quick jump palette, and ConfirmDialog', async () => {
     const { page, pageErrors, unmatchedApiErrors } = await openAuthedPage('en');
     try {
       // 1. Webhooks page: filter search + open/close Create Drawer
@@ -691,7 +691,7 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
       const mainFirstLine = await page.locator('main').innerText();
       expect(mainFirstLine.includes('设置')).toBe(true);
 
-      // 5. Lazy ActionPalette quick jump trigger
+      // 5. Lazy quick jump palette trigger
       await page.locator('[data-quick-jump-trigger]').click();
       await page.getByText('新建应用').first().waitFor({ timeout: 10_000 });
       await page.getByText('新建角色').first().waitFor({ timeout: 5_000 });

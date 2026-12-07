@@ -70,6 +70,7 @@
     "@zenstackhq/orm@3.10.0": "patches/@zenstackhq%2Form@3.10.0.patch",
     "drizzle-orm@0.45.4": "patches/drizzle-orm@0.45.4.patch",
     "@tanstack/svelte-query@6.4.7": "patches/@tanstack%2Fsvelte-query@6.4.7.patch",
-    "bits-ui@2.22.0": "patches/bits-ui@2.22.0.patch"
+    "bits-ui@2.22.0": "patches/bits-ui@2.22.0.patch",
+    "@tanstack/svelte-table@9.3.1": "patches/@tanstack%2Fsvelte-table@9.3.1.patch"
   }
 }

@@ -22,6 +22,16 @@ describe("SVAdmin content primitives", () => {
     expect(capability).toContain("StatusBadge");
   });
 
+  test("quick jump uses a local palette over the shared command primitives", () => {
+    const layout = source("../layouts/AdminLayout.svelte");
+    expect(layout).toContain("#lib/components/QuickJumpPalette.svelte");
+    expect(layout).not.toContain("ActionPalette.svelte");
+    const palette = source("./components/QuickJumpPalette.svelte");
+    expect(palette).toContain("@svadmin/ui/components/ui/command/index.js");
+    expect(palette).toContain("<Command.Dialog");
+    expect(palette).toContain("onExecuteAction");
+  });
+
   test("application-level failures use the shared error surface", () => {
     const errorPage = source("../routes/+error.svelte");
     expect(errorPage).toContain("SystemErrorState");

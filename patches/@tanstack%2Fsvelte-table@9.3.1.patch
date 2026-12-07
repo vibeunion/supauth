@@ -1,0 +1,21 @@
+diff --git a/dist/createTable.d.svelte.ts b/dist/createTable.d.svelte.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..4c2ba1f4d3f1f0d8b1f0a0e2d5c0c2f4c9a1e001
+--- /dev/null
++++ b/dist/createTable.d.svelte.ts
+@@ -0,0 +1 @@
++export * from './createTable.svelte.js';
+diff --git a/dist/createTableHook.d.svelte.ts b/dist/createTableHook.d.svelte.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..4c2ba1f4d3f1f0d8b1f0a0e2d5c0c2f4c9a1e002
+--- /dev/null
++++ b/dist/createTableHook.d.svelte.ts
+@@ -0,0 +1 @@
++export * from './createTableHook.svelte.js';
+diff --git a/dist/createTableState.d.svelte.ts b/dist/createTableState.d.svelte.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..4c2ba1f4d3f1f0d8b1f0a0e2d5c0c2f4c9a1e003
+--- /dev/null
++++ b/dist/createTableState.d.svelte.ts
+@@ -0,0 +1 @@
++export * from './createTableState.svelte.js';

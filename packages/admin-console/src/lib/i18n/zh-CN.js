@@ -27,6 +27,7 @@ export const zhCN = {
   "auth.logoutUnsafeRedirect": "退出登录返回了非同源地址，已停止跳转。",
   "common.loading": "加载中...",
   "common.notAvailable": "暂无",
+  "common.noData": "暂无数据",
   "common.cancel": "取消",
   "common.sectionNavigation": "分区导航",
   "common.filters": "筛选",

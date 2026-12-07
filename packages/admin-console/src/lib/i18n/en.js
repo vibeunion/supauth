@@ -11,6 +11,7 @@ export const en = {
   "auth.logoutUnsafeRedirect": "Sign out returned an unsafe redirect and navigation was stopped.",
   "common.loading": "Loading...",
   "common.notAvailable": "N/A",
+  "common.noData": "No data",
   "common.cancel": "Cancel",
   "common.sectionNavigation": "Section navigation",
   "common.filters": "Filters",

@@ -38,6 +38,7 @@
     resolveConsolePath,
   } from '#lib/navigation.js';
   import type { KeyboardShortcutEntry } from '@svadmin/ui/components/KeyboardShortcutsModal.svelte';
+  import QuickJumpPalette from '#lib/components/QuickJumpPalette.svelte';
   import { initializeAdminAuthProvider, supaoauthAuthProvider } from '#lib/providers/auth.js';
 
   const NAV_COLLAPSED_STORAGE_KEY = 'supaoauth.admin.nav-collapsed.v1';
@@ -682,15 +683,13 @@
 </div>
 
 {#if quickJumpOpen}
-  {#await import('@svadmin/ui/components/ActionPalette.svelte') then actionPaletteModule}
-    {@const ActionPalette = actionPaletteModule.default}
-    <ActionPalette
-      bind:open={quickJumpOpen}
-      actions={quickJumpActions}
-      placeholder={t('layout.quickJumpPlaceholder')}
-      onExecuteAction={handleQuickJumpExecute}
-    />
-  {/await}
+  <QuickJumpPalette
+    bind:open={quickJumpOpen}
+    items={quickJumpActions}
+    placeholder={t('layout.quickJumpPlaceholder')}
+    label={t('layout.quickJump')}
+    onExecuteAction={handleQuickJumpExecute}
+  />
 {/if}
 
 {#if shortcutsOpen}
