@@ -196,6 +196,9 @@ export function resolveConfig(options: InstallSupacloudAppOptions): ResolvedInst
       baseUrl,
       apiUrl,
     ]),
+    // 未显式提供 CORS_ORIGINS 时，安装器只把 base/api 来源作为新路由的默认值，
+    // 并继承已有路由的项目级来源，避免把历史白名单静默收窄。
+    corsOriginsExplicit: csvEntries(configuredCorsOrigins).length > 0,
     edgeRuntimeUpstream: edgeRuntimeUpstream || '127.0.0.1:9090',
     databaseUrl,
     runtimeMode,
@@ -338,7 +341,8 @@ export function userManagedProjectSecrets(config: ResolvedInstallConfig) {
   return [
     // CORS 是项目级通用运行时配置；其余 SupAuth 管理配置使用 Function
     // 专属变量，避免与 SupaCloud 的系统托管名称空间冲突。
-    ...(config.corsOrigins.length > 0
+    // 仅在用户显式配置 CORS_ORIGINS 时写入，否则保留项目既有白名单。
+    ...(config.corsOriginsExplicit && config.corsOrigins.length > 0
       ? [{ name: 'CORS_ORIGINS', value: config.corsOrigins.join(',') }]
       : []),
   ];

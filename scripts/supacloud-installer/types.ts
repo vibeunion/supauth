@@ -109,6 +109,7 @@ export interface ResolvedInstallConfig {
   siteUrl: string;
   apiUrl: string;
   corsOrigins: string[];
+  corsOriginsExplicit: boolean;
   edgeRuntimeUpstream: string;
   databaseUrl: string;
   runtimeMode: string;

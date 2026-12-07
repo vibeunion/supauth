@@ -175,6 +175,7 @@ export async function installSupacloudApp(options: InstallSupacloudAppOptions = 
       runtimeUrl: config.runtimeUrl,
       apiUrl: config.apiUrl,
       corsOrigins: config.corsOrigins,
+      inheritExistingCors: !config.corsOriginsExplicit,
       edgeRuntimeUpstream: config.edgeRuntimeUpstream,
     });
     steps.push({ name: 'gateway-routes', status: 'done', detail: gatewayRouteDetail(config) });

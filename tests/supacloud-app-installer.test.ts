@@ -1634,7 +1634,9 @@ describe('SupaCloud app installer', () => {
       },
     });
 
-    const gatewayCalls = calls.filter((call) => call.path === '/v1/projects/project_123/gateway/routes').map(call => ({ ...call, body: decodeGatewayRoute(call.body) }));
+    const gatewayCalls = calls
+      .filter((call) => call.path === '/v1/projects/project_123/gateway/routes' && call.body)
+      .map(call => ({ ...call, body: decodeGatewayRoute(call.body) }));
     const hostedGatewayCall = gatewayCalls.find((call) => call.body?.id === 'supauth-function-hosted');
     const customUiFallbackCall = gatewayCalls.find((call) => call.body?.id === 'supauth-function-custom-ui-fallback');
     const logoutGatewayCall = gatewayCalls.find((call) => call.body?.id === 'supauth-function-logout');
@@ -1930,6 +1932,98 @@ describe('SupaCloud app installer', () => {
     expect(proxyRoutes.every((route) => route.upstream === '127.0.0.1:9005')).toBe(true);
     expect(proxyRoutes.every((route) => !('headers' in route))).toBe(true);
     expect(redirectRoutes).toHaveLength(2);
+  });
+
+  it('inherits existing gateway route CORS when CORS_ORIGINS is not configured', async () => {
+    const { root, artifactDir } = createFixture();
+    const routeBodies: Record<string, unknown>[] = [];
+    const projectSecretPushes: unknown[] = [];
+
+    const result = await installSupacloudApp({
+      root,
+      artifactDir,
+      ...requiredOptions,
+      gatewayAdminToken: 'admin-token',
+      baseUrl: 'https://auth.example.test',
+      apiUrl: 'https://auth-api.example.test',
+      skipMigration: true,
+      skipMigrationVerify: true,
+      skipFunctionDeploy: true,
+      skipDirectVerify: true,
+      fetchImpl: async (input, init) => {
+        const url = new URL(String(input));
+        if (url.pathname === '/v1/projects/project_123/config/auth') {
+          return Response.json({ site_url: 'https://auth.example.test' });
+        }
+        if (url.pathname === '/v1/projects/project_123/secrets') {
+          projectSecretPushes.push(parseJson(String(init?.body)));
+        }
+        if (url.pathname === '/v1/projects/project_123/gateway/routes') {
+          if (!init?.method || init.method === 'GET') {
+            return Response.json({
+              routes: [
+                { id: 'supauth-function-hosted', cors: ['https://www.example.test', 'https://auth.example.test'] },
+                { id: 'supauth-api', cors: 'https://zj.example.test,https://auth.example.test' },
+              ],
+            });
+          }
+          routeBodies.push(parseJsonRecord(String(init?.body)));
+        }
+        return new Response('{}', { status: 200 });
+      },
+    });
+
+    const hosted = routeBodies.find((route) => route["id"] === 'supauth-function-hosted');
+    const api = routeBodies.find((route) => route["id"] === 'supauth-api');
+    expect(result.ok).toBe(true);
+    // 派生来源在前的稳定合并；历史白名单不会被静默收窄。
+    expect(hosted?.["cors"]).toEqual(['https://auth.example.test', 'https://auth-api.example.test', 'https://www.example.test']);
+    expect(api?.["cors"]).toEqual(['https://auth.example.test', 'https://auth-api.example.test', 'https://zj.example.test']);
+    // 未显式声明时不得改写项目级 CORS secret。
+    expect(projectSecretPushes).toEqual([]);
+  });
+
+  it('lets an explicit CORS_ORIGINS override existing gateway route origins without reading them', async () => {
+    const { root, artifactDir } = createFixture();
+    const routeBodies: Record<string, unknown>[] = [];
+    const gatewayGets: string[] = [];
+    const projectSecretPushes: unknown[] = [];
+
+    const result = await installSupacloudApp({
+      root,
+      artifactDir,
+      ...requiredOptions,
+      gatewayAdminToken: 'admin-token',
+      baseUrl: 'https://auth.example.test',
+      corsOrigins: 'https://only.example.test',
+      skipMigration: true,
+      skipMigrationVerify: true,
+      skipFunctionDeploy: true,
+      skipDirectVerify: true,
+      fetchImpl: async (input, init) => {
+        const url = new URL(String(input));
+        if (url.pathname === '/v1/projects/project_123/config/auth') {
+          return Response.json({ site_url: 'https://auth.example.test' });
+        }
+        if (url.pathname === '/v1/projects/project_123/secrets') {
+          projectSecretPushes.push(parseJson(String(init?.body)));
+        }
+        if (url.pathname === '/v1/projects/project_123/gateway/routes') {
+          if (!init?.method || init.method === 'GET') {
+            gatewayGets.push(url.pathname);
+            return Response.json({ routes: [{ id: 'supauth-function-hosted', cors: ['https://www.example.test'] }] });
+          }
+          routeBodies.push(parseJsonRecord(String(init?.body)));
+        }
+        return new Response('{}', { status: 200 });
+      },
+    });
+
+    const hosted = routeBodies.find((route) => route["id"] === 'supauth-function-hosted');
+    expect(result.ok).toBe(true);
+    expect(gatewayGets).toEqual([]);
+    expect(hosted?.["cors"]).toEqual(['https://only.example.test', 'https://auth.example.test']);
+    expect(projectSecretPushes).toEqual([[{ name: 'CORS_ORIGINS', value: 'https://only.example.test,https://auth.example.test' }]]);
   });
 
   it('rejects wildcard CORS when gateway credentials are enabled', async () => {

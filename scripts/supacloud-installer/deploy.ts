@@ -201,6 +201,51 @@ const preservedRuntimeRoutes = [
   { id: 'supauth-runtime-functions', path: ['/functions/v1*'] },
 ] as const;
 
+function normalizeCorsOrigins(value: unknown): string[] {
+  if (isUnknownArray(value)) {
+    return value.filter((origin): origin is string => typeof origin === 'string' && origin.trim().length > 0);
+  }
+  if (typeof value === 'string') {
+    return value.split(',').map((origin) => origin.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+// 派生来源在前、既有来源在后；去重保持稳定顺序，避免重复执行时改动路由内容。
+export function mergeCorsOrigins(derived: string[], inherited?: string[]) {
+  const merged: string[] = [];
+  const seen = new Set<string>();
+  for (const origin of [...derived, ...(inherited ?? [])]) {
+    const trimmed = origin.trim();
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    merged.push(trimmed);
+  }
+  return merged;
+}
+
+// 读取项目已有网关路由的 CORS 配置；用户未显式指定 CORS_ORIGINS 时用它继承历史白名单。
+export async function existingGatewayRouteCors(
+  client: SupacloudClient,
+  projectRef: string,
+): Promise<Record<string, string[]>> {
+  const inherited: Record<string, string[]> = {};
+  try {
+    const response = await client.request(`/v1/projects/${projectRef}/gateway/routes`);
+    const payload: unknown = await response.json().catch(() => null);
+    const routes = isRecord(payload) && isUnknownArray(payload["routes"]) ? payload["routes"] : [];
+    for (const route of routes) {
+      if (!isRecord(route) || typeof route["id"] !== 'string') continue;
+      const origins = normalizeCorsOrigins(route["cors"]);
+      if (origins.length > 0) inherited[route["id"]] = origins;
+    }
+  } catch {
+    // 读不到既有路由时退化为派生来源，不阻塞安装。
+    return {};
+  }
+  return inherited;
+}
+
 async function upsertGatewayRoute(input: {
   client: SupacloudClient;
   projectRef: string;
@@ -208,6 +253,7 @@ async function upsertGatewayRoute(input: {
   host: string;
   path: string[];
   corsOrigins: string[];
+  inheritedCors: Record<string, string[]>;
   edgeRuntimeUpstream: string;
   upstreamHostHeader?: string;
   priority: number;
@@ -222,7 +268,7 @@ async function upsertGatewayRoute(input: {
       rewrite_uri: '/functions/v1/supauth{http.request.uri.path}',
       priority: input.priority,
       enabled: true,
-      cors: input.corsOrigins,
+      cors: mergeCorsOrigins(input.corsOrigins, input.inheritedCors[input.id]),
       ...(input.upstreamHostHeader ? { headers: { Host: input.upstreamHostHeader } } : {}),
     }),
   });
@@ -281,15 +327,21 @@ export async function configureGatewayRoutes(input: {
   runtimeUrl: string;
   apiUrl: string;
   corsOrigins: string[];
+  inheritExistingCors?: boolean;
   edgeRuntimeUpstream: string;
 }) {
   const host = hostnameFromUrl(input.baseUrl);
-  if (!host) throw new Error('SUPAUTH_PUBLIC_URL or SUPAUTH_INSTALLED_BASE_URL is required for gateway route binding');
+  if (!host) throw new Error('SUPAUTH_PUBLIC_URL or SUPACLOUD_INSTALLED_BASE_URL is required for gateway route binding');
   const upstreamHostHeader = isLoopbackManagementUpstream(input.edgeRuntimeUpstream) ? host : undefined;
+  // 只有用户未显式指定 CORS_ORIGINS 时才继承既有路由来源，避免静默收窄白名单。
+  const inheritedCors = input.inheritExistingCors === false
+    ? {}
+    : await existingGatewayRouteCors(input.client, input.projectRef);
   const routeDefaults = {
     client: input.client,
     projectRef: input.projectRef,
     corsOrigins: input.corsOrigins,
+    inheritedCors,
     edgeRuntimeUpstream: input.edgeRuntimeUpstream,
     ...definedStringOptions({ upstreamHostHeader }),
   };

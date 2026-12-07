@@ -291,14 +291,16 @@ bun run install:supacloud
 输出。Admin SPA 会随同一个多文件 Function bundle 发布到
 `admin-console/build/**`，浏览器继续通过同源 `/api` 调用 BFF。
 
-生产安装还必须注意两项 env（否则会出现“看起来成功、实际路由未覆盖”的偏差）：
+生产安装还需注意以下两项 env:
 
 - `SUPACLOUD_GATEWAY_ADMIN_TOKEN`：未提供时 `gateway-routes` 步骤会被跳过并产生告警，
   `/api/*`、`/oauth/*`、`/account*`、`/claim*` 等托管路由只能靠历史绑定。提供 admin 级 token 后
   安装器会按固定 id 幂等 upsert 并校验这些路由（已实测：重复执行时路由内容零差异）。
-- `CORS_ORIGINS`：SupaCloud 网关路由的 CORS 白名单由该变量 + `SUPAUTH_PUBLIC_URL` +
-  `SUPAUTH_API_URL` 推导。省略它会将既有 5 个来源收窄为 2 个（丢失 `www.*`/`zj.*`/`fa.*`），
-  因此生产 env 必须显式列出全部浏览器来源。
+- `CORS_ORIGINS`：**可选**。默认（不设置）安装器会把 `SUPAUTH_PUBLIC_URL` /
+  `SUPAUTH_API_URL` 作为新路由的默认来源，并自动继承每条既有网关路由的现有白名单，
+  同时不改写项目级 `CORS_ORIGINS` secret，因此重复部署不会再把历史来源收窄。
+  只有需要新增或收窄来源时才显式列出，此时它以“完整覆盖”语义生效，无需再重复列出
+  base/api 来源。
 
 同时启动本地开发 function shim 和 admin console：
 
