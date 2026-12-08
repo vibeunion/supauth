@@ -18,6 +18,7 @@ const FAIL_CLOSED_CAPABILITY_SOURCES = {
   gotrue_client_credentials: 'gotrue',
   gotrue_id_token_custom_claims: 'gotrue',
   gotrue_oauth_client_ownership: 'gotrue',
+  gotrue_admin_generate_link: 'gotrue',
   supacloud_identity_analytics_v1: 'supacloud',
   supacloud_webhook_metrics_v1: 'supacloud',
 } as const satisfies Record<string, CapabilitySource>;

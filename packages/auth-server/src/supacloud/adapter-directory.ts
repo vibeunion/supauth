@@ -65,6 +65,17 @@ export function createDirectoryOperations(transport: SupaCloudAdapterTransport) 
       });
     },
 
+    async generateUserActionLink(userId: string, data: Record<string, unknown>) {
+      return transport.requestCapability(
+        `/v1/projects/${transport.projectRef}/auth/users/${pathSegment(userId)}/action-link`,
+        'gotrue_admin_generate_link',
+        {
+          method: 'POST',
+          body: JSON.stringify(data),
+        },
+      );
+    },
+
     async listUserSessions(_userId: string) {
       throw capabilityUnavailable('gotrue_admin_user_sessions');
     },

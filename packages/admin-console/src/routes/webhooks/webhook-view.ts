@@ -1,3 +1,4 @@
+import type { AdminEndpointResult } from "@supauth/shared";
 import { t } from "#lib/i18n.js";
 import type { WebhookDeliveryView, WebhookView } from "#lib/management-view-types.js";
 
@@ -5,6 +6,7 @@ export interface DiagnosticState {
   logs: WebhookDeliveryView[];
   last: WebhookDeliveryView | null;
   failures: number;
+  metrics?: AdminEndpointResult<"getWebhookMetrics"> | null;
   loading: boolean;
   loaded: boolean;
   pending: boolean;

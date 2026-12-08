@@ -19,7 +19,10 @@ const accountCenterValueSchema = Type.Object({
   delete_account_url: optionalNullableString,
 });
 const captchaValueSchema = Type.Object({
-  provider: optionalString, secret: optionalString, secret_configured: optionalBoolean,
+  provider: optionalString,
+  site_key: optionalString,
+  secret: optionalString,
+  secret_configured: optionalBoolean,
 });
 const blocklistValueSchema = Type.Object({
   allowed_email_domains: optionalStrings, blocked_email_domains: optionalStrings,

@@ -3,6 +3,11 @@
 import { type TUnsafe } from '@sinclair/typebox';
 import { JsonObjectSchema, JsonValueSchema, StringKeySchema, Type, type Static, type TSchema } from './schema.js';
 import { LoginEmailDomainSchema } from './login-email-domain.js';
+import { LegalConfigSchema } from './legal-config.js';
+import { SignInThemeConfigSchema, SignInThemeModeSchema } from './theme-config.js';
+
+export { SignInThemeConfigSchema, SignInThemeModeSchema };
+export type { SignInThemeConfig, SignInThemeMode } from './theme-config.js';
 
 // Application types
 export const ApplicationTypeSchema = Type.Union([
@@ -186,11 +191,58 @@ export const PublicSignInConnectorSchema = Type.Object({
 });
 export type PublicSignInConnector = Static<typeof PublicSignInConnectorSchema>;
 
+export const PublicCaptchaConfigSchema = Type.Object({
+  enabled: Type.Boolean(),
+  provider: Type.String(),
+  site_key: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+});
+export type PublicCaptchaConfig = Static<typeof PublicCaptchaConfigSchema>;
+
+export const PublicEnterpriseSsoDomainSchema = Type.Object({
+  domain: Type.String(),
+  connector_id: Type.String(),
+  name: Type.String(),
+  protocol: Type.Union([Type.Literal('oidc'), Type.Literal('saml')]),
+});
+export type PublicEnterpriseSsoDomain = Static<typeof PublicEnterpriseSsoDomainSchema>;
+
+export const PublicProfileFieldSchema = Type.Object({
+  key: Type.String(),
+  name: Type.String(),
+  label: Type.Optional(Type.String()),
+  type: Type.Optional(Type.String()),
+  required: Type.Optional(Type.Boolean()),
+  placeholder: Type.Optional(Type.String()),
+  options: Type.Optional(Type.Array(Type.String())),
+});
+export type PublicProfileField = Static<typeof PublicProfileFieldSchema>;
+
+export const PublicOrganizationBrandingSchema = Type.Object({
+  organization_id: Type.String(),
+  name: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  logo_url: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  dark_logo_url: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  favicon_url: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  primary_color: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  page_title: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  background_url: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  button_label: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  custom_css: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+});
+export type PublicOrganizationBranding = Static<typeof PublicOrganizationBrandingSchema>;
+
 export const PublicEffectiveSignInExperienceSchema = Type.Composite([
   EffectiveSignInExperienceSchema,
   Type.Object({
     connectors: Type.Optional(Type.Array(PublicSignInConnectorSchema)),
     default_email_domain: Type.Optional(LoginEmailDomainSchema),
+    captcha: Type.Optional(PublicCaptchaConfigSchema),
+    enterprise_sso_domains: Type.Optional(Type.Array(PublicEnterpriseSsoDomainSchema)),
+    profile_fields: Type.Optional(Type.Array(PublicProfileFieldSchema)),
+    legal: Type.Optional(LegalConfigSchema),
+    organization_branding: Type.Optional(PublicOrganizationBrandingSchema),
+    organization_mfa_required: Type.Optional(Type.Boolean()),
+    theme: Type.Optional(SignInThemeConfigSchema),
   }),
 ]);
 export type PublicEffectiveSignInExperience = Static<typeof PublicEffectiveSignInExperienceSchema>;

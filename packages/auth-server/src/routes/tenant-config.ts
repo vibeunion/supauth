@@ -58,7 +58,15 @@ function assertSafeExternalDeleteUrls(accountCenterValue: unknown) {
 export const tenantConfigRoutes = defineHttpOperations({ prefix: '/v1/tenant-config' }, {
   getRoot: defineHttpOperation('GET', '/', async ({ query }) => {
     const input = decodeConfigurationInput('listTenantConfigs', { query });
-    const items = await tenantConfigRepo.listTenantConfigs(input.query?.type);
+    const rawItems = await tenantConfigRepo.listTenantConfigs(input.query?.type);
+    const items = rawItems.filter((item) => {
+      const configType = 'configType' in item && typeof item.configType === 'string'
+        ? item.configType
+        : 'config_type' in item && typeof item.config_type === 'string'
+          ? item.config_type
+          : '';
+      return allowedTypes.has(configType) || configType === 'custom_ui_assets';
+    });
     return { items: withoutSecrets(items), total: items.length, page: 1, limit: items.length || 50 };
   }, configurationContract('listTenantConfigs', {
     detail: { summary: 'List tenant UX configuration records', tags: ['Tenant Config'] },

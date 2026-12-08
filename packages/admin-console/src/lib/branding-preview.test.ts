@@ -40,7 +40,7 @@ describe('branding asset previews', () => {
     expect(editor).toContain("onerror={() => markPreviewUnavailable('favicon')}");
     expect(editor).toContain('h-16 w-full max-w-xs items-center overflow-hidden');
     expect(editor).toContain('h-10 w-10 items-center justify-center overflow-hidden');
-    expect(editor.match(/role="status">\{t\('signIn\.brandingPreviewUnavailable'\)\}<\/p>/g)).toHaveLength(3);
+    expect(editor.match(/role="status">\{t\('signIn\.brandingPreviewUnavailable'\)\}<\/p>/g)).toHaveLength(2);
   });
 
   test('provides English and Chinese feedback for an unavailable saved image', () => {

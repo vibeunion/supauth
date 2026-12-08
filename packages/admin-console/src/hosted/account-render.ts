@@ -14,6 +14,8 @@ export interface AccountProfileElements {
   emailInput: HTMLInputElement;
   phoneInput: HTMLInputElement;
   moduleGrid: HTMLElement;
+  customProfileDetails?: HTMLElement | null;
+  customProfileInputs?: HTMLElement | null;
 }
 
 export function applyAccountBrandingDom(
@@ -76,6 +78,46 @@ export function displayAccountUserDom(
   elements.profileNameInput.value = name || '';
   elements.emailInput.value = user.email || '';
   elements.phoneInput.value = user.phone || '';
+
+  const standardFields = new Set(['id', 'email', 'phone', 'name']);
+  const customFields = (config.profile?.fields || []).filter((f) => f && !standardFields.has(f));
+  if (elements.customProfileDetails) {
+    elements.customProfileDetails.replaceChildren();
+    for (const fieldName of customFields) {
+      const row = document.createElement('div');
+      row.className = 'profile-row';
+      row.dataset['profileField'] = fieldName;
+      const labelEl = document.createElement('span');
+      labelEl.className = 'profile-label';
+      labelEl.textContent = fieldName;
+      const valEl = document.createElement('span');
+      valEl.className = 'profile-value';
+      const rawVal = metadata[fieldName];
+      valEl.textContent = rawVal === undefined || rawVal === null || rawVal === '' ? '-' : String(rawVal);
+      row.appendChild(labelEl);
+      row.appendChild(valEl);
+      elements.customProfileDetails.appendChild(row);
+    }
+  }
+  if (elements.customProfileInputs) {
+    elements.customProfileInputs.replaceChildren();
+    if (customFields.length > 0 && config.profile?.edit_mode === 'editable') {
+      elements.customProfileInputs.hidden = false;
+      for (const fieldName of customFields) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.dataset['customProfileField'] = fieldName;
+        input.placeholder = fieldName;
+        input.setAttribute('aria-label', fieldName);
+        const rawVal = metadata[fieldName];
+        input.value = rawVal === undefined || rawVal === null ? '' : String(rawVal);
+        elements.customProfileInputs.appendChild(input);
+      }
+    } else {
+      elements.customProfileInputs.hidden = true;
+    }
+  }
+
   elements.profileDetails.classList.add('active');
   if (config.profile && config.profile.edit_mode === 'editable') {
     elements.profileForm.classList.add('active');

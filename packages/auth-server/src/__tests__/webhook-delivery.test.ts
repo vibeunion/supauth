@@ -116,7 +116,8 @@ describe('Webhook delivery — SUPPORTED_WEBHOOK_EVENTS', () => {
     expect(WEBHOOK_EVENT_CATALOG.find((entry) => entry.type === 'application.created')?.guarantee).toBe('post_mutation');
     expect(WEBHOOK_EVENT_CATALOG.find((entry) => entry.type === 'connector.updated')?.guarantee).toBe('post_mutation');
     expect(WEBHOOK_EVENT_CATALOG.find((entry) => entry.type === 'org_template.created')?.guarantee).toBe('post_mutation');
-    expect(SUPPORTED_WEBHOOK_EVENTS).not.toContain('user.signed_in');
+    expect(WEBHOOK_EVENT_CATALOG.find((entry) => entry.type === 'user.signed_in')?.guarantee).toBe('post_mutation');
+    expect(SUPPORTED_WEBHOOK_EVENTS).toContain('user.signed_in');
     expect(SUPPORTED_WEBHOOK_EVENTS).not.toContain('application.secret_created');
   });
 

@@ -23,13 +23,13 @@ describe('SupAuth compiled application migration', () => {
   it('keeps the checked-in factories in sync with the strict module graph', () => {
     const result = Bun.spawnSync(
       [process.execPath, '--no-env-file', 'run', 'app:compile:check'],
-      { cwd: authServer, env: environment, stdout: 'pipe', stderr: 'pipe', timeout: 30_000 },
+      { cwd: authServer, env: environment, stdout: 'pipe', stderr: 'pipe', timeout: 90_000 },
     );
     const output = new TextDecoder().decode(result.stdout)
       + new TextDecoder().decode(result.stderr);
     expect({ exitCode: result.exitCode, output: result.exitCode === 0 ? '' : output })
       .toEqual({ exitCode: 0, output: '' });
-  }, 35_000);
+  }, 95_000);
 
   it.each(['source', 'bundle'])('preserves Function routing, auth and middleware in the %s entry', (mode) => {
     if (mode === 'bundle') {

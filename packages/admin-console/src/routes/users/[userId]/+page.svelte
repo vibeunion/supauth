@@ -21,6 +21,7 @@
   import {
     assignRole,
     deleteUser,
+    generateUserActionLink,
     getUser,
     getUserPermissions,
     getUserRoles,
@@ -52,6 +53,7 @@
     "gotrue_admin_user_sessions",
     "gotrue_admin_identity_unlink",
     "gotrue_admin_oauth_grants",
+    "gotrue_admin_generate_link",
   ];
 
   let user = $state<UserView | null>(null);
@@ -70,6 +72,10 @@
   let loading = $state(true);
   let error = $state<unknown>(null);
   let saving = $state(false);
+  let actionLinkType = $state<"recovery" | "magiclink">("recovery");
+  let actionLinkRedirectTo = $state("");
+  let generatedActionLink = $state<string | null>(null);
+  let generatingLink = $state(false);
   let activeTab = $derived(
     tabFromRoute(page.params.tab, tabValues, "settings"),
   );
@@ -279,6 +285,26 @@
     }
   }
 
+  async function handleGenerateActionLink() {
+    if (!userId || generatingLink) return;
+    generatingLink = true;
+    generatedActionLink = null;
+    error = null;
+    try {
+      const trimmedRedirect = actionLinkRedirectTo.trim();
+      const result = await generateUserActionLink(userId, {
+        type: actionLinkType,
+        ...(trimmedRedirect ? { redirect_to: trimmedRedirect } : {}),
+      });
+      generatedActionLink = result.action_link;
+      notification.success(t("users.detail.actionLinkGenerated"));
+    } catch (requestError) {
+      error = requestError;
+    } finally {
+      generatingLink = false;
+    }
+  }
+
   async function handleAssignUserRole() {
     if (saving || !assignRoleId) return;
     saving = true;
@@ -454,6 +480,49 @@
             </p>
           {/each}
         </div>
+      </DataPanel>
+      <DataPanel
+        title={t("users.detail.actionLinkTitle")}
+        description={t("users.detail.actionLinkDescription")}
+        headingLevel="h3"
+      >
+        {#if capabilities["gotrue_admin_generate_link"]?.available}
+          <div class="mt-3 space-y-3">
+            <div>
+              <label for="action-link-type" class="mb-1 block text-xs font-medium text-surface-600">
+                {t("users.detail.actionLinkType")}
+              </label>
+              <select id="action-link-type" bind:value={actionLinkType} class="w-full text-sm">
+                <option value="recovery">recovery</option>
+                <option value="magiclink">magiclink</option>
+              </select>
+            </div>
+            <div>
+              <label for="action-link-redirect" class="mb-1 block text-xs font-medium text-surface-600">
+                {t("Redirect URI")}
+              </label>
+              <input id="action-link-redirect" bind:value={actionLinkRedirectTo} placeholder="https://app.example.com/auth/callback" class="w-full text-sm font-mono" />
+            </div>
+            <button
+              type="button"
+              disabled={generatingLink}
+              onclick={handleGenerateActionLink}
+              class="rounded-lg bg-brand-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+            >
+              {generatingLink ? t("Loading...") : t("users.detail.generateActionLink")}
+            </button>
+            {#if generatedActionLink}
+              <div class="flex items-center justify-between gap-2 rounded-lg border border-surface-200 bg-surface-50 p-2.5">
+                <code class="truncate text-xs text-surface-800">{generatedActionLink}</code>
+                <CopyButton value={generatedActionLink} description={t("users.detail.actionLinkTitle")} />
+              </div>
+            {/if}
+          </div>
+        {:else}
+          <p class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            {t("users.detail.actionLinkUnavailable")}
+          </p>
+        {/if}
       </DataPanel>
       <section class="lg:col-span-2">
         <SectionHeader

@@ -150,6 +150,20 @@ export function createPlatformOperations(transport: SupaCloudAdapterTransport) {
       });
     },
 
+    async getWebhookMetrics(webhookId: string, params: Record<string, unknown> = {}) {
+      return transport.requestCapability(
+        `/v1/projects/${transport.projectRef}/webhooks/${pathSegment(webhookId)}/metrics${queryString(params)}`,
+        'supacloud_webhook_metrics_v1',
+      );
+    },
+
+    async getIdentityAnalytics(params: Record<string, unknown> = {}) {
+      return transport.requestCapability(
+        `/v1/projects/${transport.projectRef}/analytics/identity${queryString(params)}`,
+        'supacloud_identity_analytics_v1',
+      );
+    },
+
     async listTenantMembers(params: Record<string, unknown> = {}) {
       return transport.requestCapability(`/v1/projects/${transport.projectRef}/collaborators${queryString(params)}`, 'tenant_collaborators_v1');
     },

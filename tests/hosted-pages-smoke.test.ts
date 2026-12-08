@@ -309,7 +309,7 @@ describeHostedSmoke('Hosted end-user pages Chromium E2E smoke suite', () => {
     return { page, pageErrors, cspViolations, unmatchedApiErrors };
   }
 
-  test('renders all 5 hosted pages cleanly at desktop and mobile viewports under strict CSP', async () => {
+  test('renders all 6 hosted pages cleanly at desktop and mobile viewports under strict CSP', async () => {
     const pages: ReadonlyArray<{
       path: string;
       waitFor: string;
@@ -320,6 +320,7 @@ describeHostedSmoke('Hosted end-user pages Chromium E2E smoke suite', () => {
       { path: '/account.html?lang=zh-CN', waitFor: '#load-account', desktopShot: 'account.png', mobileShot: 'mobile-account.png' },
       { path: '/change-password.html?lang=zh-CN', waitFor: '#password-policy-hint', desktopShot: 'change-password.png' },
       { path: '/claim.html?lang=zh-CN', waitFor: '#claim-title', desktopShot: 'claim.png' },
+      { path: '/invite.html?lang=zh-CN&org_id=org-one&invitation_id=inv-one&token=tok-one&org_name=Acme', waitFor: '#invite-heading', desktopShot: 'invite.png' },
     ];
 
     for (const [label, viewport] of [
@@ -398,7 +399,7 @@ describeHostedSmoke('Hosted end-user pages Chromium E2E smoke suite', () => {
     }
   });
 
-  test('supports live #language switching on change-password.html, authorize.html, and claim.html', async () => {
+  test('supports live #language switching on change-password.html, authorize.html, claim.html, and invite.html', async () => {
     const { page, pageErrors, cspViolations, unmatchedApiErrors } = await openHostedPage();
     try {
       await page.goto(`${baseUrl}/change-password.html?lang=zh-CN`, { waitUntil: 'networkidle' });
@@ -417,6 +418,11 @@ describeHostedSmoke('Hosted end-user pages Chromium E2E smoke suite', () => {
       await page.goto(`${baseUrl}/claim.html?lang=zh-CN`, { waitUntil: 'networkidle' });
       await page.locator('#language').selectOption('en');
       await page.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 5_000 });
+
+      await page.goto(`${baseUrl}/invite.html?lang=zh-CN&org_id=org-one&invitation_id=inv-one&token=tok-one&org_name=Acme`, { waitUntil: 'networkidle' });
+      await page.locator('#language').selectOption('en');
+      await page.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 5_000 });
+      expect((await page.locator('#invite-heading').textContent())?.trim()).toBe('Organization Invitation');
 
       expect(unmatchedApiErrors).toEqual([]);
       expect(cspViolations).toEqual([]);

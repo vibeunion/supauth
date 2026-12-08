@@ -140,6 +140,21 @@ export class WebhookController {
     return routeEffect(() => webhookRoutes.operations.getByWebhookIdLogs.invoke(ctx));
   }
 
+  @Get("/:webhookId/metrics", {
+    parse: 'none',
+    effect: {
+      required: true,
+      errors: [{ tag: 'RouteFailure', status: 500, code: 'internal_error' }],
+      dependencies: [],
+      retry: 'none',
+    },
+    contract: { body: 'domain', response: 'native-json', evidence: "src/routes/webhooks.ts#getByWebhookIdMetrics" },
+    aspects: [adminHttpAspect],
+  })
+  getByWebhookIdMetrics(ctx: HttpInvocation): Effect.Effect<Response, RouteFailure, never> {
+    return routeEffect(() => webhookRoutes.operations.getByWebhookIdMetrics.invoke(ctx));
+  }
+
   @Put("/:webhookId", {
     parse: 'none',
     effect: {

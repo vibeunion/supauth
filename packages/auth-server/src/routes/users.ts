@@ -234,6 +234,15 @@ export const userRoutes = defineHttpOperations({ prefix: '/v1/users' }, {
   }, managementContract("POST", "/v1/users/:userId/mfa/:factorId/reset", {
     detail: { summary: 'Reset user MFA factor', tags: ['Users', 'Account Center'] },
   })),
+  postByUserIdActionLink: defineHttpOperation('POST', '/:userId/action-link', async ({ params, body }) => {
+    const payload = decodeEndpointBody('generateUserActionLink', body);
+    const result = await adapter.generateUserActionLink(params.userId, payload);
+    // Do not log or persist the one-time action_link/token in audit details.
+    await audit('user.action_link.generate', 'user', params.userId, { type: payload.type });
+    return decodeEndpointResponse('generateUserActionLink', result);
+  }, managementContract("POST", "/v1/users/:userId/action-link", {
+    detail: { summary: 'Generate one-time recovery or magic link through GoTrue', tags: ['Users'] },
+  })),
   getByUserIdPermissions: defineHttpOperation('GET', '/:userId/permissions', async ({ params, query }) => {
     const input = decodeEndpointInput('getUserPermissions', { params, query });
     const orgId = input.query?.org_id;

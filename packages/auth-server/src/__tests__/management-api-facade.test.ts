@@ -330,7 +330,9 @@ describe('SupaCloud Management API facade routes', () => {
     expect(body.catalog.find((entry) => entry.type === 'organization.created')?.guarantee).toBe('transactional');
     expect(body.catalog.find((entry) => entry.type === 'organization.member_updated')?.guarantee).toBe('transactional');
     expect(body.catalog.find((entry) => entry.type === 'user.created')?.guarantee).toBe('post_mutation');
-    expect(body.events).not.toContain('user.signed_in');
+    expect(body.catalog.find((entry) => entry.type === 'user.signed_in')?.guarantee).toBe('post_mutation');
+    expect(body.events).toContain('user.signed_in');
+    expect(body.events).not.toContain('application.secret_created');
     expect(calls).toHaveLength(0);
   });
 
@@ -339,7 +341,7 @@ describe('SupaCloud Management API facade routes', () => {
     const app = new Elysia().use(operationTestPlugin(webhookRoutes));
     const invalidPayload = JSON.stringify({
       url: 'https://receiver.example.test/hook',
-      events: ['user.signed_in'],
+      events: ['application.secret_created'],
     });
 
     const created = await app.handle(new Request('http://supauth.local/v1/webhooks', {

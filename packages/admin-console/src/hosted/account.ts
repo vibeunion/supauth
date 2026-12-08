@@ -27,6 +27,7 @@ import {
 } from './account-render.js';
 import { detectHostedLocale, HOSTED_LOCALE_STORAGE_KEY, normalizeHostedLocale } from './locale.js';
 import { applyInitialAccountLocaleDom, createAccountTranslator, type AccountMessageKey } from './account-messages.js';
+import { applyResolvedVisualTheme } from './theme-and-strength.js';
 
 let currentLocale = detectHostedLocale('zh-CN');
 let t = createAccountTranslator(currentLocale);
@@ -50,6 +51,8 @@ const profilePhone = requiredElement("#profile-phone", "span");
 const profileId = requiredElement("#profile-id", "span");
 const profileName = requiredElement("#profile-name", "span");
 const profileNameInput = requiredElement("#profile-name-input", "input");
+const customProfileDetails = document.getElementById("custom-profile-details");
+const customProfileInputs = document.getElementById("custom-profile-inputs");
 const moduleGrid = requiredElement("#module-grid", "div");
 const accountPanel = requiredElement("#account-panel", "section");
 const accountSectionGrid = requiredElement('.account-section-grid', 'section');
@@ -273,6 +276,8 @@ function displayUser(user: AccountUser) {
     emailInput,
     phoneInput,
     moduleGrid,
+    customProfileDetails,
+    customProfileInputs,
   });
 }
 
@@ -411,12 +416,20 @@ async function saveProfile(event: Event) {
     setMessage('error', t('enterDisplayName'));
     return;
   }
+  const profilePayload: Record<string, string> = { name };
+  if (customProfileInputs) {
+    customProfileInputs.querySelectorAll<HTMLInputElement>('input[data-custom-profile-field]').forEach((input) => {
+      const key = input.dataset['customProfileField'];
+      const val = input.value.trim();
+      if (key && val) profilePayload[key] = val;
+    });
+  }
   const saveButton = requiredElement("#save-profile", "button");
   saveButton.disabled = true;
   try {
     const data = await accountFetch('/account/profile', accountResponses.user, {
       method: 'PATCH',
-      body: JSON.stringify({ data: { name } }),
+      body: JSON.stringify({ data: profilePayload }),
     });
     displayUser(data.user);
     setMessage('ok', t('profileUpdated'));
@@ -763,7 +776,26 @@ fetch(`${apiBase}/sign-in-experience/resolve`, { credentials: 'include' })
   .then((response) => response.ok ? readContract(response, sdkEndpoints.resolvePublicSignInExperience.result) : null)
   .then((experience) => {
     const branding = experience && experience.branding ? experience.branding : null;
-    applyBranding(branding);
+    if (experience) {
+      const resolved = applyResolvedVisualTheme(experience, ({ logoUrl, primaryColor }) => {
+        if (primaryColor) {
+          document.documentElement.style.setProperty('--brand', primaryColor);
+          document.documentElement.style.setProperty('--brand-dark', primaryColor);
+        }
+        if (logoUrl) {
+          logo.src = logoUrl;
+          logo.style.display = 'block';
+          brandMark.style.display = 'none';
+        }
+      });
+      applyBranding(branding ? {
+        ...branding,
+        logo_url: resolved.logoUrl ?? branding.logo_url ?? null,
+        primary_color: resolved.primaryColor ?? branding.primary_color ?? null,
+      } : null);
+    } else {
+      applyBranding(null);
+    }
     if (branding && branding.page_title) title.textContent = `${branding.page_title} ${t('titlePrefixSuffix')}`;
   })
   .catch(() => {});

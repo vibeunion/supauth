@@ -10,6 +10,7 @@ import {
   normalizeHostedLocale,
   setElementTextIfPresent,
 } from './locale.js';
+import { applyResolvedVisualTheme, renderPasswordStrengthDom } from './theme-and-strength.js';
 
 const CHANGE_PASSWORD_MESSAGES = {
   'zh-CN': {
@@ -36,6 +37,12 @@ const CHANGE_PASSWORD_MESSAGES = {
     missingLower: '新密码必须包含一个小写字母。',
     missingNumber: '新密码必须包含一个数字。',
     missingSymbol: '新密码必须包含一个符号。',
+    strengthWeak: '弱密码',
+    strengthFair: '一般强度',
+    strengthGood: '较强密码',
+    strengthStrong: '高强度密码',
+    ruleNoPersonalInfo: '不包含邮箱用户名',
+    ruleNotCommonWeak: '非常见弱口令',
     tooManyRequests: '尝试次数过多，请稍后再试。',
     invalidCurrentPassword: '当前密码不正确，请检查后重试。',
     passwordMismatch: '两次输入的新密码不一致。',
@@ -71,6 +78,12 @@ const CHANGE_PASSWORD_MESSAGES = {
     missingLower: 'New password must include a lowercase letter.',
     missingNumber: 'New password must include a number.',
     missingSymbol: 'New password must include a symbol.',
+    strengthWeak: 'Weak password',
+    strengthFair: 'Fair password',
+    strengthGood: 'Good password',
+    strengthStrong: 'Strong password',
+    ruleNoPersonalInfo: 'Does not contain your email name',
+    ruleNotCommonWeak: 'Not a common weak password',
     tooManyRequests: 'Too many attempts. Please try again later.',
     invalidCurrentPassword: 'Current password is incorrect. Check it and try again.',
     passwordMismatch: 'The new passwords do not match.',
@@ -223,15 +236,17 @@ async function loadExperience() {
       brand.setAttribute('aria-label', branding.page_title);
       brandMark.textContent = brandInitials(branding.page_title);
     }
-    if (branding.primary_color) {
-      document.documentElement.style.setProperty('--brand', branding.primary_color);
-      document.documentElement.style.setProperty('--brand-dark', branding.primary_color);
-    }
-    if (branding.logo_url) {
-      logo.src = branding.logo_url;
-      logo.style.display = 'block';
-      brandMark.style.display = 'none';
-    }
+    applyResolvedVisualTheme(experience, ({ logoUrl, primaryColor }) => {
+      if (primaryColor) {
+        document.documentElement.style.setProperty('--brand', primaryColor);
+        document.documentElement.style.setProperty('--brand-dark', primaryColor);
+      }
+      if (logoUrl) {
+        logo.src = logoUrl;
+        logo.style.display = 'block';
+        brandMark.style.display = 'none';
+      }
+    });
     if (branding.favicon_url) {
       const icon = document.createElement('link');
       icon.rel = 'icon';
@@ -321,5 +336,37 @@ form.addEventListener('submit', async (event) => {
     submit.textContent = t('submitLabel');
   }
 });
+
+function syncChangePasswordStrength() {
+  const strengthBox = typeof document !== 'undefined' && typeof document.getElementById === 'function'
+    ? document.getElementById('change-password-strength')
+    : null;
+  const emailNode = typeof document !== 'undefined' && typeof document.getElementById === 'function'
+    ? (document.getElementById('email') as HTMLInputElement | null)
+    : null;
+  renderPasswordStrengthDom(
+    strengthBox,
+    newPasswordInput.value || '',
+    passwordPolicy,
+    { email: emailNode?.value || '' },
+    {
+      labelWeak: t('strengthWeak'),
+      labelFair: t('strengthFair'),
+      labelGood: t('strengthGood'),
+      labelStrong: t('strengthStrong'),
+      ruleMinLength: t('minChars'),
+      ruleUppercase: t('requireUppercase'),
+      ruleLowercase: t('requireLowercase'),
+      ruleNumber: t('requireNumbers'),
+      ruleSymbol: t('requireSymbols'),
+      ruleNoPersonalInfo: t('ruleNoPersonalInfo'),
+      ruleNotCommonWeak: t('ruleNotCommonWeak'),
+    },
+  );
+}
+
+if (typeof newPasswordInput.addEventListener === 'function') {
+  newPasswordInput.addEventListener('input', syncChangePasswordStrength);
+}
 
 loadExperience();

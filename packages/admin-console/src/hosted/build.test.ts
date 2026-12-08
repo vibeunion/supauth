@@ -47,7 +47,7 @@ describe('checked hosted page compilation', () => {
       count += [...html.matchAll(/data-hosted-entry=/g)].length;
       expect(html).not.toMatch(/<script>(?!\s*<\/script>)/);
     }
-    expect(count).toBe(9);
+    expect(count).toBe(15);
   });
 
   test('produces deterministic bundle path comments regardless of caller cwd', async () => {

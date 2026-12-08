@@ -62,13 +62,61 @@
       ? initialQueryType
       : "all",
   );
-  const activeFilterCount = $derived(clientTypeFilter === "all" ? 0 : 1);
+  let ownershipFilter = $state<"all" | "first_party" | "third_party">("all");
+  const activeFilterCount = $derived(
+    (clientTypeFilter === "all" ? 0 : 1) + (ownershipFilter === "all" ? 0 : 1),
+  );
+
+  function isThirdPartyApplication(app: ApplicationView): boolean {
+    const uris = app.redirect_uris || [];
+    if (uris.length === 0) return false;
+    const currentHost = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
+    return uris.some((uri) => {
+      try {
+        const parsed = new URL(uri);
+        const host = parsed.hostname.toLowerCase();
+        if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") return false;
+        return currentHost ? host !== currentHost : true;
+      } catch {
+        return false;
+      }
+    });
+  }
+
+  function redirectRiskForApp(app: ApplicationView): "danger" | "warning" | null {
+    const uris = app.redirect_uris || [];
+    for (const uri of uris) {
+      if (uri.includes("*") || uri.includes("#")) return "danger";
+      try {
+        const parsed = new URL(uri);
+        const isLoopback =
+          parsed.hostname === "localhost" ||
+          parsed.hostname === "127.0.0.1" ||
+          parsed.hostname === "[::1]";
+        if (parsed.protocol !== "https:" && !isLoopback) return "warning";
+      } catch {
+        return "danger";
+      }
+    }
+    return null;
+  }
+
+  const appsWithRedirectRiskCount = $derived(
+    applications.filter((app) => redirectRiskForApp(app) !== null).length,
+  );
+
   const filteredApplications = $derived(
     applications.filter((app) => {
       if (
         clientTypeFilter !== "all" &&
         (app.client_type || "confidential") !== clientTypeFilter
       ) {
+        return false;
+      }
+      if (ownershipFilter === "first_party" && isThirdPartyApplication(app)) {
+        return false;
+      }
+      if (ownershipFilter === "third_party" && !isThirdPartyApplication(app)) {
         return false;
       }
       const term = applicationSearch.trim().toLowerCase();
@@ -705,9 +753,25 @@
           <option value="confidential">{t("applications.filterTypeConfidential")}</option>
           <option value="public">{t("applications.filterTypePublic")}</option>
         </select>
+        <select
+          bind:value={ownershipFilter}
+          aria-label={t("applications.filterOwnership")}
+          class="h-9 rounded-lg border border-surface-300 bg-white px-3 text-sm text-surface-800"
+        >
+          <option value="all">{t("applications.filterOwnershipAll")}</option>
+          <option value="first_party">{t("applications.filterOwnershipFirstParty")}</option>
+          <option value="third_party">{t("applications.filterOwnershipThirdParty")}</option>
+        </select>
       {/snippet}
     </FilterToolbar>
   </div>
+  {#if appsWithRedirectRiskCount > 0}
+    <FeedbackNotice
+      tone="warning"
+      message={t("applications.redirectRiskSummary", { count: String(appsWithRedirectRiskCount) })}
+      class="mb-4"
+    />
+  {/if}
 {/if}
 
 {#if loading}
@@ -819,6 +883,10 @@
                     <span class="rounded bg-surface-100 px-1.5 py-0.5 text-[11px] font-medium text-surface-600">
                       +{redirectUris.length - 2}
                     </span>
+                  {/if}
+                  {#if redirectRiskForApp(app)}
+                    {@const riskTone = redirectRiskForApp(app) === "danger" ? "danger" : "warning"}
+                    <StatusPill tone={riskTone} label={t("applications.redirectRiskBadge")} />
                   {/if}
                 </div>
               {/if}

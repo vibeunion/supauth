@@ -245,6 +245,34 @@ export class HostedPageController {
     return routeEffect(() => hostedPageRoutes.operations.getRoot.invoke(ctx));
   }
 
+  @Get("/invite", {
+    parse: 'none',
+    effect: {
+      required: true,
+      errors: [{ tag: 'RouteFailure', status: 500, code: 'internal_error' }],
+      dependencies: [],
+      retry: 'none',
+    },
+    contract: { body: 'domain', response: 'native-json', evidence: "src/routes/hosted-pages.ts#getInvite" },
+  })
+  getInvite(ctx: HttpInvocation): Effect.Effect<Response, RouteFailure, never> {
+    return routeEffect(() => hostedPageRoutes.operations.getInvite.invoke(ctx));
+  }
+
+  @Get("/invite.html", {
+    parse: 'none',
+    effect: {
+      required: true,
+      errors: [{ tag: 'RouteFailure', status: 500, code: 'internal_error' }],
+      dependencies: [],
+      retry: 'none',
+    },
+    contract: { body: 'domain', response: 'native-json', evidence: "src/routes/hosted-pages.ts#getInviteHtml" },
+  })
+  getInviteHtml(ctx: HttpInvocation): Effect.Effect<Response, RouteFailure, never> {
+    return routeEffect(() => hostedPageRoutes.operations.getInviteHtml.invoke(ctx));
+  }
+
   @Get("/custom-ui/*", {
     parse: 'none',
     effect: {

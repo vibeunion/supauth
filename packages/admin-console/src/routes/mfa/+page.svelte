@@ -10,6 +10,8 @@
   import RequestState from "#lib/components/RequestState.svelte";
   import {
     getAuthConfig,
+    getCapabilities,
+    getIdentityAnalytics,
     listUsers,
     updateAuthConfig,
   } from "#lib/api/client.js";
@@ -17,6 +19,8 @@
   import { collectionItems } from "#lib/resource-page.js";
 
   let users = $state<AdminEndpointResult<"listUsers">["items"]>([]);
+  let identityAnalytics = $state<AdminEndpointResult<"getIdentityAnalytics"> | null>(null);
+  let analyticsAvailable = $state(false);
   let maximumEnrolledFactors = $state(10);
   let savedMaximumEnrolledFactors = $state(10);
   let loading = $state(true);
@@ -51,13 +55,19 @@
     error = null;
     saved = false;
     try {
-      const [authConfig, userResponse] = await Promise.all([
+      const [authConfig, userResponse, capResponse] = await Promise.all([
         getAuthConfig(),
         listUsers({ page: 1, limit: 100 }),
+        getCapabilities().catch(() => null),
       ]);
       maximumEnrolledFactors = authConfig.mfa_max_enrolled_factors ?? 10;
       savedMaximumEnrolledFactors = maximumEnrolledFactors;
       users = collectionItems<AdminEndpointResult<"listUsers">["items"][number]>(userResponse);
+      const analyticsCap = capResponse?.capabilities?.["supacloud_identity_analytics_v1"];
+      analyticsAvailable = analyticsCap?.available === true;
+      identityAnalytics = analyticsAvailable
+        ? await getIdentityAnalytics({ days: 30 }).catch(() => null)
+        : null;
     } catch (requestError) {
       error = requestError;
     }
@@ -110,6 +120,17 @@
       />
     </div>
     <p class="text-xs text-surface-500">{t("mfa.loadedUserLimitHint")}</p>
+    <FeedbackNotice
+      tone="info"
+      message={analyticsAvailable && identityAnalytics
+        ? t("mfa.globalCoverageSummary", {
+            enrolled: String(identityAnalytics.mfa_enrolled_users),
+            total: String(identityAnalytics.total_users),
+            rate: String(Math.round(identityAnalytics.mfa_adoption_rate * 100)),
+            sampleCount: String(users.length),
+          })
+        : t("mfa.sampleOnlyNotice", { sampleCount: String(users.length) })}
+    />
     <section class="console-card p-6">
       <label
         for="mfa-factor-limit"

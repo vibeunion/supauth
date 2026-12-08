@@ -4,14 +4,9 @@
   // 因此这里用同一套 ui/command 原语实现等价的命令面板，保持既有交互与 a11y。
   import { Command } from '@svadmin/ui/components/ui/command/index.js';
   import { t } from '#lib/i18n.js';
+  import type { QuickJumpItem } from '#lib/quick-jump-search.js';
 
-  export interface QuickJumpItem {
-    id: string;
-    label: string;
-    category?: string;
-    description?: string;
-    shortcut?: string;
-  }
+  export type { QuickJumpItem };
 
   let {
     open = $bindable(false),
@@ -19,17 +14,68 @@
     placeholder = t('layout.quickJumpPlaceholder'),
     label = t('layout.quickJump'),
     onExecuteAction = null,
+    onSearch = null,
   }: {
     open?: boolean;
     items?: readonly QuickJumpItem[];
     placeholder?: string;
     label?: string;
     onExecuteAction?: ((actionId: string) => void) | null;
+    onSearch?: ((query: string, signal?: AbortSignal) => Promise<QuickJumpItem[]>) | null;
   } = $props();
+
+  let query = $state('');
+  let searching = $state(false);
+  let remoteItems = $state<QuickJumpItem[]>([]);
+
+  $effect(() => {
+    const trimmed = query.trim();
+    const searchFn = onSearch;
+    if (!open || !searchFn || trimmed.length < 2) {
+      remoteItems = [];
+      searching = false;
+      return;
+    }
+    const controller = new AbortController();
+    searching = true;
+    const timer = setTimeout(() => {
+      void searchFn(trimmed, controller.signal)
+        .then((nextItems) => {
+          if (!controller.signal.aborted) {
+            remoteItems = nextItems;
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            remoteItems = [];
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) {
+            searching = false;
+          }
+        });
+    }, 220);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  });
+
+  const filteredStaticItems = $derived.by(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return items;
+    return items.filter((item) =>
+      `${item.id} ${item.label} ${item.category ?? ''} ${item.description ?? ''}`
+        .toLowerCase()
+        .includes(needle),
+    );
+  });
 
   const groups = $derived.by(() => {
     const grouped = new Map<string, QuickJumpItem[]>();
-    for (const item of items) {
+    const combined = [...filteredStaticItems, ...remoteItems];
+    for (const item of combined) {
       const key = item.category ?? '';
       const bucket = grouped.get(key);
       if (bucket) bucket.push(item);
@@ -66,10 +112,17 @@
   {/each}
 {/snippet}
 
-<Command.Dialog bind:open {label}>
-  <Command.Input {placeholder} data-quick-jump-input="" />
+<Command.Dialog bind:open {label} shouldFilter={false}>
+  <Command.Input bind:value={query} {placeholder} data-quick-jump-input="" />
   <Command.List>
-    <Command.Empty class="py-6 text-center text-sm text-muted-foreground">{t('common.noData')}</Command.Empty>
+    {#if searching}
+      <Command.Loading class="py-3 text-center text-xs text-muted-foreground">
+        {t('layout.searchingEntities')}
+      </Command.Loading>
+    {/if}
+    {#if groups.length === 0 && !searching}
+      <Command.Empty class="py-6 text-center text-sm text-muted-foreground">{t('common.noData')}</Command.Empty>
+    {/if}
     {#each groups as [category, groupItems] (category)}
       {#if category}
         <Command.Group heading={category}>

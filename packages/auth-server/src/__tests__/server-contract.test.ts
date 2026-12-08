@@ -280,7 +280,7 @@ describe('server contract execution', () => {
       expect(entry.contract.responses[200]?.kind).toBe('validated');
       await expect(validateServerResponse(entry.contract, Response.json({ deleted: true }))).rejects.toThrow();
     }
-    expect(Object.keys(serverManagementContracts)).toHaveLength(96);
+    expect(Object.keys(serverManagementContracts)).toHaveLength(99);
     expect(Object.values(serverManagementContracts).filter(entry => entry.gap)).toHaveLength(0);
   });
 

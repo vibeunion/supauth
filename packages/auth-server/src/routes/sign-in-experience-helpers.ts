@@ -1,6 +1,7 @@
 import { getSupaCloudAdapter } from '../supacloud/adapter.js';
 import * as sieRepo from '../repositories/sign-in-experience.js';
 import * as connectorRepo from '../repositories/connectors.js';
+import * as ssoRepo from '../repositories/enterprise-sso.js';
 import { ApiContractError, isRecord } from '../utils/api-contract.js';
 import { readUpstreamObject, decodeProviderReadback, decodeAuthConfigReadback } from '../utils/upstream-contract.js';
 import { containsSecret } from '../utils/secrets.js';
@@ -10,6 +11,10 @@ import * as tenantConfigRepo from '../repositories/tenant-config.js';
 import { decodeConfigurationResponse } from '../utils/configuration-contract.js';
 import { OAuthAuthorizationResultSchema, OAuthRedirectResultSchema, BuiltinOAuthProvidersSchema } from '../../../shared/src/server-configuration.js';
 import { LOGIN_EMAIL_DOMAIN_CONFIG, readLoginEmailDomain } from '../../../shared/src/login-email-domain.js';
+import { LEGAL_CONFIG, readLegalConfig } from '../../../shared/src/legal-config.js';
+import { ORG_MFA_POLICY_CONFIG_TYPE, readOrganizationMfaPolicy } from '../../../shared/src/org-mfa-policy.js';
+import { SIGN_IN_THEME_CONFIG, readSignInThemeConfig, type SignInThemeConfig } from '../../../shared/src/theme-config.js';
+import type { PublicCaptchaConfig, PublicEnterpriseSsoDomain, PublicOrganizationBranding, PublicProfileField } from '../../../shared/src/core.js';
 import { getConfig } from '../config/index.js';
 import { isOAuthAuthorizationNotFound } from '../utils/oauth-authorization-failure.js';
 import {
@@ -282,14 +287,18 @@ const SUPPORTED_GOTRUE_PASSWORD_CHARACTER_POLICIES = new Set<string>(
 );
 
 interface PublicSignInExperienceOptions {
+  organizationId?: string;
   getExperience?: (applicationId?: string) => Promise<Record<string, unknown> | null>;
   getConnectors?: () => Promise<unknown[]>;
   getAuthConfig?: () => Promise<unknown>;
+  getOrganizationBranding?: (orgId: string) => Promise<unknown>;
+  getOrganizationMfaRequired?: (orgId: string) => Promise<boolean>;
+  getThemeConfig?: () => Promise<SignInThemeConfig>;
 }
 
-async function authoritativePublicPasswordPolicy(getAuthConfig: () => Promise<unknown>) {
+async function authoritativePublicPasswordPolicy(authConfig: unknown) {
   try {
-    return passwordPolicyFromAuthConfig(await getAuthConfig());
+    return passwordPolicyFromAuthConfig(authConfig);
   } catch {
     throw new ApiContractError(
       503,
@@ -309,6 +318,183 @@ async function publicDefaultEmailDomain() {
   }
 }
 
+async function publicLegalConfig() {
+  try {
+    const { type, key } = LEGAL_CONFIG;
+    return readLegalConfig(await tenantConfigRepo.getTenantConfig(type, key));
+  } catch {
+    return null;
+  }
+}
+
+async function publicThemeConfig(): Promise<SignInThemeConfig> {
+  try {
+    return readSignInThemeConfig(
+      await tenantConfigRepo.getTenantConfig(SIGN_IN_THEME_CONFIG.type, SIGN_IN_THEME_CONFIG.key),
+    );
+  } catch {
+    return readSignInThemeConfig(null);
+  }
+}
+
+function normalizeOptionalOrgBrandingField(value: unknown): string | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+function normalizePublicOrgBranding(
+  organizationId: string,
+  payload: unknown,
+): PublicOrganizationBranding | null {
+  if (!isRecord(payload)) return null;
+  const result: PublicOrganizationBranding = { organization_id: organizationId };
+  if (typeof payload['name'] === 'string' && payload['name'].trim()) {
+    result.name = payload['name'].trim();
+  }
+  const fields = [
+    'logo_url',
+    'dark_logo_url',
+    'favicon_url',
+    'primary_color',
+    'page_title',
+    'background_url',
+    'button_label',
+    'custom_css',
+  ] as const;
+  for (const key of fields) {
+    const normalized = normalizeOptionalOrgBrandingField(payload[key]);
+    if (normalized !== undefined) {
+      result[key] = normalized;
+    }
+  }
+  return result;
+}
+
+function mergeOrganizationBranding(
+  experience: Record<string, unknown>,
+  orgBranding: PublicOrganizationBranding,
+): Record<string, unknown> {
+  const existingBranding = isRecord(experience['branding']) ? experience['branding'] : {};
+  const mergedBranding: Record<string, unknown> = { ...existingBranding };
+  const keys = ['logo_url', 'favicon_url', 'primary_color', 'page_title', 'background_url', 'button_label', 'custom_css'] as const;
+  for (const key of keys) {
+    const val = orgBranding[key];
+    if (typeof val === 'string' && val.trim()) {
+      mergedBranding[key] = val.trim();
+    }
+  }
+  return { ...experience, branding: mergedBranding };
+}
+
+async function publicCaptchaConfig(authConfig: unknown): Promise<PublicCaptchaConfig | undefined> {
+  if (!isRecord(authConfig)) return undefined;
+  const enabled = authConfig["security_captcha_enabled"] === true;
+  const provider = typeof authConfig["security_captcha_provider"] === 'string'
+    ? authConfig["security_captcha_provider"].trim()
+    : 'none';
+  if (!enabled || !provider || provider === 'none') return undefined;
+  let siteKey: string | null = null;
+  try {
+    const captchaTenantConfig = await tenantConfigRepo.getTenantConfig('captcha', 'default');
+    if (captchaTenantConfig?.enabled && isRecord(captchaTenantConfig.value)) {
+      const candidate = captchaTenantConfig.value["site_key"];
+      if (typeof candidate === 'string' && candidate.trim()) siteKey = candidate.trim();
+    }
+  } catch {
+    // 忽略站点 Key 读取失败；不影响启用状态表达
+  }
+  return {
+    enabled: true,
+    provider,
+    site_key: siteKey,
+  };
+}
+
+async function publicProfileFields(): Promise<PublicProfileField[]> {
+  try {
+    const configs = await tenantConfigRepo.listTenantConfigs('profile_field');
+    if (!Array.isArray(configs)) return [];
+    const fields: PublicProfileField[] = [];
+    const seen = new Set<string>();
+    const standardNames = new Set(['email', 'phone']);
+    for (const entry of configs) {
+      if (!entry || entry.enabled === false || !isRecord(entry.value)) continue;
+      const value = entry.value;
+      const rawFields = value["fields"];
+      if (Array.isArray(rawFields)) {
+        const legacyFields: unknown[] = rawFields;
+        for (const item of legacyFields) {
+          const name = typeof item === 'string' ? item.trim() : '';
+          if (!name || standardNames.has(name) || seen.has(name)) continue;
+          seen.add(name);
+          fields.push({ key: entry.key, name, label: name, type: 'text', required: false });
+        }
+        continue;
+      }
+      const name = typeof value["name"] === 'string' && value["name"].trim()
+        ? value["name"].trim()
+        : entry.key.trim();
+      if (!name || standardNames.has(name) || seen.has(name)) continue;
+      seen.add(name);
+      const rawOptions = value["options"];
+      const options = Array.isArray(rawOptions)
+        ? (rawOptions as unknown[]).filter((opt): opt is string => typeof opt === 'string' && opt.trim().length > 0)
+        : undefined;
+      fields.push({
+        key: entry.key,
+        name,
+        ...(typeof value["label"] === 'string' && value["label"].trim() ? { label: value["label"].trim() } : {}),
+        ...(typeof value["type"] === 'string' && value["type"].trim() ? { type: value["type"].trim() } : {}),
+        ...(typeof value["required"] === 'boolean' ? { required: value["required"] } : {}),
+        ...(typeof value["placeholder"] === 'string' && value["placeholder"].trim() ? { placeholder: value["placeholder"].trim() } : {}),
+        ...(options && options.length > 0 ? { options } : {}),
+      });
+    }
+    return fields;
+  } catch {
+    return [];
+  }
+}
+
+async function publicEnterpriseSsoDomains(): Promise<PublicEnterpriseSsoDomain[]> {
+  try {
+    const enabledConnectors = await connectorRepo.listEnabledConnectorConfigs();
+    if (!Array.isArray(enabledConnectors) || enabledConnectors.length === 0) return [];
+    const enterpriseConnectors = enabledConnectors.filter(
+      (connector) => connector.enabled === true && connector.category === 'enterprise_sso',
+    );
+    if (enterpriseConnectors.length === 0) return [];
+    const ssoConfigs = await ssoRepo.listEnterpriseSSOConfigs();
+    if (!Array.isArray(ssoConfigs) || ssoConfigs.length === 0) return [];
+    const connectorByRecordId = new Map(
+      enterpriseConnectors.map((connector) => [String(connector.connector_record_id || ''), connector]),
+    );
+    const result: PublicEnterpriseSsoDomain[] = [];
+    for (const ssoConfig of ssoConfigs) {
+      const connector = connectorByRecordId.get(String(ssoConfig.connectorId || ''));
+      if (!connector) continue;
+      const protocol = ssoConfig.ssoProtocol === 'saml' || connector.runtime_kind === 'saml' ? 'saml' : 'oidc';
+      const domains = Array.isArray(ssoConfig.domains) ? ssoConfig.domains : [];
+      for (const rawDomain of domains) {
+        if (typeof rawDomain !== 'string') continue;
+        const normalized = rawDomain.trim().replace(/^@/, '').toLowerCase();
+        if (!normalized) continue;
+        result.push({
+          domain: normalized,
+          connector_id: String(connector.provider_id || connector.id),
+          name: String(connector.name || connector.provider_id || connector.id),
+          protocol,
+        });
+      }
+    }
+    return result;
+  } catch {
+    return [];
+  }
+}
+
 export async function resolvePublicSignInExperience(
   applicationId?: string,
   options: PublicSignInExperienceOptions = {},
@@ -323,19 +509,58 @@ export async function resolvePublicSignInExperience(
       ? { ...experience, default_email_domain: defaultEmailDomain }
       : experience;
   });
-  const [experience, connectors, passwordPolicy] = await Promise.all([
+  const fetchAuthConfig = options.getAuthConfig || (() => adapter.getAuthConfig());
+  const authConfigPromise = Promise.resolve().then(() => fetchAuthConfig()).catch(() => {
+    throw new ApiContractError(
+      503,
+      'password_policy_unavailable',
+      'Password policy is temporarily unavailable.',
+    );
+  });
+  const normalizedOrgId = options.organizationId?.trim() || undefined;
+  const resolveOrgBranding = normalizedOrgId
+    ? (options.getOrganizationBranding || ((orgId: string) => adapter.getOrganizationBranding(orgId).catch(() => null)))(normalizedOrgId)
+      .catch(() => null)
+    : Promise.resolve(null);
+  const resolveOrgMfa = normalizedOrgId
+    ? (options.getOrganizationMfaRequired || (async (orgId: string) => {
+      const record = await tenantConfigRepo.getTenantConfig(ORG_MFA_POLICY_CONFIG_TYPE, orgId);
+      return readOrganizationMfaPolicy(orgId, record).require_mfa;
+    }))(normalizedOrgId).catch(() => false)
+    : Promise.resolve(undefined);
+
+  const [experience, connectors, authConfig, enterpriseSsoDomains, profileFields, legal, theme, rawOrgBranding, orgMfaRequired] = await Promise.all([
     getExperience(applicationId),
     (options.getConnectors || getEnabledConnectors)(),
-    authoritativePublicPasswordPolicy(options.getAuthConfig || (() => adapter.getAuthConfig())),
+    authConfigPromise,
+    publicEnterpriseSsoDomains(),
+    publicProfileFields(),
+    publicLegalConfig(),
+    (options.getThemeConfig || publicThemeConfig)(),
+    resolveOrgBranding,
+    resolveOrgMfa,
+  ]);
+  const [passwordPolicy, captcha] = await Promise.all([
+    authoritativePublicPasswordPolicy(authConfig),
+    publicCaptchaConfig(authConfig),
   ]);
   if (experience === null) {
     throw new ApiContractError(503, 'sign_in_experience_unavailable', 'Sign-in experience is unavailable');
   }
+  const orgBranding = normalizedOrgId ? normalizePublicOrgBranding(normalizedOrgId, rawOrgBranding) : null;
+  const effectiveExperience = orgBranding ? mergeOrganizationBranding(experience, orgBranding) : experience;
   return {
-    ...experience,
+    ...effectiveExperience,
     connectors,
-    sign_up_enabled: experience["sign_up_enabled"] ?? true,
+    sign_up_enabled: effectiveExperience["sign_up_enabled"] ?? true,
     password_policy: passwordPolicy,
+    theme,
+    ...(captcha ? { captcha } : {}),
+    ...(enterpriseSsoDomains.length > 0 ? { enterprise_sso_domains: enterpriseSsoDomains } : {}),
+    ...(profileFields.length > 0 ? { profile_fields: profileFields } : {}),
+    ...(legal ? { legal } : {}),
+    ...(orgBranding ? { organization_branding: orgBranding } : {}),
+    ...(typeof orgMfaRequired === 'boolean' ? { organization_mfa_required: orgMfaRequired } : {}),
   };
 }
 

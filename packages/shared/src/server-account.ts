@@ -1,6 +1,7 @@
 import { Type, JsonObjectSchema, JsonValueSchema, StringKeySchema, type Static, type TSchema } from './schema.js';
 import * as M from './sdk-models.js';
 import * as A from './admin-models.js';
+import { JwtClaimsPolicySchema, JwtClaimsPolicyUpdateInputSchema } from './jwt-claims-policy.js';
 import { SupaOAuthJWTClaimsSchema } from './claims.js';
 import { commonServerErrors, type ServerRouteContract, type ServerRequestKind } from './server-contracts.js';
 
@@ -205,6 +206,8 @@ export const accountEndpoints = {
   accessTokenStatus: endpoint('GET', '/v1/auth-hooks/custom-access-token/status', empty, M.AuthHookStatusSchema, 'none'),
   accessTokenConfig: endpoint('GET', '/v1/auth-hooks/custom-access-token/config', empty, A.CustomAccessTokenHookConfigSchema, 'none'),
   updateAccessTokenConfig: endpoint('PATCH', '/v1/auth-hooks/custom-access-token/config', body(A.CustomAccessTokenHookInputSchema), A.CustomAccessTokenHookConfigSchema),
+  accessTokenPolicy: endpoint('GET', '/v1/auth-hooks/custom-access-token/policy', empty, JwtClaimsPolicySchema, 'none'),
+  updateAccessTokenPolicy: endpoint('PUT', '/v1/auth-hooks/custom-access-token/policy', body(JwtClaimsPolicyUpdateInputSchema), JwtClaimsPolicySchema),
   verifyAccessToken: endpoint('POST', '/v1/auth-hooks/custom-access-token/verify', empty, M.AuthHookStatusSchema, 'none'),
   beforeSignupStatus: endpoint('GET', '/v1/auth-hooks/before-user-created/status', empty, M.AuthHookStatusSchema, 'none'),
   verifyBeforeSignup: endpoint('POST', '/v1/auth-hooks/before-user-created/verify', empty, M.AuthHookStatusSchema, 'none'),

@@ -17,6 +17,7 @@ import { healthRoutes } from '../routes/health.js';
 import { runtimeRoutes } from '../routes/health.js';
 import { authHookAdminRoutes } from '../routes/auth-hooks.js';
 import { capabilityRoutes } from '../routes/capabilities.js';
+import { analyticsRoutes } from '../routes/analytics.js';
 import { applicationRoutes } from '../routes/applications.js';
 import { connectorRoutes } from '../routes/connectors.js';
 import { resourceRoutes } from '../routes/resources.js';
@@ -65,6 +66,7 @@ export const httpOperationGroups = [
   runtimeRoutes,
   authHookAdminRoutes,
   capabilityRoutes,
+  analyticsRoutes,
   applicationRoutes,
   connectorRoutes,
   resourceRoutes,

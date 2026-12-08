@@ -138,6 +138,19 @@ export const operationEndpoints = {
   },
   getWebhookDelivery: sdkEndpoints.getWebhookDelivery,
   replayWebhookDelivery: sdkEndpoints.replayWebhookDelivery,
+  getWebhookMetrics: {
+    ...sdkEndpoints.getWebhookMetrics,
+    input: Type.Object({
+      params: sdkEndpoints.getWebhookMetrics.input.properties.params,
+      query: Type.Optional(Type.Object({ window_hours: Type.Optional(wireNumber) })),
+    }),
+  },
+  getIdentityAnalytics: {
+    ...sdkEndpoints.getIdentityAnalytics,
+    input: Type.Object({
+      query: Type.Optional(Type.Object({ days: Type.Optional(wireNumber) })),
+    }),
+  },
   listAuditLogs: {
     ...sdkEndpoints.listAuditLogs,
     input: Type.Object({

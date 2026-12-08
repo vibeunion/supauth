@@ -67,7 +67,7 @@ describe('configuration routes enforce real execution boundaries', () => {
   test('matches the complete actual C-group router inventory to the executable contract map', () => {
     const registered = app.routes.map(route => `${route.method} ${route.path.replace(/\/$/, '')}`).sort();
     expect(registered).toEqual(Object.keys(serverConfigurationContracts).sort());
-    expect(registered).toHaveLength(37);
+    expect(registered).toHaveLength(43);
     for (const route of app.routes) {
       expect(route.hooks.detail?.['x-supauth-contract']).toBeDefined();
       expect(route.hooks.afterHandle?.length).toBeGreaterThan(0);

@@ -78,6 +78,23 @@ export function updateSignInExperience(data, options = {}) {
 
 /**
  * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"getSignInExperienceLegal">>}
+ */
+export function getSignInExperienceLegal(options = {}) {
+  return adminEndpointRequest(adminEndpoints.getSignInExperienceLegal, {  }, options);
+}
+
+/**
+ * @param {import("@supauth/shared").AdminEndpointInput<"updateSignInExperienceLegal">["body"]} data
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"updateSignInExperienceLegal">>}
+ */
+export function updateSignInExperienceLegal(data, options = {}) {
+  return adminEndpointRequest(adminEndpoints.updateSignInExperienceLegal, { body: data }, options);
+}
+
+/**
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
  * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"getCustomUiStatus">>}
  */
 export function getCustomUiStatus(options = {}) {
@@ -148,6 +165,23 @@ export function getCustomAccessTokenHookConfig(options = {}) {
  */
 export function updateCustomAccessTokenHookConfig(hookConfig, options = {}) {
   return adminEndpointRequest(adminEndpoints.updateCustomAccessTokenHookConfig, { body: hookConfig }, options);
+}
+
+/**
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"getCustomAccessTokenPolicy">>}
+ */
+export function getCustomAccessTokenPolicy(options = {}) {
+  return adminEndpointRequest(adminEndpoints.getCustomAccessTokenPolicy, {  }, options);
+}
+
+/**
+ * @param {import("@supauth/shared").AdminEndpointInput<"updateCustomAccessTokenPolicy">["body"]} policy
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"updateCustomAccessTokenPolicy">>}
+ */
+export function updateCustomAccessTokenPolicy(policy, options = {}) {
+  return adminEndpointRequest(adminEndpoints.updateCustomAccessTokenPolicy, { body: policy }, options);
 }
 
 /**
@@ -382,10 +416,53 @@ export function getProvisioningStatus(projectRef, options = {}) {
 }
 
 /**
+ * @param {NonNullable<import("@supauth/shared").AdminEndpointInput<"getIdentityAnalytics">["query"]>} [params]
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"getIdentityAnalytics">>}
+ */
+export function getIdentityAnalytics(params = {}, options = {}) {
+  return adminEndpointRequest(adminEndpoints.getIdentityAnalytics, { query: params }, options);
+}
+
+/**
  * @param {import("@supauth/shared").AdminEndpointInput<"reconcileProject">["params"]["projectRef"]} projectRef
  * @param {import("../admin-api.js").AdminRequestOptions} [options]
  * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"reconcileProject">>}
  */
 export function reconcileProject(projectRef, options = {}) {
   return adminEndpointRequest(adminEndpoints.reconcileProject, { params: { projectRef } }, options);
+}
+
+/**
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"getSignInExperienceTheme">>}
+ */
+export function getSignInExperienceTheme(options = {}) {
+  return adminEndpointRequest(adminEndpoints.getSignInExperienceTheme, {  }, options);
+}
+
+/**
+ * @param {import("@supauth/shared").AdminEndpointInput<"updateSignInExperienceTheme">["body"]} data
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"updateSignInExperienceTheme">>}
+ */
+export function updateSignInExperienceTheme(data, options = {}) {
+  return adminEndpointRequest(adminEndpoints.updateSignInExperienceTheme, { body: data }, options);
+}
+
+/**
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"getSecurityHeadersPolicy">>}
+ */
+export function getSecurityHeadersPolicy(options = {}) {
+  return adminEndpointRequest(adminEndpoints.getSecurityHeadersPolicy, {  }, options);
+}
+
+/**
+ * @param {import("@supauth/shared").AdminEndpointInput<"updateSecurityHeadersPolicy">["body"]} data
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"updateSecurityHeadersPolicy">>}
+ */
+export function updateSecurityHeadersPolicy(data, options = {}) {
+  return adminEndpointRequest(adminEndpoints.updateSecurityHeadersPolicy, { body: data }, options);
 }

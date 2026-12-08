@@ -125,6 +125,10 @@ export const configurationEndpoints = {
   getSignInExperience: sdkEndpoints.getSignInExperience,
   resolveSignInExperience: sdkEndpoints.resolveSignInExperience,
   updateSignInExperience: sdkEndpoints.updateSignInExperience,
+  getSignInExperienceLegal: sdkEndpoints.getSignInExperienceLegal,
+  updateSignInExperienceLegal: sdkEndpoints.updateSignInExperienceLegal,
+  getSignInExperienceTheme: sdkEndpoints.getSignInExperienceTheme,
+  updateSignInExperienceTheme: sdkEndpoints.updateSignInExperienceTheme,
   getCustomUiStatus: adminEndpoints.getCustomUiStatus,
   deleteCustomUiAssets: adminEndpoints.deleteCustomUiAssets,
   uploadCustomUiAssets: {
@@ -169,6 +173,8 @@ export const configurationEndpoints = {
     input: Type.Object({ body: ConfigurationSecurityInputSchema }),
   },
   getSecurityStatus: sdkEndpoints.getSecurityStatus,
+  getSecurityHeadersPolicy: sdkEndpoints.getSecurityHeadersPolicy,
+  updateSecurityHeadersPolicy: sdkEndpoints.updateSecurityHeadersPolicy,
 } as const;
 
 export type ConfigurationEndpointName = keyof typeof configurationEndpoints;

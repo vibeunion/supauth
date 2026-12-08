@@ -396,6 +396,10 @@ export function captchaSettingsAuthority(captchaConfig) {
   return {
     enabled: field(captchaConfig, "enabled"),
     provider: field(captchaValue, "provider"),
+    site_key: nullableTrimmedString(
+      field(captchaValue, "site_key") ?? null,
+      "captcha.site_key",
+    ),
     secret_configured: field(captchaValue, "secret_configured"),
   };
 }

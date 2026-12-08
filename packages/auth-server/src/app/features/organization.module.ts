@@ -110,6 +110,14 @@ export class OrganizationPutByOrgIdBrandingAction {
   }
 }
 
+@Injectable()
+export class OrganizationPutByOrgIdMfaPolicyAction {
+  execute(context: Parameters<typeof organizationRoutes.operations.putByOrgIdMfaPolicy.execute>[0]) {
+    requireAdminAction('organizations.settings.manage');
+    return organizationRoutes.operations.putByOrgIdMfaPolicy.execute(context);
+  }
+}
+
 @Injectable({ scope: 'application' })
 @Controller("/v1/organizations")
 export class OrganizationController {
@@ -127,6 +135,7 @@ export class OrganizationController {
     private readonly putByOrgIdApplicationsByAppIdAction: OrganizationPutByOrgIdApplicationsByAppIdAction,
     private readonly deleteByOrgIdApplicationsByAppIdAction: OrganizationDeleteByOrgIdApplicationsByAppIdAction,
     private readonly putByOrgIdBrandingAction: OrganizationPutByOrgIdBrandingAction,
+    private readonly putByOrgIdMfaPolicyAction: OrganizationPutByOrgIdMfaPolicyAction,
   ) {}
 
   @Get("/", {
@@ -444,11 +453,41 @@ export class OrganizationController {
     return routeEffect(() => organizationRoutes.operations.putByOrgIdBranding.invoke(ctx, context => this.putByOrgIdBrandingAction.execute(context)));
   }
 
+  @Get("/:orgId/mfa-policy", {
+    parse: 'none',
+    effect: {
+      required: true,
+      errors: [{ tag: 'RouteFailure', status: 500, code: 'internal_error' }],
+      dependencies: [],
+      retry: 'none',
+    },
+    contract: { body: 'domain', response: 'native-json', evidence: "src/routes/organizations.ts#getByOrgIdMfaPolicy" },
+    aspects: [adminHttpAspect],
+  })
+  getByOrgIdMfaPolicy(ctx: HttpInvocation): Effect.Effect<Response, RouteFailure, never> {
+    return routeEffect(() => organizationRoutes.operations.getByOrgIdMfaPolicy.invoke(ctx));
+  }
+
+  @Put("/:orgId/mfa-policy", {
+    parse: 'none',
+    effect: {
+      required: true,
+      errors: [{ tag: 'RouteFailure', status: 500, code: 'internal_error' }],
+      dependencies: [],
+      retry: 'none',
+    },
+    contract: { body: 'domain', response: 'native-json', evidence: "src/routes/organizations.ts#putByOrgIdMfaPolicy" },
+    aspects: [adminHttpAspect],
+  })
+  putByOrgIdMfaPolicy(ctx: HttpInvocation): Effect.Effect<Response, RouteFailure, never> {
+    return routeEffect(() => organizationRoutes.operations.putByOrgIdMfaPolicy.invoke(ctx, context => this.putByOrgIdMfaPolicyAction.execute(context)));
+  }
+
 }
 
 export const OrganizationModule = defineModule({
   name: 'supauth-organization',
   tags: ['type:feature', 'scope:supauth-organization'],
-  providers: [OrganizationPostRootAction, OrganizationPutByOrgIdAction, OrganizationDeleteByOrgIdAction, OrganizationPostByOrgIdMembersAction, OrganizationDeleteByOrgIdMembersByUserIdAction, OrganizationPatchByOrgIdMembersByUserIdAction, OrganizationPostByOrgIdInvitationsAction, OrganizationDeleteByOrgIdInvitationsByInvitationIdAction, OrganizationPostByOrgIdInvitationsByInvitationIdByActionAction, OrganizationPutByOrgIdJitAction, OrganizationPutByOrgIdApplicationsByAppIdAction, OrganizationDeleteByOrgIdApplicationsByAppIdAction, OrganizationPutByOrgIdBrandingAction],
+  providers: [OrganizationPostRootAction, OrganizationPutByOrgIdAction, OrganizationDeleteByOrgIdAction, OrganizationPostByOrgIdMembersAction, OrganizationDeleteByOrgIdMembersByUserIdAction, OrganizationPatchByOrgIdMembersByUserIdAction, OrganizationPostByOrgIdInvitationsAction, OrganizationDeleteByOrgIdInvitationsByInvitationIdAction, OrganizationPostByOrgIdInvitationsByInvitationIdByActionAction, OrganizationPutByOrgIdJitAction, OrganizationPutByOrgIdApplicationsByAppIdAction, OrganizationDeleteByOrgIdApplicationsByAppIdAction, OrganizationPutByOrgIdBrandingAction, OrganizationPutByOrgIdMfaPolicyAction],
   controllers: [PublicOrganizationController, OrganizationController],
 });

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="supaoauth-api-base" content="">
     <title>SupaOAuth Sign In</title>
+    <script data-hosted-entry="theme-preload"></script>
     <style>
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
@@ -283,6 +284,34 @@
         font-size: 13px;
         line-height: 1.5;
       }
+      .strength-box {
+        margin: -8px 0 16px;
+        padding: 10px 12px;
+        border-radius: 9px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        font-size: 12px;
+      }
+      .strength-header { display: flex; justify-content: space-between; margin-bottom: 6px; font-weight: 600; }
+      .strength-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
+      .strength-bar { height: 5px; border-radius: 99px; background: #e2e8f0; }
+      .strength-box[data-strength-score="1"] .strength-bar.active { background: #dc2626; }
+      .strength-box[data-strength-score="2"] .strength-bar.active { background: #d97706; }
+      .strength-box[data-strength-score="3"] .strength-bar.active { background: #2563eb; }
+      .strength-box[data-strength-score="4"] .strength-bar.active { background: #059669; }
+      .strength-checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; color: #64748b; }
+      .strength-checklist .rule-ok { color: #059669; }
+      :root[data-theme="dark"] body { background: #020617; color: #f1f5f9; }
+      :root[data-theme="dark"] .auth-panel { background: #0f172a; color: #f1f5f9; }
+      :root[data-theme="dark"] label { color: #cbd5e1; }
+      :root[data-theme="dark"] input,
+      :root[data-theme="dark"] select.language-select { background: #1e293b; border-color: #334155; color: #f1f5f9; }
+      :root[data-theme="dark"] .strength-box { background: #1e293b; border-color: #334155; }
+      :root[data-theme="dark"] .strength-bar { background: #334155; }
+      :root[data-theme="dark"] .strength-checklist { color: #94a3b8; }
+      :root[data-theme="dark"] .consent-client,
+      :root[data-theme="dark"] .mfa-panel,
+      :root[data-theme="dark"] .consent-panel { background: #1e293b; border-color: #334155; color: #f1f5f9; }
       button {
         width: 100%;
         height: 52px;
@@ -440,6 +469,112 @@
         cursor: pointer;
       }
       .forgot-link:hover { text-decoration: underline; }
+      .method-tabs {
+        display: flex;
+        gap: 6px;
+        margin: 0 0 18px;
+        padding: 4px;
+        background: #f1f5f9;
+        border-radius: 9px;
+      }
+      .method-tab-btn {
+        flex: 1;
+        height: 36px;
+        padding: 0 10px;
+        border-radius: 7px;
+        background: transparent;
+        color: #64748b;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .method-tab-btn.active {
+        background: #fff;
+        color: #0f172a;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      }
+      .sso-domain-banner {
+        margin: 0 0 16px;
+        padding: 12px 14px;
+        border-radius: 9px;
+        border: 1px solid color-mix(in srgb, var(--primary) 28%, #e2e8f0);
+        background: color-mix(in srgb, var(--primary) 6%, #fff);
+      }
+      .sso-domain-banner p {
+        margin: 0 0 10px;
+        font-size: 13px;
+        color: #334155;
+      }
+      .secondary-btn {
+        height: 42px;
+        background: #fff;
+        color: var(--primary);
+        border: 1px solid color-mix(in srgb, var(--primary) 35%, #cbd5e1);
+        font-size: 14px;
+      }
+      .secondary-btn:hover:not(:disabled) {
+        background: #f8fafc;
+        box-shadow: none;
+        filter: none;
+      }
+      .captcha-wrapper {
+        margin: 14px 0 4px;
+        min-height: 66px;
+      }
+      .custom-field-input {
+        width: 100%;
+        height: 50px;
+        margin: 0 0 18px;
+        padding: 0 14px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        border-radius: 9px;
+        color: #1f2937;
+        font-size: 15px;
+      }
+      .legal-agree {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin: 0 0 16px;
+        font-size: 13px;
+        color: #475569;
+        cursor: pointer;
+      }
+      .legal-agree input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        margin: 2px 0 0;
+        flex: 0 0 auto;
+      }
+      .legal-links {
+        margin-top: 16px;
+        text-align: center;
+        font-size: 12.5px;
+        color: #64748b;
+        line-height: 1.5;
+      }
+      .legal-links a {
+        color: var(--primary);
+        text-decoration: none;
+      }
+      .legal-links a:hover { text-decoration: underline; }
+      .mfa-panel[hidden] { display: none; }
+      .mfa-panel h2 { margin: 0 0 8px; color: #0f172a; font-size: 22px; }
+      .mfa-panel p { margin: 0 0 18px; color: #64748b; font-size: 14px; line-height: 1.5; }
+      .mfa-cancel-btn {
+        margin-top: 10px;
+        height: 44px;
+        background: #fff;
+        color: #475569;
+        border: 1px solid #cbd5e1;
+        font-size: 14px;
+      }
+      .consent-resource {
+        margin: 8px 0 0;
+        font-size: 12.5px;
+        color: #475569;
+        overflow-wrap: anywhere;
+      }
     </style>
     <style id="custom-style"></style>
   </head>
@@ -485,6 +620,15 @@
 
         <!-- Sign In panel -->
         <div id="panel-signin" class="tab-panel active">
+          <div id="signin-method-tabs" class="method-tabs" hidden>
+            <button type="button" class="method-tab-btn active" data-signin-method="password" id="method-tab-password">Password</button>
+            <button type="button" class="method-tab-btn" data-signin-method="magic_link" id="method-tab-magic-link" hidden>Email Code</button>
+            <button type="button" class="method-tab-btn" data-signin-method="phone_otp" id="method-tab-phone-otp" hidden>Phone OTP</button>
+          </div>
+          <div id="sso-domain-banner" class="sso-domain-banner" hidden>
+            <p id="sso-domain-text"></p>
+            <button id="sso-domain-btn" type="button" class="secondary-btn">Continue with Enterprise SSO</button>
+          </div>
           <form id="login-form" novalidate>
             <div class="login-email-label">
               <label id="email-label" for="email">Email</label>
@@ -496,6 +640,26 @@
             <input id="password" name="password" type="password" autocomplete="current-password" required>
             <button id="submit" type="submit">Sign In</button>
           </form>
+          <form id="magic-link-form" novalidate hidden>
+            <label id="magic-email-label" for="magic-email">Email</label>
+            <input id="magic-email" name="email" type="email" autocomplete="email" required>
+            <button id="magic-send-btn" type="submit">Send Code / Magic Link</button>
+            <div id="magic-otp-group" style="margin-top:16px" hidden>
+              <label id="magic-otp-label" for="magic-otp-code">Verification Code</label>
+              <input id="magic-otp-code" name="token" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code">
+              <button id="magic-verify-btn" type="button">Verify & Sign In</button>
+            </div>
+          </form>
+          <form id="phone-otp-form" novalidate hidden>
+            <label id="phone-label" for="phone-input">Phone Number</label>
+            <input id="phone-input" name="phone" type="tel" autocomplete="tel" placeholder="+8613800138000" required>
+            <button id="phone-send-btn" type="submit">Send SMS Code</button>
+            <div id="phone-otp-group" style="margin-top:16px" hidden>
+              <label id="phone-otp-label" for="phone-otp-code">Verification Code</label>
+              <input id="phone-otp-code" name="token" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code">
+              <button id="phone-verify-btn" type="button">Verify & Sign In</button>
+            </div>
+          </form>
         </div>
 
         <!-- Sign Up panel -->
@@ -506,6 +670,12 @@
             <label id="signup-password-label" for="signup-password">Password</label>
             <input id="signup-password" name="password" type="password" autocomplete="new-password" aria-describedby="signup-password-hint" required>
             <p id="signup-password-hint" class="password-hint"></p>
+            <div id="signup-password-strength" class="strength-box" hidden></div>
+            <div id="signup-custom-fields" hidden></div>
+            <label id="signup-legal-agree-row" class="legal-agree" hidden>
+              <input id="signup-legal-agree" type="checkbox">
+              <span id="signup-legal-agree-text"></span>
+            </label>
             <button id="signup-submit" type="submit" disabled>Sign Up</button>
           </form>
         </div>
@@ -519,9 +689,26 @@
           </form>
         </div>
 
+        <div id="captcha-wrapper" class="captcha-wrapper" hidden>
+          <div id="captcha-container"></div>
+        </div>
+
         <!-- Social login buttons -->
         <div id="social-divider" class="divider" style="display:none"><span id="or-text">or</span></div>
         <div id="social-section" class="social-buttons" style="display:none"></div>
+
+        <div id="legal-links" class="legal-links" hidden></div>
+
+        <section id="mfa-challenge-panel" class="mfa-panel" hidden>
+          <h2 id="mfa-title">Two-Factor Authentication</h2>
+          <p id="mfa-description">Enter the 6-digit code from your authenticator app to continue.</p>
+          <form id="mfa-challenge-form" novalidate>
+            <label id="mfa-code-label" for="mfa-code">Authenticator Code</label>
+            <input id="mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" required>
+            <button id="mfa-submit" type="submit">Verify</button>
+          </form>
+          <button id="mfa-cancel" type="button" class="mfa-cancel-btn">Use another account</button>
+        </section>
 
         <section id="consent-panel" class="consent-panel" hidden>
           <h2 id="consent-title">Authorize application</h2>
@@ -529,6 +716,10 @@
           <div class="consent-client">
             <strong id="consent-client-name"></strong>
             <a id="consent-client-uri" hidden></a>
+            <p id="consent-resource-wrap" class="consent-resource" hidden>
+              <span id="consent-resource-label"></span>
+              <code id="consent-resource"></code>
+            </p>
           </div>
           <p id="consent-scopes-label">This application requests:</p>
           <ul id="consent-scopes" class="consent-scopes"></ul>

@@ -105,6 +105,19 @@ export const responses = {
   listOrgTemplates: list(template), createOrgTemplate: template, instantiateOrgTemplate: { org: organization, template, rolesCreated: 1 },
   getSecurityStatus: security, getProvisioningStatus: provisioning, reconcileProject: { project_ref: 'project-one', results: [...provisioning.steps], fully_provisioned: false },
   listEnterpriseSSOConfigs: list(sso), createEnterpriseSSOConfig: sso,
+  getSignInExperienceLegal: { terms_of_use_url: 'https://example.com/terms', privacy_policy_url: null, require_agreement: false },
+  updateSignInExperienceLegal: { terms_of_use_url: 'https://example.com/terms', privacy_policy_url: null, require_agreement: false },
+  getIdentityAnalytics: { window_days: 30, total_users: 10, dau: 2, wau: 5, mau: 8, mfa_enrolled_users: 3, mfa_adoption_rate: 0.3, series: [{ date: '2026-08-01', sign_ins: 2, sign_ups: 1, active_users: 2 }], generated_at: now },
+  getWebhookMetrics: { webhook_id: 'webhook-one', window_hours: 24, total_deliveries: 10, delivered_count: 9, failed_count: 1, dead_lettered_count: 0, success_rate: 0.9, avg_latency_ms: 42, p95_latency_ms: 95, last_delivery_at: now },
+  getCustomAccessTokenPolicy: { version: 1, enabled: false, max_bytes: 4096, include_organizations: true, include_roles: true, include_permissions: true, rules: [], updated_at: now, history: [] },
+  updateCustomAccessTokenPolicy: { version: 2, enabled: true, max_bytes: 4096, include_organizations: true, include_roles: true, include_permissions: true, rules: [], updated_at: now, history: [] },
+  getOrganizationMfaPolicy: { organization_id: 'org-one', require_mfa: true, updated_at: now },
+  updateOrganizationMfaPolicy: { organization_id: 'org-one', require_mfa: true, updated_at: now },
+  getSignInExperienceTheme: { mode: 'system', dark_logo_url: 'https://cdn.example.test/dark-logo.svg', dark_primary_color: '#38bdf8' },
+  updateSignInExperienceTheme: { mode: 'system', dark_logo_url: 'https://cdn.example.test/dark-logo.svg', dark_primary_color: '#38bdf8' },
+  getSecurityHeadersPolicy: { coop_policy: 'same-origin', extra_script_src: ['https://cdn.example.test'], extra_connect_src: [], extra_frame_src: [], extra_img_src: [] },
+  updateSecurityHeadersPolicy: { coop_policy: 'same-origin', extra_script_src: ['https://cdn.example.test'], extra_connect_src: [], extra_frame_src: [], extra_img_src: [] },
+  generateUserActionLink: { action_link: 'https://auth.example.test/verify?token=abc', email: 'member@example.test', type: 'recovery', expires_at: now },
 } satisfies { [K in SdkEndpointName]: SdkEndpointResult<K> };
 
 export function responseForRequest(url: string, method = 'GET'): unknown {
@@ -145,4 +158,8 @@ export const bodies = {
   generateRLSMigration: { policies: [policy] }, createOrgTemplate: { name: 'Standard', template_roles: [{ name: 'Reader', permissions: ['documents.read'] }] },
   instantiateOrgTemplate: { name: 'Example', creator_user_id: 'user-one' },
   createEnterpriseSSOConfig: { connector_id: 'connector-one', domains: ['example.test'] },
+  updateOrganizationMfaPolicy: { require_mfa: true },
+  updateSignInExperienceTheme: { mode: 'system', dark_logo_url: 'https://cdn.example.test/dark-logo.svg', dark_primary_color: '#38bdf8' },
+  updateSecurityHeadersPolicy: { coop_policy: 'same-origin', extra_script_src: ['https://cdn.example.test'], extra_connect_src: [], extra_frame_src: [], extra_img_src: [] },
+  generateUserActionLink: { type: 'recovery' },
 } satisfies Partial<{ [K in SdkEndpointName]: 'body' extends keyof SdkEndpointInput<K> ? SdkEndpointInput<K>['body'] : never }>;

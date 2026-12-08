@@ -1643,6 +1643,78 @@
       "path": "/v1/account-provisioning/sync/status",
       "source": "server-account:syncStatus",
       "hidden": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/auth-hooks/custom-access-token/policy",
+      "source": "operations:getCustomAccessTokenPolicy",
+      "hidden": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/auth-hooks/custom-access-token/policy",
+      "source": "operations:updateCustomAccessTokenPolicy",
+      "hidden": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/identity",
+      "source": "operations:getIdentityAnalytics",
+      "hidden": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sign-in-experience/legal",
+      "source": "operations:getSignInExperienceLegal",
+      "hidden": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/sign-in-experience/legal",
+      "source": "operations:updateSignInExperienceLegal",
+      "hidden": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/webhooks/:webhookId/metrics",
+      "source": "operations:getWebhookMetrics",
+      "hidden": false
+    },
+    {
+      "method": "GET",
+      "path": "/invite"
+    },
+    {
+      "method": "GET",
+      "path": "/invite.html"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/:userId/action-link"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizations/:orgId/mfa-policy"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/organizations/:orgId/mfa-policy"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sign-in-experience/theme"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/sign-in-experience/theme"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/security-config/headers-policy"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/security-config/headers-policy"
     }
   ],
   "openapi": {
@@ -5937,6 +6009,276 @@
     "/v1/account-provisioning/sync/status": {
       "get": {
         "operationId": "getV1Account-provisioningSyncStatus",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      }
+    },
+    "/v1/auth-hooks/custom-access-token/policy": {
+      "get": {
+        "operationId": "getV1Auth-hooksCustom-access-tokenPolicy",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      },
+      "put": {
+        "operationId": "putV1Auth-hooksCustom-access-tokenPolicy",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      }
+    },
+    "/v1/analytics/identity": {
+      "get": {
+        "operationId": "getV1AnalyticsIdentity",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      }
+    },
+    "/v1/sign-in-experience/legal": {
+      "get": {
+        "operationId": "getV1Sign-in-experienceLegal",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      },
+      "put": {
+        "operationId": "putV1Sign-in-experienceLegal",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      }
+    },
+    "/v1/webhooks/{webhookId}/metrics": {
+      "get": {
+        "operationId": "getV1WebhooksByWebhookIdMetrics",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      }
+    },
+    "/invite": {
+      "get": {
+        "operationId": "getInvite",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      }
+    },
+    "/v1/users/{userId}/action-link": {
+      "post": {
+        "operationId": "postV1UsersByUserIdAction-link",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      }
+    },
+    "/v1/organizations/{orgId}/mfa-policy": {
+      "get": {
+        "operationId": "getV1OrganizationsByOrgIdMfa-policy",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      },
+      "put": {
+        "operationId": "putV1OrganizationsByOrgIdMfa-policy",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      }
+    },
+    "/v1/sign-in-experience/theme": {
+      "get": {
+        "operationId": "getV1Sign-in-experienceTheme",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      },
+      "put": {
+        "operationId": "putV1Sign-in-experienceTheme",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      }
+    },
+    "/v1/security-config/headers-policy": {
+      "get": {
+        "operationId": "getV1Security-configHeaders-policy",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "501",
+          "502",
+          "503",
+          "504"
+        ]
+      },
+      "put": {
+        "operationId": "putV1Security-configHeaders-policy",
         "responses": [
           "200",
           "400",

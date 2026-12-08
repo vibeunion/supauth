@@ -18,15 +18,48 @@
   } from '#lib/api/client.js';
   import { t } from '#lib/i18n.js';
 
-  const quickstarts = [
+  type ApplicationSummary = AdminEndpointResult<'listApplications'>['items'][number];
+
+  let applications = $state<ApplicationSummary[]>([]);
+  let selectedAppId = $state('');
+  let loading = $state(true);
+  let error = $state<string | null>(null);
+  let partialWarning = $state<string | null>(null);
+  let onboardingSteps = $state<{labelKey: string; complete: boolean; path: string}[]>([]);
+  let activeQuickstartId = $state('supabase-js');
+
+  let selectedApp = $derived(
+    applications.find((app) => app.client_id === selectedAppId) ?? applications[0] ?? null,
+  );
+  let originUrl = $derived(
+    typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://your-project.supacloud.app',
+  );
+  let sampleClientId = $derived(selectedApp?.client_id || 'YOUR_CLIENT_ID');
+  let sampleRedirectUri = $derived(selectedApp?.redirect_uris?.[0] || 'https://app.example.com/auth/callback');
+
+  let quickstarts = $derived([
     {
       id: 'supabase-js',
       titleKey: 'getStarted.quickstart.supabaseJs',
       code: [
         "import { createClient } from '@supabase/supabase-js';",
         '',
-        'const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);',
+        `const supabase = createClient(${JSON.stringify(originUrl)}, 'SUPABASE_PUBLISHABLE_KEY');`,
+        '// OAuth Client Redirect URI: ' + sampleRedirectUri,
         "await supabase.auth.signInWithOAuth({ provider: 'github' });",
+      ].join('\n'),
+    },
+    {
+      id: 'oidc-pkce',
+      titleKey: 'getStarted.quickstart.oidcPkce',
+      code: [
+        `// Client ID: ${sampleClientId}`,
+        `const authorizeUrl = new URL(${JSON.stringify(`${originUrl}/oauth/authorize`)});`,
+        `authorizeUrl.searchParams.set('client_id', ${JSON.stringify(sampleClientId)});`,
+        `authorizeUrl.searchParams.set('redirect_uri', ${JSON.stringify(sampleRedirectUri)});`,
+        "authorizeUrl.searchParams.set('response_type', 'code');",
+        "authorizeUrl.searchParams.set('scope', 'openid profile email');",
+        '// Include code_challenge & code_challenge_method=S256 (see Application -> Guide)',
       ].join('\n'),
     },
     {
@@ -36,6 +69,7 @@
         '<script>',
         "  import { onMount } from 'svelte';",
         "  import { createClient } from '@supabase/supabase-js';",
+        `  // Origin: ${originUrl} | Client: ${sampleClientId}`,
         "  import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$env/static/public';",
         '',
         '  let session = null;',
@@ -55,10 +89,11 @@
       code: [
         "import { useEffect, useState } from 'react';",
         "import { createClient } from '@supabase/supabase-js';",
+        `// Target Client: ${sampleClientId} | Callback: ${sampleRedirectUri}`,
         '',
         'const supabase = createClient(',
-        '  import.meta.env.VITE_SUPABASE_URL,',
-        '  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,',
+        `  process.env.VITE_SUPABASE_URL || ${JSON.stringify(originUrl)},`,
+        "  process.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'SUPABASE_PUBLISHABLE_KEY',",
         ');',
         '',
         'export function AuthState() {',
@@ -79,6 +114,7 @@
       code: [
         "'use client';",
         "import { createClient } from '@supabase/supabase-js';",
+        `// Origin fallback: ${originUrl} | Client: ${sampleClientId}`,
         '',
         'const supabase = createClient(',
         '  process.env.NEXT_PUBLIC_SUPABASE_URL!,',
@@ -92,19 +128,61 @@
       code: [
         "import { createClient } from '@supabase/supabase-js';",
         '',
-        'const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } });',
+        `const supabase = createClient(${JSON.stringify(originUrl)}, 'SUPABASE_PUBLISHABLE_KEY', { auth: { persistSession: false } });`,
         'const { data, error } = await supabase.auth.getUser(accessToken);',
         'if (error) throw error;',
         'const authenticatedUser = data.user;',
       ].join('\n'),
     },
-  ];
-
-  let loading = $state(true);
-  let error = $state<string | null>(null);
-  let partialWarning = $state<string | null>(null);
-  let onboardingSteps = $state<{labelKey: string; complete: boolean; path: string}[]>([]);
-  let activeQuickstartId = $state(quickstarts[0]?.id ?? 'supabase-js');
+    {
+      id: 'server-rbac',
+      titleKey: 'getStarted.quickstart.serverRbac',
+      code: [
+        "import { requireAuth, hasPermission } from '@supauth/shared';",
+        '',
+        'const auth = await requireAuth({',
+        "  authorizationHeader: request.headers.get('authorization'),",
+        '  verifyToken: async (jwt) => verifyWithJwks(jwt),',
+        "  requiredPermissions: ['orders:write'],",
+        '});',
+        'if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });',
+        "const canAdmin = hasPermission(auth.context, 'billing:manage', auth.context.primaryOrgId ?? undefined);",
+      ].join('\n'),
+    },
+    {
+      id: 'mcp-auth-kit',
+      titleKey: 'getStarted.quickstart.mcpAuthKit',
+      code: [
+        "import { buildProtectedResourceMetadata, createMcpAuthVerifier } from '@supauth/shared';",
+        '',
+        'const metadata = buildProtectedResourceMetadata({',
+        `  resource: ${JSON.stringify(`${originUrl}/mcp`)},`,
+        `  authorizationServers: [${JSON.stringify(originUrl)}],`,
+        "  scopesSupported: ['openid', 'profile', 'email'],",
+        '});',
+        `const verifier = createMcpAuthVerifier({ resourceMetadataUrl: ${JSON.stringify(`${originUrl}/.well-known/oauth-protected-resource`)}, verifyJwt });`,
+      ].join('\n'),
+    },
+    {
+      id: 'management-mcp',
+      titleKey: 'getStarted.quickstart.managementMcp',
+      code: [
+        '// Cursor / Claude / Antigravity MCP config (~/.cursor/mcp.json):',
+        JSON.stringify({
+          mcpServers: {
+            supaoauth: {
+              command: 'bun',
+              args: ['run', 'mcp:server'],
+              env: {
+                SUPAOAUTH_API_URL: originUrl,
+                SUPAOAUTH_ADMIN_TOKEN: 'YOUR_ADMIN_TOKEN',
+              },
+            },
+          },
+        }, null, 2),
+      ].join('\n'),
+    },
+  ]);
 
   let completedSteps = $derived(onboardingSteps.filter((step) => step.complete).length);
   let activeQuickstart = $derived(
@@ -122,7 +200,11 @@
     const [appsResult, resourcesResult, orgsResult, connectorsResult, sieResult] = results;
     const failedCount = results.filter((entry) => entry.status === 'rejected').length;
 
-    const applications = appsResult.status === 'fulfilled' ? collectionItems(appsResult.value) : [];
+    const loadedApps = appsResult.status === 'fulfilled' ? collectionItems<ApplicationSummary>(appsResult.value) : [];
+    applications = loadedApps;
+    if (!selectedAppId && loadedApps[0]) {
+      selectedAppId = loadedApps[0].client_id || '';
+    }
     const resources = resourcesResult.status === 'fulfilled' ? collectionItems(resourcesResult.value) : [];
     const organizations = orgsResult.status === 'fulfilled' ? collectionItems(orgsResult.value) : [];
     const connectors = connectorsResult.status === 'fulfilled'
@@ -131,7 +213,7 @@
     const signInExperience = sieResult.status === 'fulfilled' ? sieResult.value : null;
 
     onboardingSteps = [
-      { labelKey: 'dashboard.createApplication', complete: applications.length > 0, path: '/applications' },
+      { labelKey: 'dashboard.createApplication', complete: loadedApps.length > 0, path: '/applications' },
       { labelKey: 'dashboard.defineResources', complete: resources.length > 0, path: '/api-resources' },
       { labelKey: 'dashboard.createOrganization', complete: organizations.length > 0, path: '/organizations' },
       { labelKey: 'dashboard.configureConnector', complete: connectors.some((connector) => connector.enabled), path: '/connectors' },
@@ -207,10 +289,23 @@
     headingLevel="h3"
   >
     {#snippet actions()}
-      <a href="/api/swagger" target="_blank" rel="noreferrer" class="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50 hover:text-brand-900">
-        {t('getStarted.openApi')}
-        <span aria-hidden="true">↗</span>
-      </a>
+      <div class="flex flex-wrap items-center gap-2">
+        {#if applications.length > 0}
+          <select
+            bind:value={selectedAppId}
+            aria-label={t('getStarted.selectApplication')}
+            class="h-8 rounded-lg border border-surface-300 bg-white px-2.5 text-xs text-surface-800"
+          >
+            {#each applications as app (app.client_id)}
+              <option value={app.client_id}>{app.client_name || app.client_id}</option>
+            {/each}
+          </select>
+        {/if}
+        <a href="/api/swagger" target="_blank" rel="noreferrer" class="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50 hover:text-brand-900">
+          {t('getStarted.openApi')}
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
     {/snippet}
 
     <div class="space-y-4">

@@ -14,7 +14,7 @@ describe('complete SDK operation contracts', () => {
     expect(publicNames.sort()).toEqual([...names].sort());
     expect<string[]>(names.sort()).toEqual(Object.keys(sdkEndpoints).sort());
     expect<string[]>(names.sort()).toEqual(Object.keys(responses).sort());
-    expect(names).toHaveLength(141);
+    expect(names).toHaveLength(154);
   });
 
   for (const name of names) {

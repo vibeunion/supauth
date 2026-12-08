@@ -61,6 +61,10 @@ const fixtures = {
   getSignInExperience: { input: {}, result: experience },
   resolveSignInExperience: { input: { query: { application_id: 'client' } }, result: experience },
   updateSignInExperience: { input: { body: { branding: { logo_url: null }, password_policy: { min_length: 12 } } }, result: experience },
+  getSignInExperienceLegal: { input: {}, result: { terms_of_use_url: 'https://example.com/terms', privacy_policy_url: null, require_agreement: false } },
+  updateSignInExperienceLegal: { input: { body: { terms_of_use_url: 'https://example.com/terms', privacy_policy_url: null, require_agreement: true } }, result: { terms_of_use_url: 'https://example.com/terms', privacy_policy_url: null, require_agreement: true } },
+  getSignInExperienceTheme: { input: {}, result: { mode: 'dark', dark_logo_url: 'https://example.com/dark.svg', dark_primary_color: '#38bdf8' } },
+  updateSignInExperienceTheme: { input: { body: { mode: 'system', dark_logo_url: 'https://example.com/dark.svg', dark_primary_color: '#38bdf8' } }, result: { mode: 'system', dark_logo_url: 'https://example.com/dark.svg', dark_primary_color: '#38bdf8' } },
   getCustomUiStatus: { input: {}, result: {
     status: 'disabled', configured: false, enabled: false, lifecycle_state: null, assets_id: null,
     content_sha256: null, uploaded_at: null, file_count: 0, files: [], cleanup_pending: false, audit_pending: false,
@@ -93,6 +97,26 @@ const fixtures = {
     admin_auth_mode: 'sso', token_auth_allowed: false, rate_limit_rpm: 300,
     brute_force_protection: true, enforce_https: true, warning_codes: [], warnings: [],
   } },
+  getSecurityHeadersPolicy: { input: {}, result: {
+    coop_policy: 'same-origin',
+    extra_script_src: ['https://cdn.example.test'],
+    extra_connect_src: [],
+    extra_frame_src: [],
+    extra_img_src: [],
+  } },
+  updateSecurityHeadersPolicy: { input: { body: {
+    coop_policy: 'same-origin-allow-popups',
+    extra_script_src: ['https://cdn.example.test'],
+    extra_connect_src: ['https://api.example.test'],
+    extra_frame_src: [],
+    extra_img_src: [],
+  } }, result: {
+    coop_policy: 'same-origin-allow-popups',
+    extra_script_src: ['https://cdn.example.test'],
+    extra_connect_src: ['https://api.example.test'],
+    extra_frame_src: [],
+    extra_img_src: [],
+  } },
 } satisfies Record<ConfigurationEndpointName, { input: unknown; result: unknown; status?: number }>;
 
 function routeContract(name: ConfigurationEndpointName) {
@@ -103,9 +127,9 @@ function routeContract(name: ConfigurationEndpointName) {
 }
 
 describe('configuration route contracts', () => {
-  test('inventories all 37 owned operations, including the hidden retired route', () => {
+  test('inventories all 43 owned operations, including the hidden retired route', () => {
     expect(Object.keys(configurationEndpoints).sort()).toEqual(Object.keys(fixtures).sort());
-    expect(Object.keys(serverConfigurationContracts)).toHaveLength(37);
+    expect(Object.keys(serverConfigurationContracts)).toHaveLength(43);
     expect(routeContract('getPublicCustomUi').hidden).toBe(true);
     expect(routeContract('getPublicCustomUi').retired).toBe(true);
   });

@@ -4,6 +4,8 @@ import { Type as t } from '../../../shared/src/schema.js';
 import { managementContract, decodeEndpointBody, decodeManagementBody, decodeEndpointResponse, decodeManagementQuery } from '../utils/management-contract.js';
 import { getSupaCloudAdapter } from '../supacloud/adapter.js';
 import * as auditRepo from '../repositories/audit.js';
+import * as tenantConfigRepo from '../repositories/tenant-config.js';
+import { ORG_MFA_POLICY_CONFIG_TYPE, readOrganizationMfaPolicy } from '../../../shared/src/org-mfa-policy.js';
 import { ApiContractError, capabilityUnavailable, pagedResponse, isRecord } from '../utils/api-contract.js';
 import { defineHttpOperation, defineHttpOperations } from '../http/operation.js';
 
@@ -243,6 +245,23 @@ export const organizationRoutes = defineHttpOperations({ prefix: '/v1/organizati
     return decodeEndpointResponse('updateOrganizationBranding', branding);
   }, managementContract("PUT", "/v1/organizations/:orgId/branding", {
     detail: { summary: 'Update organization branding', tags: ['Organizations'] },
+  })),
+  getByOrgIdMfaPolicy: defineHttpOperation('GET', '/:orgId/mfa-policy', async ({ params }) => {
+    const stored = await tenantConfigRepo.getTenantConfig(ORG_MFA_POLICY_CONFIG_TYPE, params.orgId);
+    return decodeEndpointResponse('getOrganizationMfaPolicy', readOrganizationMfaPolicy(params.orgId, stored));
+  }, managementContract("GET", "/v1/organizations/:orgId/mfa-policy", {
+    detail: { summary: 'Get organization MFA requirement policy', tags: ['Organizations', 'Security'] },
+  })),
+  putByOrgIdMfaPolicy: defineHttpOperation('PUT', '/:orgId/mfa-policy', async ({ params, body }) => {
+    const input = decodeEndpointBody('updateOrganizationMfaPolicy', body);
+    const saved = await tenantConfigRepo.upsertTenantConfig(ORG_MFA_POLICY_CONFIG_TYPE, params.orgId, {
+      enabled: input.require_mfa,
+      value: { require_mfa: input.require_mfa },
+    });
+    await auditStrict('organization.mfa_policy.update', 'organization', params.orgId, { require_mfa: input.require_mfa });
+    return decodeEndpointResponse('updateOrganizationMfaPolicy', readOrganizationMfaPolicy(params.orgId, saved));
+  }, managementContract("PUT", "/v1/organizations/:orgId/mfa-policy", {
+    detail: { summary: 'Update organization MFA requirement policy', tags: ['Organizations', 'Security'] },
   })),
 });
 

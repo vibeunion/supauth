@@ -49,12 +49,28 @@ export async function dispatchEvent(event: WebhookEvent): Promise<void> {
   await getSupaCloudAdapter().enqueueWebhookEvent(event);
 }
 
+/** Dispatch a non-transactional event without failing the caller when outside request scope or queue unavailable. */
+export async function dispatchEventBestEffort(eventType: string, payload: Record<string, unknown>): Promise<void> {
+  if (!getCurrentRequestId()) return;
+  try {
+    await dispatchEvent(buildEvent(eventType, payload));
+  } catch {
+    // Best-effort runtime event delivery must never abort user ceremonies or unit test flows.
+  }
+}
+
 export const WEBHOOK_EVENT_CATALOG = [
   { type: 'user.created', guarantee: 'post_mutation' },
   { type: 'user.updated', guarantee: 'post_mutation' },
   { type: 'user.suspended', guarantee: 'post_mutation' },
   { type: 'user.unsuspended', guarantee: 'post_mutation' },
   { type: 'user.deleted', guarantee: 'post_mutation' },
+  { type: 'user.signed_in', guarantee: 'post_mutation' },
+  { type: 'user.signed_up', guarantee: 'post_mutation' },
+  { type: 'user.password_changed', guarantee: 'post_mutation' },
+  { type: 'user.consent_granted', guarantee: 'post_mutation' },
+  { type: 'user.consent_revoked', guarantee: 'post_mutation' },
+  { type: 'auth_hook.before_user_created_denied', guarantee: 'post_mutation' },
   { type: 'application.created', guarantee: 'post_mutation' },
   { type: 'application.updated', guarantee: 'post_mutation' },
   { type: 'application.deleted', guarantee: 'post_mutation' },

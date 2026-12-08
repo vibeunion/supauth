@@ -28,8 +28,8 @@ function readJsonBody(request: CapturedRequest | undefined): unknown {
 afterEach(() => setAdminAuthenticatedFetch(null));
 
 describe("admin schema-first API", () => {
-  test("keeps all 149 public wrappers backed by a concrete shared contract", () => {
-    expect(Object.keys(adminClient)).toHaveLength(149);
+  test("keeps all 162 public wrappers backed by a concrete shared contract", () => {
+    expect(Object.keys(adminClient)).toHaveLength(162);
     for (const name of Object.keys(adminClient)) expect(Object.hasOwn(adminEndpoints, name)).toBe(true);
     expect(adminEndpoints.getApplicationConsent).toBe(adminEndpoints.getApplicationConsentSettings);
     expect(adminEndpoints.downloadAuditExport).toBe(adminEndpoints.getAuditExportDownload);

@@ -4,6 +4,16 @@
 
 import { accountContract, accountOutput, accountProtocolVerified, decodeAccountSchema, readAccountInput } from '../utils/account-contract.js';
 import { AccessTokenPayloadSchema, AccessTokenRequestSchema, BeforeSignupPayloadSchema, BeforeSignupRequestSchema } from '../../../shared/src/server-account.js';
+import {
+  DEFAULT_JWT_CLAIMS_POLICY,
+  JWT_CLAIMS_POLICY_MAX_BYTES,
+  JWT_CLAIMS_POLICY_MAX_HISTORY,
+  JwtClaimsPolicySchema,
+  JwtClaimsPolicyUpdateInputSchema,
+  validateJwtClaimsPolicy,
+  type JwtClaimsPolicy,
+} from '../../../shared/src/jwt-claims-policy.js';
+import { decodeSchema } from '../../../shared/src/schema.js';
 import { definedFields } from '../utils/defined-fields.js';
 import {
   buildHookRegistrationGuide,
@@ -25,6 +35,7 @@ import { getConfig } from '../config/index.js';
 import { getSupaCloudAdapter, isSupaCloudApiError } from '../supacloud/adapter.js';
 import * as tenantConfigRepo from '../repositories/tenant-config.js';
 import * as auditRepo from '../repositories/audit.js';
+import { dispatchEventBestEffort } from '../repositories/webhook-delivery.js';
 import { ApiContractError, isRecord } from '../utils/api-contract.js';
 import { defineHttpOperation, defineHttpOperations } from '../http/operation.js';
 
@@ -177,14 +188,28 @@ function recoverableOrganizationJitError(error: unknown): boolean {
     || (error instanceof DOMException && error.name === 'AbortError');
 }
 
+async function readJwtClaimsPolicy(): Promise<JwtClaimsPolicy> {
+  try {
+    const config = await tenantConfigRepo.getTenantConfig('jwt_claims_policy', 'default');
+    if (!config?.value) return DEFAULT_JWT_CLAIMS_POLICY;
+    return decodeSchema(JwtClaimsPolicySchema, config.value);
+  } catch {
+    return DEFAULT_JWT_CLAIMS_POLICY;
+  }
+}
+
 async function customAccessTokenWithJit(body: unknown) {
   const userId = hookUserId(body);
   if (!userId) {
     return hookFailure(400, 'A GoTrue user_id or subject claim is required.', 'invalid_custom_access_token_payload');
   }
   try {
-    const memberships = organizationMembershipClaims(await adapter.reconcileOrganizationJitMemberships(userId));
-    return handleCustomAccessToken(normalizeAccessTokenPayload(body), memberships, getConfig().projectRef);
+    const [membershipsRaw, claimsPolicy] = await Promise.all([
+      adapter.reconcileOrganizationJitMemberships(userId),
+      readJwtClaimsPolicy(),
+    ]);
+    const memberships = organizationMembershipClaims(membershipsRaw);
+    return handleCustomAccessToken(normalizeAccessTokenPayload(body), memberships, getConfig().projectRef, claimsPolicy);
   } catch (error) {
     if (error instanceof ApiContractError && error.code === 'invalid_request_body') {
       // 保留 bridge 原有 role/client_id 失败码，不把输入契约错误误报成 JIT 不可用。
@@ -254,6 +279,12 @@ export const authHookRoutes = defineHttpOperations({ prefix: '/v1/auth-hooks' },
     const invitationVerified = policy.invite_only ? await verifyInvitation(payload) : false;
     const result = handleBeforeUserCreated(payload, policy, { invitation_verified: invitationVerified });
     await auditHook('auth_hook.before_user_created', { denied: 'error' in result, code: hookErrorCode(result) });
+    if ('error' in result) {
+      await dispatchEventBestEffort('auth_hook.before_user_created_denied', {
+        email: payload.user?.email ?? null,
+        code: hookErrorCode(result),
+      });
+    }
     return accountOutput('beforeSignup', result);
   }, { ...accountContract('beforeSignup', {
     detail: {
@@ -271,6 +302,11 @@ export const authHookRoutes = defineHttpOperations({ prefix: '/v1/auth-hooks' },
       processed: !('error' in result),
       code: hookErrorCode(result),
     });
+    if (!('error' in result)) {
+      await dispatchEventBestEffort('user.signed_in', {
+        user_id: hookUserId(body),
+      });
+    }
     return accountOutput('accessToken', result);
   }, { ...accountContract('accessToken', {
     detail: {
@@ -342,6 +378,76 @@ export const authHookAdminRoutes = defineHttpOperations({ prefix: '/v1/auth-hook
   }, accountContract('verifyBeforeSignup', {
     detail: {
       summary: 'Run a synthetic GoTrue before-user-created hook verification',
+      tags: ['Auth Hooks'],
+    },
+  })),
+  getCustomAccessTokenPolicy: defineHttpOperation('GET', '/custom-access-token/policy', async () => {
+    return accountOutput('accessTokenPolicy', await readJwtClaimsPolicy());
+  }, accountContract('accessTokenPolicy', {
+    detail: {
+      summary: 'Get declarative JWT custom claims projection policy',
+      tags: ['Auth Hooks'],
+    },
+  })),
+  putCustomAccessTokenPolicy: defineHttpOperation('PUT', '/custom-access-token/policy', async ({ body, request }) => {
+    readAccountInput('updateAccessTokenPolicy', request, { body });
+    const input = decodeAccountSchema(JwtClaimsPolicyUpdateInputSchema, body);
+    const current = await readJwtClaimsPolicy();
+    let target = {
+      enabled: input.enabled,
+      max_bytes: input.max_bytes ?? JWT_CLAIMS_POLICY_MAX_BYTES,
+      include_organizations: input.include_organizations,
+      include_roles: input.include_roles,
+      include_permissions: input.include_permissions,
+      rules: input.rules,
+    };
+    if (input.rollback_to_version !== undefined) {
+      const revision = current.history.find((item) => item.version === input.rollback_to_version);
+      if (!revision) {
+        throw new ApiContractError(404, 'policy_revision_not_found', `JWT claims policy revision v${input.rollback_to_version} was not found`);
+      }
+      target = {
+        enabled: revision.enabled,
+        max_bytes: revision.max_bytes,
+        include_organizations: revision.include_organizations,
+        include_roles: revision.include_roles,
+        include_permissions: revision.include_permissions,
+        rules: revision.rules,
+      };
+    }
+    const validation = validateJwtClaimsPolicy(target);
+    if (!validation.valid) {
+      throw new ApiContractError(400, 'invalid_jwt_claims_policy', validation.errors.join(' '));
+    }
+    const currentSnapshot = {
+      version: current.version,
+      enabled: current.enabled,
+      max_bytes: current.max_bytes,
+      include_organizations: current.include_organizations,
+      include_roles: current.include_roles,
+      include_permissions: current.include_permissions,
+      rules: current.rules,
+      updated_at: current.updated_at,
+    };
+    const nextPolicy: JwtClaimsPolicy = {
+      version: current.version + 1,
+      ...target,
+      updated_at: new Date().toISOString(),
+      history: [currentSnapshot, ...current.history].slice(0, JWT_CLAIMS_POLICY_MAX_HISTORY),
+    };
+    await tenantConfigRepo.upsertTenantConfig('jwt_claims_policy', 'default', {
+      enabled: nextPolicy.enabled,
+      value: decodeSchema(JwtClaimsPolicySchema, nextPolicy),
+    });
+    await auditHook('auth_hook.custom_access_token_policy.update', {
+      version: nextPolicy.version,
+      enabled: nextPolicy.enabled,
+      rules_count: nextPolicy.rules.length,
+    });
+    return accountOutput('updateAccessTokenPolicy', nextPolicy);
+  }, accountContract('updateAccessTokenPolicy', {
+    detail: {
+      summary: 'Update declarative JWT custom claims projection policy',
       tags: ['Auth Hooks'],
     },
   })),

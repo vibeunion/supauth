@@ -12,6 +12,7 @@ const claimHtml = await renderHostedPage('claim');
 const changePasswordHtml = await renderHostedPage('change-password');
 const accountHtml = await renderHostedPage('account');
 const logoutHtml = await renderHostedPage('logout');
+const inviteHtml = await renderHostedPage('invite');
 const hostedSessionBuild = await Bun.build({
   entrypoints: [hostedSessionClient],
   target: 'browser',
@@ -40,6 +41,7 @@ writeFileSync(
     'export const EMBEDDED_CHANGE_PASSWORD_HTML = ' + JSON.stringify(changePasswordHtml) + ';',
     'export const EMBEDDED_ACCOUNT_HTML = ' + JSON.stringify(accountHtml) + ';',
     'export const EMBEDDED_LOGOUT_HTML = ' + JSON.stringify(logoutHtml) + ';',
+    'export const EMBEDDED_INVITE_HTML = ' + JSON.stringify(inviteHtml) + ';',
     '',
   ].join('\n'),
 );

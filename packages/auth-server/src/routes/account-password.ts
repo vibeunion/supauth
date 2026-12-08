@@ -9,6 +9,7 @@ import { ApiContractError } from '../utils/api-contract.js';
 import { accountContract, accountOutput, readAccountNormalization } from '../utils/account-contract.js';
 import { getConfig } from '../config/index.js';
 import * as auditRepo from '../repositories/audit.js';
+import { dispatchEventBestEffort } from '../repositories/webhook-delivery.js';
 import { getSupaCloudAdapter } from '../supacloud/adapter.js';
 import {
   passwordPolicyFromAuthConfig,
@@ -430,6 +431,10 @@ export function createPublicAccountPasswordRoutes(options?: {
         set.status = result.status;
         return publicPasswordChangeFailure(result);
       }
+
+      await dispatchEventBestEffort('user.password_changed', {
+        email: parsed.email,
+      });
 
       return accountOutput('password', { success: true, status: 'password_changed' });
     }, accountContract('password', {

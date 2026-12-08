@@ -168,6 +168,16 @@ export const webhookRoutes = defineHttpOperations({ prefix: '/v1/webhooks' }, {
   }, operationContract('getWebhook', {
     detail: { summary: 'Get webhook by ID', tags: ['Webhooks'] },
   })),
+  getByWebhookIdMetrics: defineHttpOperation('GET', '/:webhookId/metrics', async ({ params, query }) => {
+    const windowHours = webhookMetricsWindowHours(query["window_hours"]);
+    return operationOutput('getWebhookMetrics', await adapter.getWebhookMetrics(params.webhookId, { window_hours: windowHours }));
+  }, operationContract('getWebhookMetrics', {
+    detail: { summary: 'Get webhook delivery health metrics', tags: ['Webhooks'] },
+  }, ({ query }) => {
+    if (query && typeof query === 'object' && 'window_hours' in query) {
+      webhookMetricsWindowHours(query.window_hours);
+    }
+  })),
   getByWebhookIdLogs: defineHttpOperation('GET', '/:webhookId/logs', async ({ params, query }) => {
     return operationOutput('listWebhookLogs', withoutSecrets(cursorResponse(
       await adapter.listWebhookLogs(params.webhookId, { limit: query["limit"] || 50, cursor: query["cursor"] }),
@@ -237,6 +247,15 @@ export const webhookRoutes = defineHttpOperations({ prefix: '/v1/webhooks' }, {
     detail: { summary: 'Replay the exact durable webhook delivery', tags: ['Webhooks'] },
   })),
 });
+
+function webhookMetricsWindowHours(rawHours: unknown): number {
+  if (rawHours === undefined || rawHours === null || rawHours === '') return 24;
+  const hours = typeof rawHours === 'number' ? rawHours : Number(rawHours);
+  if (!Number.isInteger(hours) || hours < 1 || hours > 720) {
+    throw new ApiContractError(400, 'invalid_webhook_metrics_window', 'window_hours must be an integer between 1 and 720');
+  }
+  return hours;
+}
 
 function rejectCustomWebhookTestPayload(body: unknown): void {
   if (body === undefined || body === null) return;

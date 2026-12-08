@@ -5,6 +5,7 @@
   import DescriptionList from "@svadmin/ui/components/content/DescriptionList.svelte";
   import type { ApplicationView } from "#lib/management-view-types.js";
   import { t } from "#lib/i18n.js";
+  import ApplicationDiagnosticsPanel from "./ApplicationDiagnosticsPanel.svelte";
 
   interface Props {
     appId: string;
@@ -22,7 +23,7 @@
     tokenEndpoint = "",
   }: Props = $props();
 
-  let selectedTab = $state<"supabase" | "oidc" | "curl">("supabase");
+  let selectedTab = $state<"supabase" | "oidc" | "curl" | "mcp">("supabase");
 
   let grants = $derived(application?.grant_types || []);
   let isMachineToMachine = $derived(
@@ -50,6 +51,25 @@
   );
 
   let snippetCode = $derived.by(() => {
+    if (selectedTab === "mcp") {
+      const origin = resolvedIssuer.replace(/\/+$/, "");
+      return [
+        "import { createMcpAuthVerifier } from '@supauth/sdk';",
+        "",
+        "// Configure your MCP server HTTP transport with SupaOAuth JWT verification",
+        "const verifyMcpRequest = createMcpAuthVerifier({",
+        `  issuer: '${origin}',`,
+        `  audience: '${appId}',`,
+        `  resourceUrl: 'https://mcp.example.com/sse',`,
+        "});",
+        "",
+        "// Expose OAuth Protected Resource Metadata (RFC 9728):",
+        "// GET /.well-known/oauth-protected-resource -> verifyMcpRequest.protectedResourceMetadata()",
+        "// On authenticated MCP requests:",
+        "// const auth = await verifyMcpRequest.verifyAuthorizationHeader(req.headers.get('authorization'));",
+      ].join("\n");
+    }
+
     if (selectedTab === "supabase") {
       return [
         "import { createClient } from '@supabase/supabase-js';",
@@ -154,6 +174,14 @@
       />
     </div>
 
+    {#if isMachineToMachine}
+      <FeedbackNotice
+        tone="info"
+        message={t("applications.guide.m2mFailClosedNotice")}
+        class="mt-4"
+      />
+    {/if}
+
     {#if missingRedirectUri}
       <FeedbackNotice
         tone="warning"
@@ -234,6 +262,18 @@
         >
           {t("applications.guide.tabCurl")}
         </button>
+        <button
+          type="button"
+          role="tab"
+          data-guide-tab="mcp"
+          aria-selected={selectedTab === "mcp"}
+          onclick={() => (selectedTab = "mcp")}
+          class={selectedTab === "mcp"
+            ? "rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white"
+            : "rounded-lg bg-surface-100 px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-200"}
+        >
+          {t("applications.guide.tabMcp")}
+        </button>
       </div>
       <CopyButton
         value={snippetCode}
@@ -253,4 +293,10 @@
       })}
     </p>
   </section>
+
+  <ApplicationDiagnosticsPanel
+    {appId}
+    {application}
+    authorizationEndpoint={resolvedAuthEndpoint}
+  />
 </div>

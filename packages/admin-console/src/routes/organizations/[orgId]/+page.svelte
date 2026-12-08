@@ -34,6 +34,7 @@
     getOrganization,
     getOrganizationBranding,
     getOrganizationJit,
+    getOrganizationMfaPolicy,
     listOrganizationApplications,
     listOrganizationInvitations,
     listOrganizationMembers,
@@ -41,6 +42,7 @@
     updateOrganization,
     updateOrganizationBranding,
     updateOrganizationJit,
+    updateOrganizationMfaPolicy,
     upsertOrganizationApplication,
   } from "#lib/api/client.js";
   import {
@@ -69,7 +71,9 @@
   let jit = $state<OrganizationJitView>({ enabled: false, domains: [] });
   let jitDomains = $state("");
   let jitAvailable = $state(false);
-  let branding = $state<SdkEndpointResult<"getOrganizationBranding">>({ logo_url: "", primary_color: "" });
+  let orgMfaRequired = $state(false);
+  let savingMfaPolicy = $state(false);
+  let branding = $state<SdkEndpointResult<"getOrganizationBranding">>({ logo_url: "", dark_logo_url: "", primary_color: "" });
   let organizationForm = $state({ name: "", description: "" });
   let settingsBaseline = $state({
     name: "",
@@ -213,9 +217,10 @@
   }
 
   async function readOrganizationSettings(resourceId: string) {
-    const [organizationResponse, capabilities] = await Promise.all([
+    const [organizationResponse, capabilities, mfaPolicyResponse] = await Promise.all([
       getOrganization(resourceId),
       getCapabilities(),
+      getOrganizationMfaPolicy(resourceId).catch(() => ({ organization_id: resourceId, require_mfa: false })),
     ]);
     const jitEnabled = capabilityAvailable(
       capabilities,
@@ -226,6 +231,7 @@
       : { enabled: false, domains: [] };
     return {
       organizationResponse,
+      mfaPolicyResponse,
       jitEnabled,
       jitResponse,
       jitDomainValues: organizationJitDomains(jitResponse),
@@ -243,6 +249,7 @@
 
   function applyOrganizationSettings(settings: Awaited<ReturnType<typeof readOrganizationSettings>>) {
     applyOrganizationIdentity(settings.organizationResponse);
+    orgMfaRequired = settings.mfaPolicyResponse?.require_mfa === true;
     jitAvailable = settings.jitEnabled;
     jit = settings.jitResponse;
     jitDomains = settings.jitDomainValues.join(", ");
@@ -440,6 +447,21 @@
       applySettingsSaveStatus(reconciliation);
     } finally {
       mutationTracker.finish(operation);
+    }
+  }
+
+  async function saveOrgMfaPolicy() {
+    if (!orgId || savingMfaPolicy) return;
+    savingMfaPolicy = true;
+    error = null;
+    try {
+      const updated = await updateOrganizationMfaPolicy(orgId, { require_mfa: orgMfaRequired });
+      orgMfaRequired = updated.require_mfa === true;
+      notification.success(t("toast.saved"));
+    } catch (requestError) {
+      error = requestError;
+    } finally {
+      savingMfaPolicy = false;
     }
   }
 
@@ -711,6 +733,31 @@
         >{saving ? t("Saving...") : t("Save")}</button
       >
     </section>
+
+    <section class="console-card mt-5 p-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 class="text-base font-semibold text-surface-900">
+            {t("organizations.mfaPolicyTitle")}
+          </h3>
+          <p class="mt-1 text-sm text-surface-500">
+            {t("organizations.mfaPolicyDescription")}
+          </p>
+        </div>
+        <label class="flex items-center gap-2 text-sm font-medium text-surface-800">
+          <input type="checkbox" bind:checked={orgMfaRequired} />
+          <span>{t("organizations.requireMfa")}</span>
+        </label>
+      </div>
+      <button
+        type="button"
+        disabled={savingMfaPolicy}
+        onclick={saveOrgMfaPolicy}
+        class="mt-4 rounded-lg border border-surface-300 bg-white px-4 py-2 text-sm font-medium text-surface-800 hover:bg-surface-50 disabled:opacity-50"
+      >
+        {savingMfaPolicy ? t("Saving...") : t("organizations.saveMfaPolicy")}
+      </button>
+    </section>
   {:else if activeTab === "members"}
     <div class="space-y-5">
       <section class="console-card p-5">
@@ -782,15 +829,29 @@
           >
         </div>
         <div class="mt-4 space-y-2">
-          {#each invitations as invitation (invitation.id)}<div
-              class="flex items-center justify-between gap-3 rounded-lg bg-surface-50 px-3 py-2 text-sm text-surface-600"
+          {#each invitations as invitation (invitation.id)}
+            {@const inviteLink = invitation.token
+              ? `${typeof window !== "undefined" ? window.location.origin : ""}/invite?org_id=${encodeURIComponent(orgId)}&invitation_id=${encodeURIComponent(invitation.id)}&token=${encodeURIComponent(invitation.token)}&org_name=${encodeURIComponent(organization?.name || "")}`
+              : ""}
+            <div
+              class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-50 px-3 py-2 text-sm text-surface-600"
             >
               <span>{invitation.email}</span>
-              <StatusPill
-                tone={invitation.status === "accepted" ? "success" : "info"}
-                label={invitation.status}
-              />
-            </div>{/each}
+              <div class="flex items-center gap-2">
+                {#if inviteLink}
+                  <CopyButton
+                    value={inviteLink}
+                    description={t("organizations.copyInviteLink")}
+                    label={t("organizations.copyInviteLink")}
+                  />
+                {/if}
+                <StatusPill
+                  tone={invitation.status === "accepted" ? "success" : "info"}
+                  label={invitation.status}
+                />
+              </div>
+            </div>
+          {/each}
         </div>
       </section>
     </div>
@@ -845,9 +906,19 @@
     </div>
   {:else if activeTab === "branding"}
     <section class="console-card p-6">
-      <h3 class="text-lg font-semibold text-surface-900">
-        {t("detail.branding")}
-      </h3>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 class="text-lg font-semibold text-surface-900">
+          {t("detail.branding")}
+        </h3>
+        <a
+          href={`/login?organization_id=${encodeURIComponent(orgId)}`}
+          target="_blank"
+          rel="noreferrer"
+          class="rounded-lg border border-surface-300 bg-white px-3 py-1.5 text-xs font-medium text-surface-700 hover:bg-surface-50"
+        >
+          {t("organizations.previewOrgLogin")} ↗
+        </a>
+      </div>
       <div class="mt-4 grid gap-4 md:grid-cols-2">
         <div>
           <label
@@ -855,6 +926,13 @@
             class="mb-1 block text-sm font-medium text-surface-700"
             >{t("Logo URL")}</label
           ><input id="org-logo" bind:value={branding.logo_url} class="w-full" />
+        </div>
+        <div>
+          <label
+            for="org-dark-logo"
+            class="mb-1 block text-sm font-medium text-surface-700"
+            >{t("organizations.darkLogoUrl")}</label
+          ><input id="org-dark-logo" bind:value={branding.dark_logo_url} class="w-full" placeholder="https://..." />
         </div>
         <div>
           <label

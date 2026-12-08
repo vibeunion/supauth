@@ -5,6 +5,13 @@ import { currentAdminRequestContext } from '../auth/request-context.js';
 import { runtimeEnv } from '../config/platform-env.js';
 import * as secRepo from '../repositories/security-config.js';
 import * as auditRepo from '../repositories/audit.js';
+import * as tenantConfigRepo from '../repositories/tenant-config.js';
+import { ApiContractError } from '../utils/api-contract.js';
+import {
+  SECURITY_HEADERS_POLICY_CONFIG,
+  normalizeSecurityHeadersPolicy,
+  readSecurityHeadersPolicy,
+} from '../../../shared/src/security-headers-policy.js';
 import { validatedSecurityConfigUpdate } from './security-config-input.js';
 import { configurationContract, decodeConfigurationInput } from '../utils/configuration-contract.js';
 import { definedFields, requiredRow } from '../utils/defined-fields.js';
@@ -61,5 +68,44 @@ export const securityConfigRoutes = defineHttpOperations({ prefix: '/v1/security
     };
   }, configurationContract('getSecurityStatus', {
     detail: { summary: 'Get security status summary', tags: ['Security'] },
+  })),
+
+  getHeadersPolicy: defineHttpOperation('GET', '/headers-policy', async () => {
+    decodeConfigurationInput('getSecurityHeadersPolicy', {});
+    const stored = await tenantConfigRepo.getTenantConfig(
+      SECURITY_HEADERS_POLICY_CONFIG.type,
+      SECURITY_HEADERS_POLICY_CONFIG.key,
+    );
+    return readSecurityHeadersPolicy(stored);
+  }, configurationContract('getSecurityHeadersPolicy', {
+    detail: { summary: 'Get hosted COOP and CSP allowlist policy', tags: ['Security'] },
+  })),
+
+  putHeadersPolicy: defineHttpOperation('PUT', '/headers-policy', async ({ body }) => {
+    const { body: decoded } = decodeConfigurationInput('updateSecurityHeadersPolicy', { body });
+    let normalized: ReturnType<typeof normalizeSecurityHeadersPolicy>;
+    try {
+      normalized = normalizeSecurityHeadersPolicy(decoded);
+    } catch (err) {
+      throw new ApiContractError(
+        400,
+        'invalid_security_headers_policy',
+        err instanceof Error ? err.message : 'Invalid security headers policy',
+      );
+    }
+    const saved = await tenantConfigRepo.upsertTenantConfig(
+      SECURITY_HEADERS_POLICY_CONFIG.type,
+      SECURITY_HEADERS_POLICY_CONFIG.key,
+      { enabled: true, value: normalized },
+    );
+    await audit(
+      'security_headers_policy.update',
+      'tenant_config',
+      `${SECURITY_HEADERS_POLICY_CONFIG.type}:${SECURITY_HEADERS_POLICY_CONFIG.key}`,
+      normalized,
+    );
+    return readSecurityHeadersPolicy(saved);
+  }, configurationContract('updateSecurityHeadersPolicy', {
+    detail: { summary: 'Update hosted COOP and CSP allowlist policy', tags: ['Security'] },
   })),
 });

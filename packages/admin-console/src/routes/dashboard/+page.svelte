@@ -22,6 +22,7 @@
   } from "#lib/api/client.js";
   import { capabilityDisplayName, groupCapabilityEntries } from "#lib/capability-view.js";
   import CapabilityStatus from "#lib/components/CapabilityStatus.svelte";
+  import IdentityAnalyticsPanel from "./IdentityAnalyticsPanel.svelte";
   import RequestState from "#lib/components/RequestState.svelte";
   import {
     CONSOLE_PERSPECTIVES,
@@ -422,6 +423,8 @@
     <!-- L2 + L3: Primary Workspace & Quick Action Aside -->
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
       <div class="min-w-0 space-y-6">
+        <IdentityAnalyticsPanel {capabilities} />
+
         <!-- Compatibility Summary -->
         {#if compatReport?.checks?.length}
           <DataPanel title={t("dashboard.supabaseCompatibility")} headingLevel="h3" padding="compact">

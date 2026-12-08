@@ -3,6 +3,11 @@
 
 import { decodeSchema, type Static } from '../../../shared/src/schema.js';
 import { tenantConfigurationValues } from '../../../shared/src/sdk-models.js';
+import {
+  DEFAULT_JWT_CLAIMS_POLICY,
+  evaluateJwtClaimsPolicy,
+  type JwtClaimsPolicy,
+} from '../../../shared/src/jwt-claims-policy.js';
 
 const SUPABASE_RUNTIME_ROLES = ['anon', 'authenticated', 'service_role'] as const;
 const SUPAOAUTH_APP_METADATA_SCHEMA_VERSION = 2 as const;
@@ -78,6 +83,9 @@ interface CustomAccessTokenProjectionContext {
   projectRef: string;
   authenticationMethod: string;
   applicationId?: string;
+  claimsPolicy?: JwtClaimsPolicy;
+  userMetadata?: Record<string, unknown>;
+  appMetadata?: Record<string, unknown>;
 }
 
 function normalizeDomain(domain: string): string {
@@ -248,14 +256,51 @@ function hookMetadata(authenticationMethod: string) {
   };
 }
 
+function applyClaimsPolicyToProject(
+  projectProjectionRecord: Record<string, unknown>,
+  context: CustomAccessTokenProjectionContext,
+): Record<string, unknown> {
+  const policy = context.claimsPolicy || DEFAULT_JWT_CLAIMS_POLICY;
+  const next = { ...projectProjectionRecord };
+  if (!policy.include_roles) {
+    delete next['roles'];
+    delete next['roles_count'];
+    delete next['roles_truncated'];
+    delete next['roles_projection_limit'];
+  }
+  if (!policy.include_permissions) {
+    delete next['permissions'];
+    delete next['permissions_count'];
+    delete next['permissions_truncated'];
+    delete next['permissions_projection_limit'];
+  }
+  const primaryOrgRole = context.organizationMemberships.items[0]?.role ?? null;
+  const customClaims = evaluateJwtClaimsPolicy(policy, {
+    ...(context.applicationId ? { applicationId: context.applicationId } : {}),
+    ...(context.userMetadata ? { userMetadata: context.userMetadata } : {}),
+    ...(context.appMetadata ? { appMetadata: context.appMetadata } : {}),
+    primaryOrgRole,
+  });
+  if (customClaims) {
+    next['custom_claims'] = customClaims;
+  }
+  return next;
+}
+
 function customAccessTokenSupaoauth(context: CustomAccessTokenProjectionContext) {
   const existingProjects = schemaV2Projects(context.existingContainer);
   const currentProject = projectProjection(existingProjects, context.projectRef);
-  const projectWithMemberships = projectWithSafeMemberships(currentProject, context.organizationMemberships);
+  const effectiveMemberships: OrganizationMembershipClaims =
+    context.claimsPolicy?.include_organizations === false
+      ? { items: [], total: context.organizationMemberships.total, truncated: context.organizationMemberships.total > 0 }
+      : context.organizationMemberships;
+  const projectWithMemberships = projectWithSafeMemberships(currentProject, effectiveMemberships);
   if (!projectWithMemberships) return null;
-  const nextProject = context.applicationId
+  const scopedProject = context.applicationId
     ? projectForOAuthClient(projectWithMemberships, context.applicationId)
     : projectWithMemberships;
+  const candidateProject = applyClaimsPolicyToProject(scopedProject, context);
+  const nextProject = withinProjectProjectionBudget(candidateProject) ? candidateProject : scopedProject;
   const nextSupaoauth = {
     schema_version: SUPAOAUTH_APP_METADATA_SCHEMA_VERSION,
     projects: {
@@ -301,17 +346,22 @@ export function handleCustomAccessToken(
   payload: CustomAccessTokenPayload,
   organizationMemberships: OrganizationMembershipClaims,
   projectRef: string,
+  claimsPolicy: JwtClaimsPolicy = DEFAULT_JWT_CLAIMS_POLICY,
 ): { claims: Record<string, unknown> } | AuthHookError {
   const claims = removeTopLevelSupaOAuthClaims(isRecord(payload.claims) ? payload.claims : {});
   const inputError = customAccessTokenInputError(claims, projectRef);
   if (inputError) return inputError;
   const appMetadata = isRecord(claims["app_metadata"]) ? claims["app_metadata"] : {};
+  const userMetadata = isRecord(claims["user_metadata"]) ? claims["user_metadata"] : {};
   const supaoauth = customAccessTokenSupaoauth({
     existingContainer: appMetadata["supaoauth"],
     organizationMemberships,
     projectRef,
     authenticationMethod: payload.authentication_method || 'unknown',
     ...(typeof claims["client_id"] === 'string' ? { applicationId: claims["client_id"] } : {}),
+    claimsPolicy,
+    userMetadata,
+    appMetadata,
   });
   if (!supaoauth) {
     return reject(500, 'The SupaOAuth claim projection exceeds its safe bounds.', 'claim_projection_overflow');

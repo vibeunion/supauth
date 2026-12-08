@@ -372,6 +372,9 @@ export class SupaCloudAdapter {
   revokeUserSession(userId: string, sessionId: string) { return this.directory.revokeUserSession(userId, sessionId); }
   unlinkUserIdentity(userId: string, identityId: string) { return this.directory.unlinkUserIdentity(userId, identityId); }
   resetUserMfa(userId: string, factorId: string) { return this.directory.resetUserMfa(userId, factorId); }
+  generateUserActionLink(userId: string, data: Record<string, unknown>) {
+    return this.directory.generateUserActionLink(userId, data);
+  }
   listUserSessions(userId: string) { return this.directory.listUserSessions(userId); }
   getUserRoleAssignments(userId: string, applicationId?: string) { return this.directory.getUserRoleAssignments(userId, applicationId); }
   resolveUserPermissions(userId: string, orgId?: string, applicationId?: string) {
@@ -442,6 +445,8 @@ export class SupaCloudAdapter {
   listWebhookDeliveries(webhookId: string, params: Record<string, unknown> = {}) { return this.platform.listWebhookDeliveries(webhookId, params); }
   getWebhookDelivery(webhookId: string, deliveryId: string) { return this.platform.getWebhookDelivery(webhookId, deliveryId); }
   replayWebhookDelivery(webhookId: string, deliveryId: string) { return this.platform.replayWebhookDelivery(webhookId, deliveryId); }
+  getWebhookMetrics(webhookId: string, params: Record<string, unknown> = {}) { return this.platform.getWebhookMetrics(webhookId, params); }
+  getIdentityAnalytics(params: Record<string, unknown> = {}) { return this.platform.getIdentityAnalytics(params); }
   listTenantMembers(params: Record<string, unknown> = {}) { return this.platform.listTenantMembers(params); }
   updateTenantMember(memberId: string, data: Record<string, unknown>) { return this.platform.updateTenantMember(memberId, data); }
   removeTenantMember(memberId: string) { return this.platform.removeTenantMember(memberId); }

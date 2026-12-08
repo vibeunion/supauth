@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SupaOAuth 账户中心</title>
+  <script data-hosted-entry="theme-preload"></script>
   <style>
     :root {
       color-scheme: light;
@@ -24,6 +25,36 @@
       --info-bg: #f0f9ff;
       --info-border: #bae6fd;
       --info-text: #075985;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: #334155;
+      --panel: #0f172a;
+      --bg: #020617;
+      --success-bg: rgba(6, 78, 59, 0.35);
+      --success-border: rgba(52, 211, 153, 0.45);
+      --success-text: #a7f3d0;
+      --error-bg: rgba(127, 29, 29, 0.35);
+      --error-border: rgba(248, 113, 113, 0.45);
+      --error-text: #fecaca;
+      --info-bg: rgba(12, 74, 110, 0.38);
+      --info-border: rgba(56, 189, 248, 0.45);
+      --info-text: #bae6fd;
+    }
+
+    :root[data-theme="dark"] body {
+      background: #020617;
+    }
+
+    :root[data-theme="dark"] input,
+    :root[data-theme="dark"] select,
+    :root[data-theme="dark"] .language-select {
+      background: #1e293b;
+      border-color: #334155;
+      color: #f1f5f9;
     }
 
     * { box-sizing: border-box; }
@@ -612,10 +643,12 @@
           <span id="profile-name" class="profile-value">-</span>
           <button class="copy-btn" type="button" data-copy-target="profile-name" style="font-size: 11.5px; height: 28px; padding: 0 10px; border: 1px solid rgba(19, 115, 111, 0.15); border-radius: 4px; color: var(--brand); background: #edf5f4; cursor: pointer;">复制</button>
         </div>
+        <div id="custom-profile-details" style="display:contents"></div>
       </div>
       <form id="profile-form" class="profile-form" hidden>
         <input id="profile-name-input" name="name" type="text" autocomplete="name" placeholder="显示名称">
         <button id="save-profile" class="primary" type="submit">保存资料</button>
+        <div id="custom-profile-inputs" style="grid-column: 1 / -1; display: grid; gap: 8px;" hidden></div>
       </form>
       <div id="module-grid" class="module-grid">
         <section class="module-card" aria-label="应用授权" data-module="grants">

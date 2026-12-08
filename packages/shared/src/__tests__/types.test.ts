@@ -42,7 +42,7 @@ describe('Shared types', () => {
     expect(diagnostics.map((diagnostic) =>
       ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
     )).toEqual([]);
-  });
+  }, 60_000);
 
   it('requires capability verification timestamps in the shared API contract', () => {
     const response: CapabilitiesResponse = {

@@ -9,11 +9,26 @@ import {
   EMBEDDED_CHANGE_PASSWORD_HTML,
   EMBEDDED_CLAIM_HTML,
   EMBEDDED_HOSTED_SESSION_JS,
+  EMBEDDED_INVITE_HTML,
   EMBEDDED_LOGOUT_HTML,
 } from '../generated/hosted-pages.js';
 import { LOGOUT_PAGE_HEADERS, resolvePostLogoutRedirect } from './logout-page.js';
 import { hostedContract } from '../utils/hosted-contract.js';
 import { defineHttpOperation, defineHttpOperations } from '../http/operation.js';
+import { getSupaCloudAdapter } from '../supacloud/adapter.js';
+import * as tenantConfigRepo from '../repositories/tenant-config.js';
+import { isRecord } from '../utils/api-contract.js';
+import {
+  SECURITY_HEADERS_POLICY_CONFIG,
+  mergeCspAllowlist,
+  readSecurityHeadersPolicy,
+  type SecurityHeadersPolicy,
+} from '../../../shared/src/security-headers-policy.js';
+import {
+  SIGN_IN_THEME_CONFIG,
+  readSignInThemeConfig,
+  type SignInThemeMode,
+} from '../../../shared/src/theme-config.js';
 
 function uniquePaths(paths: string[]) {
   return [...new Set(paths.map(candidate => path.normalize(candidate)))];
@@ -70,6 +85,14 @@ export function resolveHostedPagePaths(importMetaDir = import.meta.dir, cwd = pr
     ...adminConsoleBuildDirs.map(dir => path.join(dir, 'logout.html')),
   ]);
 
+  const inviteHtmlCandidates = uniquePaths([
+    path.resolve(importMetaDir, '../../../admin-console/static/invite.html'),
+    path.resolve(importMetaDir, '../../admin-console/static/invite.html'),
+    path.resolve(cwd, '../admin-console/static/invite.html'),
+    path.resolve(cwd, 'packages/admin-console/static/invite.html'),
+    ...adminConsoleBuildDirs.map(dir => path.join(dir, 'invite.html')),
+  ]);
+
   return {
     adminConsoleBuildDirs,
     authorizeHtmlCandidates,
@@ -77,6 +100,7 @@ export function resolveHostedPagePaths(importMetaDir = import.meta.dir, cwd = pr
     changePasswordHtmlCandidates,
     accountHtmlCandidates,
     logoutHtmlCandidates,
+    inviteHtmlCandidates,
   };
 }
 
@@ -242,15 +266,27 @@ async function loadLogoutHtml(): Promise<string | null> {
     ?? EMBEDDED_LOGOUT_HTML;
 }
 
-function renderAuthorizeHtml(html: string) {
-  return html.replace(
+async function loadInviteHtml(): Promise<string | null> {
+  return await readBuiltHostedHtml(hostedPagePaths.inviteHtmlCandidates)
+    ?? EMBEDDED_INVITE_HTML;
+}
+
+function injectHtmlThemeMode(html: string, mode: SignInThemeMode): string {
+  return html.replace(/<html(\s[^>]*)?>/i, (match: string, attrs: string = '') => {
+    if (/data-theme-mode=/i.test(attrs)) return match;
+    return `<html${attrs} data-theme-mode="${mode}">`;
+  });
+}
+
+function renderAuthorizeHtml(html: string, themeMode: SignInThemeMode = 'light') {
+  return injectHtmlThemeMode(html, themeMode).replace(
     PUBLIC_API_BASE_PLACEHOLDER,
     `window.__SUPAOAUTH_PUBLIC_API_BASE__ = ${JSON.stringify(SAME_ORIGIN_PUBLIC_API_BASE)};`,
   );
 }
 
-function renderPublicHtml(html: string) {
-  return html.replace(
+function renderPublicHtml(html: string, themeMode: SignInThemeMode = 'light') {
+  return injectHtmlThemeMode(html, themeMode).replace(
     PUBLIC_API_BASE_PLACEHOLDER,
     `window.__SUPAOAUTH_PUBLIC_API_BASE__ = ${JSON.stringify(SAME_ORIGIN_PUBLIC_API_BASE)};`,
   );
@@ -265,7 +301,104 @@ function renderLogoutHtml(html: string, redirectUri: string) {
 }
 
 const defaultHtmlCache: { html: string | null; checkedAt: number } = { html: null, checkedAt: 0 };
+const captchaCspCache: { policy: string | null; checkedAt: number } = { policy: null, checkedAt: 0 };
+const headersPolicyCache: { policy: SecurityHeadersPolicy | null; checkedAt: number } = { policy: null, checkedAt: 0 };
+const themeModeCache: { mode: SignInThemeMode | null; checkedAt: number } = { mode: null, checkedAt: 0 };
 const CACHE_TTL = 60_000;
+const CAPTCHA_CSP_CACHE_TTL = 15_000;
+const BASE_HOSTED_CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'";
+
+async function timedConfigRead<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await Promise.race([
+      fn(),
+      new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 300)),
+    ]);
+  } catch {
+    return fallback;
+  }
+}
+
+async function resolveSecurityHeadersPolicyCached(): Promise<SecurityHeadersPolicy> {
+  const now = Date.now();
+  if (headersPolicyCache.policy && now - headersPolicyCache.checkedAt < CAPTCHA_CSP_CACHE_TTL) {
+    return headersPolicyCache.policy;
+  }
+  const stored = await timedConfigRead(
+    () => tenantConfigRepo.getTenantConfig(SECURITY_HEADERS_POLICY_CONFIG.type, SECURITY_HEADERS_POLICY_CONFIG.key),
+    null,
+  );
+  const resolved = readSecurityHeadersPolicy(stored);
+  headersPolicyCache.policy = resolved;
+  headersPolicyCache.checkedAt = now;
+  return resolved;
+}
+
+async function resolveThemeModeCached(): Promise<SignInThemeMode> {
+  const now = Date.now();
+  if (themeModeCache.mode && now - themeModeCache.checkedAt < CAPTCHA_CSP_CACHE_TTL) {
+    return themeModeCache.mode;
+  }
+  const stored = await timedConfigRead(
+    () => tenantConfigRepo.getTenantConfig(SIGN_IN_THEME_CONFIG.type, SIGN_IN_THEME_CONFIG.key),
+    null,
+  );
+  const resolved = readSignInThemeConfig(stored).mode;
+  themeModeCache.mode = resolved;
+  themeModeCache.checkedAt = now;
+  return resolved;
+}
+
+function captchaCspForProvider(provider: string): string | null {
+  if (provider === 'turnstile') {
+    return "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self'";
+  }
+  if (provider === 'hcaptcha') {
+    return "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://js.hcaptcha.com https://newassets.hcaptcha.com; frame-src https://js.hcaptcha.com https://newassets.hcaptcha.com; connect-src 'self'";
+  }
+  return null;
+}
+
+async function resolveAuthorizeCaptchaCsp(): Promise<string | null> {
+  const now = Date.now();
+  if (now - captchaCspCache.checkedAt < CAPTCHA_CSP_CACHE_TTL) {
+    return captchaCspCache.policy;
+  }
+  try {
+    const authConfig = await getSupaCloudAdapter().getAuthConfig();
+    const enabled = isRecord(authConfig) && authConfig["security_captcha_enabled"] === true;
+    const provider = isRecord(authConfig) && typeof authConfig["security_captcha_provider"] === 'string'
+      ? authConfig["security_captcha_provider"].trim().toLowerCase()
+      : '';
+    const policy = enabled ? captchaCspForProvider(provider) : null;
+    captchaCspCache.policy = policy;
+    captchaCspCache.checkedAt = now;
+    return policy;
+  } catch {
+    // 上游不可达时不覆盖全局默认严格 CSP
+    return null;
+  }
+}
+
+async function applyHostedPagePolicies(
+  set: { headers: Record<string, string | number | undefined> },
+  options: { includeCaptcha?: boolean } = {},
+): Promise<SignInThemeMode> {
+  const [headersPolicy, themeMode, captchaPolicy] = await Promise.all([
+    resolveSecurityHeadersPolicyCached(),
+    resolveThemeModeCached(),
+    options.includeCaptcha ? resolveAuthorizeCaptchaCsp() : Promise.resolve(null),
+  ]);
+  set.headers['cross-origin-opener-policy'] = headersPolicy.coop_policy;
+  const hasExtraCsp = headersPolicy.extra_script_src.length > 0
+    || headersPolicy.extra_connect_src.length > 0
+    || headersPolicy.extra_frame_src.length > 0
+    || headersPolicy.extra_img_src.length > 0;
+  if (captchaPolicy || hasExtraCsp) {
+    set.headers['content-security-policy'] = mergeCspAllowlist(captchaPolicy ?? BASE_HOSTED_CSP, headersPolicy);
+  }
+  return themeMode;
+}
 
 async function getAuthorizeHtml() {
   // Cache default HTML
@@ -332,6 +465,7 @@ export interface HostedPageOverrides {
   account?: string;
   changePassword?: string;
   logout?: string;
+  invite?: string;
 }
 
 export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
@@ -355,7 +489,8 @@ export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
       return { error: 'authorize_page_missing' };
     }
     set.headers['content-type'] = 'text/html; charset=utf-8';
-    return renderAuthorizeHtml(html);
+    const themeMode = await applyHostedPagePolicies(set, { includeCaptcha: true });
+    return renderAuthorizeHtml(html, themeMode);
   }, hostedContract("page", { summary: 'Serve hosted OAuth authorize page', tags: ['Public', 'Consent'] })),
 
   // Login page and root redirect to authorize
@@ -366,7 +501,8 @@ export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
       return { error: 'authorize_page_missing' };
     }
     set.headers['content-type'] = 'text/html; charset=utf-8';
-    return renderAuthorizeHtml(html);
+    const themeMode = await applyHostedPagePolicies(set, { includeCaptcha: true });
+    return renderAuthorizeHtml(html, themeMode);
   }, hostedContract("page", { ...{ summary: 'Serve hosted login page (alias for authorize)', tags: ['Public'] }, hide: true })),
 
   getLogin: defineHttpOperation('GET', '/login', async ({ set }) => {
@@ -376,7 +512,8 @@ export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
       return { error: 'authorize_page_missing' };
     }
     set.headers['content-type'] = 'text/html; charset=utf-8';
-    return renderAuthorizeHtml(html);
+    const themeMode = await applyHostedPagePolicies(set, { includeCaptcha: true });
+    return renderAuthorizeHtml(html, themeMode);
   }, hostedContract("page", { summary: 'Serve hosted login path alias', tags: ['Public'] })),
 
   getAuthorizeHtml: defineHttpOperation('GET', '/authorize.html', async ({ set }) => {
@@ -386,7 +523,8 @@ export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
       return { error: 'authorize_page_missing' };
     }
     set.headers['content-type'] = 'text/html; charset=utf-8';
-    return renderAuthorizeHtml(html);
+    const themeMode = await applyHostedPagePolicies(set, { includeCaptcha: true });
+    return renderAuthorizeHtml(html, themeMode);
   }, hostedContract("page", { ...{ summary: 'Serve hosted authorize page alias', tags: ['Public', 'Consent'] }, hide: true })),
 
   getLogout: defineHttpOperation('GET', '/logout', ({ query, request }) => (
@@ -397,6 +535,28 @@ export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
     serveLogoutPage(request, query, pages.logout)
   ), hostedContract("logoutPage", { ...{ summary: 'End the current SupAuth session HTML alias', tags: ['Public'] }, hide: true })),
 
+  getInvite: defineHttpOperation('GET', '/invite', async ({ set }) => {
+    const html = pages.invite ?? await loadInviteHtml();
+    if (!html) {
+      set.status = 404;
+      return { error: 'invite_page_missing' };
+    }
+    set.headers['content-type'] = 'text/html; charset=utf-8';
+    const themeMode = await applyHostedPagePolicies(set);
+    return renderPublicHtml(html, themeMode);
+  }, hostedContract("page", { summary: 'Serve hosted organization invitation page', tags: ['Public', 'Organizations', 'Invitations'] })),
+
+  getInviteHtml: defineHttpOperation('GET', '/invite.html', async ({ set }) => {
+    const html = pages.invite ?? await loadInviteHtml();
+    if (!html) {
+      set.status = 404;
+      return { error: 'invite_page_missing' };
+    }
+    set.headers['content-type'] = 'text/html; charset=utf-8';
+    const themeMode = await applyHostedPagePolicies(set);
+    return renderPublicHtml(html, themeMode);
+  }, hostedContract("page", { ...{ summary: 'Serve hosted organization invitation HTML alias', tags: ['Public', 'Organizations'] }, hide: true })),
+
   getClaim: defineHttpOperation('GET', '/claim', async ({ set }) => {
     const html = pages.claim ?? await loadClaimHtml();
     if (!html) {
@@ -404,7 +564,8 @@ export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
       return { error: 'claim_page_missing' };
     }
     set.headers['content-type'] = 'text/html; charset=utf-8';
-    return renderPublicHtml(html);
+    const themeMode = await applyHostedPagePolicies(set);
+    return renderPublicHtml(html, themeMode);
   }, hostedContract("page", { summary: 'Serve account claim page', tags: ['Public', 'Account Provisioning'] })),
 
   getClaimHtml: defineHttpOperation('GET', '/claim.html', async ({ set }) => {
@@ -414,7 +575,8 @@ export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
       return { error: 'claim_page_missing' };
     }
     set.headers['content-type'] = 'text/html; charset=utf-8';
-    return renderPublicHtml(html);
+    const themeMode = await applyHostedPagePolicies(set);
+    return renderPublicHtml(html, themeMode);
   }, hostedContract("page", { ...{ summary: 'Serve account claim page', tags: ['Public', 'Account Provisioning'] }, hide: true })),
 
   getAccount: defineHttpOperation('GET', '/account', async ({ set }) => {
@@ -424,7 +586,8 @@ export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
       return { error: 'account_page_missing' };
     }
     set.headers['content-type'] = 'text/html; charset=utf-8';
-    return renderPublicHtml(html);
+    const themeMode = await applyHostedPagePolicies(set);
+    return renderPublicHtml(html, themeMode);
   }, hostedContract("page", { summary: 'Serve hosted account center page', tags: ['Public', 'Account Center'] })),
 
   getAccountHtml: defineHttpOperation('GET', '/account.html', async ({ set }) => {
@@ -434,7 +597,8 @@ export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
       return { error: 'account_page_missing' };
     }
     set.headers['content-type'] = 'text/html; charset=utf-8';
-    return renderPublicHtml(html);
+    const themeMode = await applyHostedPagePolicies(set);
+    return renderPublicHtml(html, themeMode);
   }, hostedContract("page", { ...{ summary: 'Serve hosted account center HTML alias', tags: ['Public', 'Account Center'] }, hide: true })),
 
   getAccountPassword: defineHttpOperation('GET', '/account/password', async ({ set }) => {
@@ -444,7 +608,8 @@ export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
       return { error: 'change_password_page_missing' };
     }
     set.headers['content-type'] = 'text/html; charset=utf-8';
-    return renderPublicHtml(html);
+    const themeMode = await applyHostedPagePolicies(set);
+    return renderPublicHtml(html, themeMode);
   }, hostedContract("page", { summary: 'Serve hosted password change page', tags: ['Public', 'Account Center'] })),
 
   getChangePassword: defineHttpOperation('GET', '/change-password', async ({ set }) => {
@@ -454,7 +619,8 @@ export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
       return { error: 'change_password_page_missing' };
     }
     set.headers['content-type'] = 'text/html; charset=utf-8';
-    return renderPublicHtml(html);
+    const themeMode = await applyHostedPagePolicies(set);
+    return renderPublicHtml(html, themeMode);
   }, hostedContract("page", { summary: 'Serve hosted password change page alias', tags: ['Public', 'Account Center'] })),
 
   getChangePasswordHtml: defineHttpOperation('GET', '/change-password.html', async ({ set }) => {
@@ -464,7 +630,8 @@ export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
       return { error: 'change_password_page_missing' };
     }
     set.headers['content-type'] = 'text/html; charset=utf-8';
-    return renderPublicHtml(html);
+    const themeMode = await applyHostedPagePolicies(set);
+    return renderPublicHtml(html, themeMode);
   }, hostedContract("page", { ...{ summary: 'Serve hosted password change HTML alias', tags: ['Public', 'Account Center'] }, hide: true })),
 
   getRoot: defineHttpOperation('GET', '/', async ({ set }) => {
@@ -474,7 +641,8 @@ export function createHostedPageRoutes(pages: HostedPageOverrides = {}) {
       return { error: 'authorize_page_missing' };
     }
     set.headers['content-type'] = 'text/html; charset=utf-8';
-    return renderAuthorizeHtml(html);
+    const themeMode = await applyHostedPagePolicies(set, { includeCaptcha: true });
+    return renderAuthorizeHtml(html, themeMode);
   }, hostedContract("page", { summary: 'Serve hosted landing page (alias for authorize)', tags: ['Public'] })),
 
   getCustomUiWildcard: defineHttpOperation('GET', '/custom-ui/*', () => new Response('Not Found', {

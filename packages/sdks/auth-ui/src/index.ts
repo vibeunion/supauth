@@ -368,3 +368,12 @@ async function runAuthUiRequest<T>(
     options.signal?.removeEventListener('abort', onAbort);
   }
 }
+
+export {
+  AccountCenterClientError,
+  createAccountCenterClient,
+  resolveAccountCenterCapabilities,
+  type AccountCenterCapabilitiesSummary,
+  type AccountCenterClientOptions,
+  type AccountCenterRequestErrorPayload,
+} from './account-center.js';

@@ -13,11 +13,20 @@ export class SecurityConfigPutRootAction {
   }
 }
 
+@Injectable()
+export class SecurityConfigPutHeadersPolicyAction {
+  execute(context: Parameters<typeof securityConfigRoutes.operations.putHeadersPolicy.execute>[0]) {
+    requireAdminAction('security.manage');
+    return securityConfigRoutes.operations.putHeadersPolicy.execute(context);
+  }
+}
+
 @Injectable({ scope: 'application' })
 @Controller("/v1/security-config")
 export class SecurityConfigController {
   constructor(
     private readonly putRootAction: SecurityConfigPutRootAction,
+    private readonly putHeadersPolicyAction: SecurityConfigPutHeadersPolicyAction,
   ) {}
 
   @Get("/", {
@@ -65,11 +74,41 @@ export class SecurityConfigController {
     return routeEffect(() => securityConfigRoutes.operations.getStatus.invoke(ctx));
   }
 
+  @Get("/headers-policy", {
+    parse: 'none',
+    effect: {
+      required: true,
+      errors: [{ tag: 'RouteFailure', status: 500, code: 'internal_error' }],
+      dependencies: [],
+      retry: 'none',
+    },
+    contract: { body: 'domain', response: 'native-json', evidence: "src/routes/security-config.ts#getHeadersPolicy" },
+    aspects: [adminHttpAspect],
+  })
+  getHeadersPolicy(ctx: HttpInvocation): Effect.Effect<Response, RouteFailure, never> {
+    return routeEffect(() => securityConfigRoutes.operations.getHeadersPolicy.invoke(ctx));
+  }
+
+  @Put("/headers-policy", {
+    parse: 'none',
+    effect: {
+      required: true,
+      errors: [{ tag: 'RouteFailure', status: 500, code: 'internal_error' }],
+      dependencies: [],
+      retry: 'none',
+    },
+    contract: { body: 'domain', response: 'native-json', evidence: "src/routes/security-config.ts#putHeadersPolicy" },
+    aspects: [adminHttpAspect],
+  })
+  putHeadersPolicy(ctx: HttpInvocation): Effect.Effect<Response, RouteFailure, never> {
+    return routeEffect(() => securityConfigRoutes.operations.putHeadersPolicy.invoke(ctx, context => this.putHeadersPolicyAction.execute(context)));
+  }
+
 }
 
 export const SecurityConfigModule = defineModule({
   name: 'supauth-security-config',
   tags: ['type:feature', 'scope:supauth-security-config'],
-  providers: [SecurityConfigPutRootAction],
+  providers: [SecurityConfigPutRootAction, SecurityConfigPutHeadersPolicyAction],
   controllers: [SecurityConfigController],
 });

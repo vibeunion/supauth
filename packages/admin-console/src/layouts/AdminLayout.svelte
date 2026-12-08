@@ -39,6 +39,7 @@
   } from '#lib/navigation.js';
   import type { KeyboardShortcutEntry } from '@svadmin/ui/components/KeyboardShortcutsModal.svelte';
   import QuickJumpPalette from '#lib/components/QuickJumpPalette.svelte';
+  import { searchConsoleEntities } from '#lib/quick-jump-search.js';
   import { initializeAdminAuthProvider, supaoauthAuthProvider } from '#lib/providers/auth.js';
 
   const NAV_COLLAPSED_STORAGE_KEY = 'supaoauth.admin.nav-collapsed.v1';
@@ -689,6 +690,7 @@
     placeholder={t('layout.quickJumpPlaceholder')}
     label={t('layout.quickJump')}
     onExecuteAction={handleQuickJumpExecute}
+    onSearch={(query, signal) => searchConsoleEntities(query, t, signal)}
   />
 {/if}
 

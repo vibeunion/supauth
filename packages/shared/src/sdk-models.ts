@@ -21,6 +21,22 @@ export const AuthConfigResponseSchema = Type.Object({
   refresh_token_rotation_enabled: Type.Optional(Type.Boolean()),
   mfa_totp_enroll_enabled: Type.Optional(Type.Boolean()), mfa_totp_verify_enabled: Type.Optional(Type.Boolean()),
   mfa_phone_enroll_enabled: Type.Optional(Type.Boolean()), mfa_phone_verify_enabled: Type.Optional(Type.Boolean()),
+  smtp_host: Type.Optional(Type.String()),
+  smtp_port: Type.Optional(Type.Union([Type.Number(), Type.String()])),
+  smtp_admin_email: Type.Optional(Type.String()),
+  smtp_sender_name: Type.Optional(Type.String()),
+  sms_provider: Type.Optional(Type.String()),
+  mailer_subjects_confirmation: Type.Optional(Type.String()),
+  mailer_subjects_recovery: Type.Optional(Type.String()),
+  mailer_subjects_magic_link: Type.Optional(Type.String()),
+  mailer_subjects_invite: Type.Optional(Type.String()),
+  mailer_subjects_email_change: Type.Optional(Type.String()),
+  mailer_templates_confirmation_content: Type.Optional(Type.String()),
+  mailer_templates_recovery_content: Type.Optional(Type.String()),
+  mailer_templates_magic_link_content: Type.Optional(Type.String()),
+  mailer_templates_invite_content: Type.Optional(Type.String()),
+  mailer_templates_email_change_content: Type.Optional(Type.String()),
+  sms_template: Type.Optional(Type.String()),
 });
 export type AuthConfigResponse = Static<typeof AuthConfigResponseSchema>;
 // Local repositories serialize Drizzle property names; legacy API fixtures used snake_case.
@@ -120,6 +136,7 @@ export const tenantConfigurationValues = {
   profile_field: Type.Object({
     name: configString, label: configString, type: configString, required: configBoolean,
     options: Type.Optional(Type.Array(Type.String())), placeholder: configString,
+    fields: Type.Optional(Type.Array(Type.String())),
   }),
   branding_asset: Type.Object({ url: configString, storage_key: configString, content_type: configString }),
   auth_hook: Type.Object({
@@ -511,3 +528,79 @@ export const WireAuditLogEntrySchema = Type.Composite([
 export const DeletedOrganizationSchema = Type.Object({ deleted: Type.Literal(true), organization: WireOrganizationSchema });
 export const RemovedOrganizationMemberSchema = Type.Object({ deleted: Type.Literal(true), member: WireOrganizationMemberSchema });
 export const RemovedTenantMemberSchema = Type.Object({ deleted: Type.Literal(true), collaborator: TenantMemberSchema });
+
+export const IdentityAnalyticsDailyPointSchema = Type.Object({
+  date: Type.String(),
+  sign_ins: Type.Number(),
+  sign_ups: Type.Number(),
+  active_users: Type.Number(),
+});
+export type IdentityAnalyticsDailyPoint = Static<typeof IdentityAnalyticsDailyPointSchema>;
+
+export const IdentityAnalyticsResponseSchema = Type.Object({
+  window_days: Type.Number(),
+  total_users: Type.Number(),
+  dau: Type.Number(),
+  wau: Type.Number(),
+  mau: Type.Number(),
+  mfa_enrolled_users: Type.Number(),
+  mfa_adoption_rate: Type.Number(),
+  series: Type.Array(IdentityAnalyticsDailyPointSchema),
+  generated_at: Type.String(),
+  sample_only: Type.Optional(Type.Boolean()),
+});
+export type IdentityAnalyticsResponse = Static<typeof IdentityAnalyticsResponseSchema>;
+
+export const WebhookMetricsResponseSchema = Type.Object({
+  webhook_id: Type.String(),
+  window_hours: Type.Number(),
+  total_deliveries: Type.Number(),
+  delivered_count: Type.Number(),
+  failed_count: Type.Number(),
+  dead_lettered_count: Type.Number(),
+  success_rate: Type.Number(),
+  avg_latency_ms: Type.Number(),
+  p95_latency_ms: Type.Number(),
+  last_delivery_at: optionalNullableString,
+});
+export type WebhookMetricsResponse = Static<typeof WebhookMetricsResponseSchema>;
+
+export {
+  OrganizationMfaPolicySchema,
+  UpdateOrganizationMfaPolicyInputSchema,
+  type OrganizationMfaPolicy,
+  type UpdateOrganizationMfaPolicyInput,
+} from './org-mfa-policy.js';
+export {
+  SignInThemeConfigSchema,
+  SignInThemeModeSchema,
+  type SignInThemeConfig,
+  type SignInThemeMode,
+} from './theme-config.js';
+export {
+  CoopPolicySchema,
+  SecurityHeadersPolicySchema,
+  type CoopPolicy,
+  type SecurityHeadersPolicy,
+} from './security-headers-policy.js';
+
+export const UserActionLinkTypeSchema = Type.Union([
+  Type.Literal('recovery'),
+  Type.Literal('magiclink'),
+  Type.Literal('invite'),
+]);
+export type UserActionLinkType = Static<typeof UserActionLinkTypeSchema>;
+
+export const GenerateUserActionLinkInputSchema = Type.Object({
+  type: UserActionLinkTypeSchema,
+  redirect_to: Type.Optional(Type.String()),
+}, { additionalProperties: false });
+export type GenerateUserActionLinkInput = Static<typeof GenerateUserActionLinkInputSchema>;
+
+export const GenerateUserActionLinkResultSchema = Type.Object({
+  action_link: Type.String(),
+  email: Type.String(),
+  type: UserActionLinkTypeSchema,
+  expires_at: optionalNullableString,
+});
+export type GenerateUserActionLinkResult = Static<typeof GenerateUserActionLinkResultSchema>;

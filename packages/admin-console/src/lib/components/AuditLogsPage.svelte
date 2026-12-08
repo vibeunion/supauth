@@ -54,6 +54,101 @@
   let exporting = $state(false);
   let downloading = $state(false);
   let advancedFiltersOpen = $state(false);
+  const AUDIT_SAVED_VIEWS_STORAGE_KEY = "supaoauth.admin.audit-saved-views.v1";
+
+  interface SavedAuditView {
+    id: string;
+    name: string;
+    filter: typeof filter;
+    preset?: boolean;
+  }
+
+  let newSavedViewName = $state("");
+  let customSavedViews = $state<SavedAuditView[]>([]);
+
+  const presetViews = $derived<SavedAuditView[]>([
+    {
+      id: "preset:all",
+      name: t("audit.view.all"),
+      preset: true,
+      filter: { event_type: "", resource_type: "", resource_id: "", actor_id: "", from: "", to: "" },
+    },
+    {
+      id: "preset:auth-hooks",
+      name: t("audit.view.authHooks"),
+      preset: true,
+      filter: { event_type: "auth_hook", resource_type: "auth_hook", resource_id: "", actor_id: "", from: "", to: "" },
+    },
+    {
+      id: "preset:rbac",
+      name: t("audit.view.rbac"),
+      preset: true,
+      filter: { event_type: "", resource_type: "role", resource_id: "", actor_id: "", from: "", to: "" },
+    },
+    {
+      id: "preset:apps",
+      name: t("audit.view.applications"),
+      preset: true,
+      filter: { event_type: "", resource_type: "application", resource_id: "", actor_id: "", from: "", to: "" },
+    },
+  ]);
+
+  function loadCustomSavedViews() {
+    try {
+      const raw = globalThis.localStorage?.getItem(AUDIT_SAVED_VIEWS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return;
+      customSavedViews = parsed.filter(
+        (item): item is SavedAuditView =>
+          Boolean(item) &&
+          typeof item === "object" &&
+          typeof item.id === "string" &&
+          typeof item.name === "string" &&
+          Boolean(item.filter) &&
+          typeof item.filter === "object",
+      );
+    } catch {
+      customSavedViews = [];
+    }
+  }
+
+  function persistCustomSavedViews(nextViews: SavedAuditView[]) {
+    customSavedViews = nextViews;
+    try {
+      globalThis.localStorage?.setItem(AUDIT_SAVED_VIEWS_STORAGE_KEY, JSON.stringify(nextViews));
+    } catch {
+      // Ignore storage quota / privacy mode errors.
+    }
+  }
+
+  function saveCurrentView() {
+    const name = newSavedViewName.trim();
+    if (!name) return;
+    const nextView: SavedAuditView = {
+      id: `custom:${Date.now()}`,
+      name,
+      filter: { ...filter },
+    };
+    persistCustomSavedViews([nextView, ...customSavedViews].slice(0, 12));
+    newSavedViewName = "";
+  }
+
+  function applySavedView(view: SavedAuditView) {
+    filter = {
+      event_type: view.filter.event_type || "",
+      resource_type: view.filter.resource_type || "",
+      resource_id: view.filter.resource_id || "",
+      actor_id: view.filter.actor_id || "",
+      from: view.filter.from || "",
+      to: view.filter.to || "",
+    };
+    void applyFilters();
+  }
+
+  function deleteCustomSavedView(viewId: string) {
+    persistCustomSavedViews(customSavedViews.filter((view) => view.id !== viewId));
+  }
 
   const activeFilterCount = $derived(
     [
@@ -268,6 +363,7 @@
     if (params.get("resource_id") || params.get("from") || params.get("to")) {
       advancedFiltersOpen = true;
     }
+    loadCustomSavedViews();
     loadPage(null);
     loadIntegrity();
   });
@@ -324,6 +420,11 @@
       <p class="max-w-full truncate font-mono text-[11px] text-surface-500" title={checkpointSummary(integrity.checkpoint)}>
         {checkpointSummary(integrity.checkpoint)}
       </p>
+      <p class="w-full text-[11px] text-surface-500">
+        {t("audit.retentionCheckpointHint", {
+          sequence: String(integrity.checkpoint?.last_event_id ?? integrity.checkpoint?.event_count ?? "-"),
+        })}
+      </p>
     {/if}
   </section>
 
@@ -360,6 +461,50 @@
       </div>
     {/if}
   </section>
+</div>
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-surface-200 bg-white px-4 py-2.5">
+  <div class="flex flex-wrap items-center gap-1.5">
+    <span class="mr-1 text-xs font-semibold text-surface-500">{t("audit.savedViews")}:</span>
+    {#each presetViews as view (view.id)}
+      <button
+        type="button"
+        onclick={() => applySavedView(view)}
+        class="rounded-full border border-surface-200 bg-surface-50 px-2.5 py-1 text-xs font-medium text-surface-700 hover:bg-surface-100"
+      >
+        {view.name}
+      </button>
+    {/each}
+    {#each customSavedViews as view (view.id)}
+      <span class="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-800">
+        <button type="button" onclick={() => applySavedView(view)} class="hover:underline">
+          {view.name}
+        </button>
+        <button
+          type="button"
+          onclick={() => deleteCustomSavedView(view.id)}
+          aria-label={t("Delete")}
+          class="ml-0.5 text-brand-600 hover:text-brand-900"
+        >×</button>
+      </span>
+    {/each}
+  </div>
+  <div class="flex items-center gap-1.5">
+    <input
+      bind:value={newSavedViewName}
+      aria-label={t("audit.saveViewPlaceholder")}
+      placeholder={t("audit.saveViewPlaceholder")}
+      class="h-8 rounded-lg border border-surface-300 bg-white px-2.5 text-xs"
+    />
+    <button
+      type="button"
+      onclick={saveCurrentView}
+      disabled={!newSavedViewName.trim()}
+      class="h-8 rounded-lg border border-surface-300 bg-surface-50 px-2.5 text-xs font-medium text-surface-700 hover:bg-surface-100 disabled:opacity-50"
+    >
+      {t("audit.saveCurrentView")}
+    </button>
+  </div>
 </div>
 
 <form

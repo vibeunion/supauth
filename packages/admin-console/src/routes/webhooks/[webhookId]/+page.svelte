@@ -3,6 +3,7 @@
   import CopyButton from '@svadmin/ui/components/CopyButton.svelte';
   import DataTableShell from '@svadmin/ui/components/DataTableShell.svelte';
   import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
+  import MetricBlock from '@svadmin/ui/components/content/MetricBlock.svelte';
   import { notification } from '@svadmin/ui';
   import type { WebhookView, WebhookDeliveryView, WebhookAction, ResourceLoadContext, Operation, DurableMutationLocks, CollectionPayload } from "#lib/management-view-types.js";
   import type { AdminEndpointResult } from "@supauth/shared";
@@ -31,6 +32,7 @@
   import {
     getWebhook,
     getWebhookDelivery,
+    getWebhookMetrics,
     listWebhookDeliveries,
     replayWebhookDelivery,
     rotateWebhookSecret,
@@ -46,6 +48,7 @@
 
   type WebhookLocks = DurableMutationLocks<WebhookAction>;
   let webhook = $state<WebhookView | null>(null);
+  let webhookMetrics = $state<AdminEndpointResult<"getWebhookMetrics"> | null>(null);
   let deliveries = $state<WebhookDeliveryView[]>([]);
   let selectedDelivery = $state<WebhookDeliveryView | null>(null);
   let webhookForm = $state({ url: "", events: "", enabled: true });
@@ -216,6 +219,7 @@
     loading = true;
     error = null;
     webhook = null;
+    webhookMetrics = null;
     deliveries = [];
     selectedDelivery = null;
     try {
@@ -223,12 +227,13 @@
       if (!isCurrentLoad(loadContext)) return;
       webhook = webhookResponse;
       if (loadContext.tab === "requests") {
-        const deliveryResponse = await listWebhookDeliveries(
-          loadContext.resourceId,
-          { limit: 50 },
-        );
+        const [deliveryResponse, metricsResponse] = await Promise.all([
+          listWebhookDeliveries(loadContext.resourceId, { limit: 50 }),
+          getWebhookMetrics(loadContext.resourceId, { window_hours: 24 }).catch(() => null),
+        ]);
         if (!isCurrentLoad(loadContext)) return;
         deliveries = cursorCollectionPage<WebhookDeliveryView>(deliveryResponse).items;
+        webhookMetrics = metricsResponse;
       }
       if (!isCurrentLoad(loadContext)) return;
       const nextWebhookForm = {
@@ -756,6 +761,28 @@
       >
     </div>
   {:else}
+    {#if webhookMetrics}
+      <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricBlock
+          label={t("webhooks.metricsSuccessRate")}
+          value={`${Math.round(webhookMetrics.success_rate * 100)}%`}
+          detail={`${webhookMetrics.delivered_count}/${webhookMetrics.total_deliveries}`}
+        />
+        <MetricBlock label={t("webhooks.metricsDelivered")} value={webhookMetrics.delivered_count} />
+        <MetricBlock
+          label={t("webhooks.metricsFailed")}
+          value={webhookMetrics.failed_count + webhookMetrics.dead_lettered_count}
+          detail={`DLQ: ${webhookMetrics.dead_lettered_count}`}
+        />
+        <MetricBlock
+          label={t("webhooks.metricsP95")}
+          value={`${webhookMetrics.p95_latency_ms} ms`}
+          detail={`avg ${webhookMetrics.avg_latency_ms} ms`}
+        />
+      </div>
+    {:else}
+      <FeedbackNotice tone="info" message={t("webhooks.metricsUnavailable")} class="mb-4" />
+    {/if}
     <RequestState empty={deliveries.length === 0} emptyTitle="No deliveries">
       <div class="space-y-4">
         <DataTableShell caption={t("Deliveries")} count={deliveries.length} stickyActions>

@@ -4,6 +4,13 @@ import { getSupaCloudAdapter } from '../supacloud/adapter.js';
 import * as sieRepo from '../repositories/sign-in-experience.js';
 import * as tenantConfigRepo from '../repositories/tenant-config.js';
 import { ApiContractError } from '../utils/api-contract.js';
+import { LEGAL_CONFIG, isSafeLegalUrl, readLegalConfig } from '../../../shared/src/legal-config.js';
+import {
+  SIGN_IN_THEME_CONFIG,
+  isSafeHexColor,
+  isSafeThemeUrl,
+  readSignInThemeConfig,
+} from '../../../shared/src/theme-config.js';
 import { withoutSecrets } from '../utils/secrets.js';
 import { configurationContract, decodeConfigurationInput, decodeConfigurationResponse } from '../utils/configuration-contract.js';
 import { AuthConfigResponseSchema } from '../../../shared/src/sdk-models.js';
@@ -77,6 +84,85 @@ export const sieRoutes = defineHttpOperations({ prefix: '/v1/sign-in-experience'
     detail: { summary: 'Update sign-in experience configuration', tags: ['Sign-in Experience'] },
   })),
 
+  getLegal: defineHttpOperation('GET', '/legal', async () => {
+    decodeConfigurationInput('getSignInExperienceLegal', {});
+    const stored = await tenantConfigRepo.getTenantConfig(LEGAL_CONFIG.type, LEGAL_CONFIG.key);
+    return readLegalConfig(stored) ?? {
+      terms_of_use_url: null,
+      privacy_policy_url: null,
+      require_agreement: false,
+    };
+  }, configurationContract('getSignInExperienceLegal', {
+    detail: { summary: 'Get sign-in legal links configuration', tags: ['Sign-in Experience'] },
+  })),
+
+  putLegal: defineHttpOperation('PUT', '/legal', async ({ body }) => {
+    const { body: data } = decodeConfigurationInput('updateSignInExperienceLegal', { body });
+    if (!isSafeLegalUrl(data.terms_of_use_url) || !isSafeLegalUrl(data.privacy_policy_url)) {
+      throw new ApiContractError(400, 'invalid_legal_url', 'Legal URLs must use HTTPS without credentials');
+    }
+    const terms = typeof data.terms_of_use_url === 'string' && data.terms_of_use_url.trim()
+      ? data.terms_of_use_url.trim()
+      : null;
+    const privacy = typeof data.privacy_policy_url === 'string' && data.privacy_policy_url.trim()
+      ? data.privacy_policy_url.trim()
+      : null;
+    const requireAgreement = data.require_agreement === true;
+    const enabled = Boolean(terms || privacy || requireAgreement);
+    const saved = await tenantConfigRepo.upsertTenantConfig(LEGAL_CONFIG.type, LEGAL_CONFIG.key, {
+      enabled,
+      value: {
+        terms_of_use_url: terms,
+        privacy_policy_url: privacy,
+        require_agreement: requireAgreement,
+      },
+    });
+    await auditSignInExperience('sign_in_experience.legal.update', 'tenant_config', `${LEGAL_CONFIG.type}:${LEGAL_CONFIG.key}`);
+    return readLegalConfig(saved) ?? {
+      terms_of_use_url: terms,
+      privacy_policy_url: privacy,
+      require_agreement: requireAgreement,
+    };
+  }, configurationContract('updateSignInExperienceLegal', {
+    detail: { summary: 'Update sign-in legal links configuration', tags: ['Sign-in Experience'] },
+  })),
+
+  getTheme: defineHttpOperation('GET', '/theme', async () => {
+    decodeConfigurationInput('getSignInExperienceTheme', {});
+    const stored = await tenantConfigRepo.getTenantConfig(SIGN_IN_THEME_CONFIG.type, SIGN_IN_THEME_CONFIG.key);
+    return readSignInThemeConfig(stored);
+  }, configurationContract('getSignInExperienceTheme', {
+    detail: { summary: 'Get sign-in theme and dark mode configuration', tags: ['Sign-in Experience'] },
+  })),
+
+  putTheme: defineHttpOperation('PUT', '/theme', async ({ body }) => {
+    const { body: data } = decodeConfigurationInput('updateSignInExperienceTheme', { body });
+    const darkLogo = typeof data.dark_logo_url === 'string' && data.dark_logo_url.trim()
+      ? data.dark_logo_url.trim()
+      : null;
+    const darkPrimaryColor = typeof data.dark_primary_color === 'string' && data.dark_primary_color.trim()
+      ? data.dark_primary_color.trim()
+      : null;
+    if (darkLogo && !isSafeThemeUrl(darkLogo)) {
+      throw new ApiContractError(400, 'invalid_theme_url', 'Dark logo URL must use HTTPS or a safe relative path');
+    }
+    if (darkPrimaryColor && !isSafeHexColor(darkPrimaryColor)) {
+      throw new ApiContractError(400, 'invalid_theme_color', 'Dark primary color must be a valid hex color');
+    }
+    const saved = await tenantConfigRepo.upsertTenantConfig(SIGN_IN_THEME_CONFIG.type, SIGN_IN_THEME_CONFIG.key, {
+      enabled: true,
+      value: {
+        mode: data.mode,
+        dark_logo_url: darkLogo,
+        dark_primary_color: darkPrimaryColor,
+      },
+    });
+    await auditSignInExperience('sign_in_experience.theme.update', 'tenant_config', `${SIGN_IN_THEME_CONFIG.type}:${SIGN_IN_THEME_CONFIG.key}`);
+    return readSignInThemeConfig(saved);
+  }, configurationContract('updateSignInExperienceTheme', {
+    detail: { summary: 'Update sign-in theme and dark mode configuration', tags: ['Sign-in Experience'] },
+  })),
+
   // ─── Custom UI Assets management ────────────────────────────────────
   getCustomUiAssets: defineHttpOperation('GET', '/custom-ui-assets', () => {
     decodeConfigurationInput('getCustomUiStatus', {});
@@ -114,7 +200,9 @@ export const publicSignInExperienceRoutes = defineHttpOperations({ prefix: '/v1/
   getResolve: defineHttpOperation('GET', '/resolve', async ({ query }) => {
     const { query: q } = decodeConfigurationInput('resolvePublicSignInExperience', { query });
     const applicationId = q?.application_id;
-    const experience = await resolvePublicSignInExperience(applicationId);
+    const experience = await resolvePublicSignInExperience(applicationId, {
+      ...(q?.organization_id !== undefined ? { organizationId: q.organization_id } : {}),
+    });
     return typeof q?.authorization_id === 'string'
       ? { ...experience, authorization_pending_authentication: true }
       : experience;

@@ -85,6 +85,14 @@ export class UserDeleteByUserIdGrantsByClientIdAction {
   }
 }
 
+@Injectable()
+export class UserPostByUserIdActionLinkAction {
+  execute(context: Parameters<typeof userRoutes.operations.postByUserIdActionLink.execute>[0]) {
+    requireAdminAction('users.manage');
+    return userRoutes.operations.postByUserIdActionLink.execute(context);
+  }
+}
+
 @Injectable({ scope: 'application' })
 @Controller("/v1/users")
 export class UserController {
@@ -99,6 +107,7 @@ export class UserController {
     private readonly deleteByUserIdIdentitiesByIdentityIdAction: UserDeleteByUserIdIdentitiesByIdentityIdAction,
     private readonly postByUserIdMfaByFactorIdResetAction: UserPostByUserIdMfaByFactorIdResetAction,
     private readonly deleteByUserIdGrantsByClientIdAction: UserDeleteByUserIdGrantsByClientIdAction,
+    private readonly postByUserIdActionLinkAction: UserPostByUserIdActionLinkAction,
   ) {}
 
   @Get("/", {
@@ -371,11 +380,26 @@ export class UserController {
     return routeEffect(() => userRoutes.operations.deleteByUserIdGrantsByClientId.invoke(ctx, context => this.deleteByUserIdGrantsByClientIdAction.execute(context)));
   }
 
+  @Post("/:userId/action-link", {
+    parse: 'none',
+    effect: {
+      required: true,
+      errors: [{ tag: 'RouteFailure', status: 500, code: 'internal_error' }],
+      dependencies: [],
+      retry: 'none',
+    },
+    contract: { body: 'domain', response: 'native-json', evidence: "src/routes/users.ts#postByUserIdActionLink" },
+    aspects: [adminHttpAspect],
+  })
+  postByUserIdActionLink(ctx: HttpInvocation): Effect.Effect<Response, RouteFailure, never> {
+    return routeEffect(() => userRoutes.operations.postByUserIdActionLink.invoke(ctx, context => this.postByUserIdActionLinkAction.execute(context)));
+  }
+
 }
 
 export const UserModule = defineModule({
   name: 'supauth-user',
   tags: ['type:feature', 'scope:supauth-user'],
-  providers: [UserPostRootAction, UserPutByUserIdAction, UserPostByUserIdSuspendAction, UserPostByUserIdUnsuspendAction, UserDeleteByUserIdAction, UserPostByUserIdSessionsAction, UserPostByUserIdSessionsBySessionIdRevokeAction, UserDeleteByUserIdIdentitiesByIdentityIdAction, UserPostByUserIdMfaByFactorIdResetAction, UserDeleteByUserIdGrantsByClientIdAction],
+  providers: [UserPostRootAction, UserPutByUserIdAction, UserPostByUserIdSuspendAction, UserPostByUserIdUnsuspendAction, UserDeleteByUserIdAction, UserPostByUserIdSessionsAction, UserPostByUserIdSessionsBySessionIdRevokeAction, UserDeleteByUserIdIdentitiesByIdentityIdAction, UserPostByUserIdMfaByFactorIdResetAction, UserDeleteByUserIdGrantsByClientIdAction, UserPostByUserIdActionLinkAction],
   controllers: [UserController],
 });

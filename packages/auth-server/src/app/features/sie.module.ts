@@ -29,11 +29,29 @@ export class SieDeleteCustomUiAssetsAction {
   }
 }
 
+@Injectable()
+export class SiePutLegalAction {
+  execute(context: Parameters<typeof sieRoutes.operations.putLegal.execute>[0]) {
+    requireAdminAction('security.manage');
+    return sieRoutes.operations.putLegal.execute(context);
+  }
+}
+
+@Injectable()
+export class SiePutThemeAction {
+  execute(context: Parameters<typeof sieRoutes.operations.putTheme.execute>[0]) {
+    requireAdminAction('security.manage');
+    return sieRoutes.operations.putTheme.execute(context);
+  }
+}
+
 @Injectable({ scope: 'application' })
 @Controller("/v1/sign-in-experience")
 export class SieController {
   constructor(
     private readonly putRootAction: SiePutRootAction,
+    private readonly putLegalAction: SiePutLegalAction,
+    private readonly putThemeAction: SiePutThemeAction,
     private readonly postCustomUiAssetsAction: SiePostCustomUiAssetsAction,
     private readonly deleteCustomUiAssetsAction: SieDeleteCustomUiAssetsAction,
   ) {}
@@ -81,6 +99,66 @@ export class SieController {
   })
   putRoot(ctx: HttpInvocation): Effect.Effect<Response, RouteFailure, never> {
     return routeEffect(() => sieRoutes.operations.putRoot.invoke(ctx, context => this.putRootAction.execute(context)));
+  }
+
+  @Get("/legal", {
+    parse: 'none',
+    effect: {
+      required: true,
+      errors: [{ tag: 'RouteFailure', status: 500, code: 'internal_error' }],
+      dependencies: [],
+      retry: 'none',
+    },
+    contract: { body: 'domain', response: 'native-json', evidence: "src/routes/sign-in-experience.ts#getLegal" },
+    aspects: [adminHttpAspect],
+  })
+  getLegal(ctx: HttpInvocation): Effect.Effect<Response, RouteFailure, never> {
+    return routeEffect(() => sieRoutes.operations.getLegal.invoke(ctx));
+  }
+
+  @Put("/legal", {
+    parse: 'none',
+    effect: {
+      required: true,
+      errors: [{ tag: 'RouteFailure', status: 500, code: 'internal_error' }],
+      dependencies: [],
+      retry: 'none',
+    },
+    contract: { body: 'domain', response: 'native-json', evidence: "src/routes/sign-in-experience.ts#putLegal" },
+    aspects: [adminHttpAspect],
+  })
+  putLegal(ctx: HttpInvocation): Effect.Effect<Response, RouteFailure, never> {
+    return routeEffect(() => sieRoutes.operations.putLegal.invoke(ctx, context => this.putLegalAction.execute(context)));
+  }
+
+  @Get("/theme", {
+    parse: 'none',
+    effect: {
+      required: true,
+      errors: [{ tag: 'RouteFailure', status: 500, code: 'internal_error' }],
+      dependencies: [],
+      retry: 'none',
+    },
+    contract: { body: 'domain', response: 'native-json', evidence: "src/routes/sign-in-experience.ts#getTheme" },
+    aspects: [adminHttpAspect],
+  })
+  getTheme(ctx: HttpInvocation): Effect.Effect<Response, RouteFailure, never> {
+    return routeEffect(() => sieRoutes.operations.getTheme.invoke(ctx));
+  }
+
+  @Put("/theme", {
+    parse: 'none',
+    effect: {
+      required: true,
+      errors: [{ tag: 'RouteFailure', status: 500, code: 'internal_error' }],
+      dependencies: [],
+      retry: 'none',
+    },
+    contract: { body: 'domain', response: 'native-json', evidence: "src/routes/sign-in-experience.ts#putTheme" },
+    aspects: [adminHttpAspect],
+  })
+  putTheme(ctx: HttpInvocation): Effect.Effect<Response, RouteFailure, never> {
+    return routeEffect(() => sieRoutes.operations.putTheme.invoke(ctx, context => this.putThemeAction.execute(context)));
   }
 
   @Get("/custom-ui-assets", {
@@ -133,6 +211,6 @@ export class SieController {
 export const SieModule = defineModule({
   name: 'supauth-sie',
   tags: ['type:feature', 'scope:supauth-sie'],
-  providers: [SiePutRootAction, SiePostCustomUiAssetsAction, SieDeleteCustomUiAssetsAction],
+  providers: [SiePutRootAction, SiePutLegalAction, SiePutThemeAction, SiePostCustomUiAssetsAction, SieDeleteCustomUiAssetsAction],
   controllers: [SieController],
 });

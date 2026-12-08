@@ -1,6 +1,16 @@
-import { buildHostedLogoutUrl, resolveSupabaseAuthUiConfig } from '../../src/index.js';
+import {
+  buildHostedLogoutUrl,
+  createAccountCenterClient,
+  resolveAccountCenterCapabilities,
+  resolveSupabaseAuthUiConfig,
+} from '../../src/index.js';
 
 const destination: string = buildHostedLogoutUrl({ supauthUrl: 'https://auth.example.test' });
+const accountClient = createAccountCenterClient({
+  baseUrl: 'https://auth.example.test',
+  fetch: (input, init) => fetch(input, init),
+});
+void accountClient.getConfig().then((cfg) => resolveAccountCenterCapabilities(cfg));
 void resolveSupabaseAuthUiConfig({
   baseUrl: 'https://auth.example.test',
   fetch: (input, init) => fetch(input, init),

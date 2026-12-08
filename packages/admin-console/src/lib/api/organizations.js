@@ -220,3 +220,22 @@ export function deleteOrgTemplate(templateId, options = {}) {
 export function instantiateOrgTemplate(templateId, data, options = {}) {
   return adminEndpointRequest(adminEndpoints.instantiateOrgTemplate, { params: { templateId }, body: data, headers: { "Idempotency-Key": globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}` } }, options);
 }
+
+/**
+ * @param {import("@supauth/shared").AdminEndpointInput<"getOrganizationMfaPolicy">["params"]["orgId"]} orgId
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"getOrganizationMfaPolicy">>}
+ */
+export function getOrganizationMfaPolicy(orgId, options = {}) {
+  return adminEndpointRequest(adminEndpoints.getOrganizationMfaPolicy, { params: { orgId } }, options);
+}
+
+/**
+ * @param {import("@supauth/shared").AdminEndpointInput<"updateOrganizationMfaPolicy">["params"]["orgId"]} orgId
+ * @param {import("@supauth/shared").AdminEndpointInput<"updateOrganizationMfaPolicy">["body"]} data
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"updateOrganizationMfaPolicy">>}
+ */
+export function updateOrganizationMfaPolicy(orgId, data, options = {}) {
+  return adminEndpointRequest(adminEndpoints.updateOrganizationMfaPolicy, { params: { orgId }, body: data }, options);
+}

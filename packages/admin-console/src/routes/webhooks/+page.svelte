@@ -49,6 +49,7 @@
     listWebhookDeliveries,
     listWebhookEvents,
     listWebhookLogs,
+    getWebhookMetrics,
     testWebhook,
     replayWebhookDelivery,
   } from "#lib/api/client.js";
@@ -304,10 +305,14 @@
     const request = diagnosticRequests.begin(whId);
     updateDiagnostic(whId, { loading: true });
     try {
-      const response = await listWebhookLogs(whId, 5);
+      const [response, metricsResponse] = await Promise.all([
+        listWebhookLogs(whId, 5),
+        getWebhookMetrics(whId, { window_hours: 24 }).catch(() => null),
+      ]);
       if (!diagnosticRequestIsCurrent(request, operation)) return false;
       updateDiagnostic(whId, {
         ...summarizeDiagnostics(cursorCollectionPage<WebhookDeliveryView>(response).items),
+        metrics: metricsResponse,
         loaded: true,
         loading: false,
         status:

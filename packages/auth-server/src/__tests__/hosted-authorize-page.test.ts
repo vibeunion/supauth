@@ -20,6 +20,7 @@ const hostedPageRoutes = operationTestPlugin(createHostedPageRoutes({
   account: await renderHostedPage('account'),
   changePassword: await renderHostedPage('change-password'),
   logout: await renderHostedPage('logout'),
+  invite: await renderHostedPage('invite'),
 }));
 
 function expectHosted(body: string) {
@@ -534,7 +535,9 @@ describe('hostedPageRoutes', () => {
     expectHosted(body).toContain("submitConsent('deny')");
     expectHosted(body).toContain("authorizationRequest('/consent', authorizationAccessToken");
     expectHosted(body).not.toContain('/approve');
-    expectHosted(body).toContain('? `${publicApiBase()}/sign-in-experience/resolve?authorization_id=${encodeURIComponent(authorizationId)}`');
+    expectHosted(body).toContain("resolveParams.set('authorization_id', authorizationId);");
+    expectHosted(body).toContain("resolveParams.set('organization_id', requestedOrganizationId);");
+    expectHosted(body).toContain('? `${publicApiBase()}/sign-in-experience/resolve?${qs}`');
     expectHosted(body).toContain(': `${publicApiBase()}/sign-in-experience/resolve`;');
     expectHosted(body).not.toContain('if (!authorizationId) return;');
     expectHosted(body).not.toContain('grant_type=password');

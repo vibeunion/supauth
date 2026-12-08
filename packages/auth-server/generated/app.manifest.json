@@ -3,8 +3,8 @@
   "semantic": {
     "version": 1,
     "policyVersion": "semantic-governance-v1",
-    "hash": "89b2a11fdabc9b76eaf9d8e470f1d7062f0b651ec732bad67ba4e7c0b28ee4ba",
-    "nodeCount": 961
+    "hash": "484cf956a27b3caef8a450d039d20a01252739c71f828742b5c6b0adeeb3c736",
+    "nodeCount": 1013
   },
   "modules": [
     {
@@ -15,7 +15,7 @@
         "scope:supauth"
       ],
       "file": "auth-server.module.ts",
-      "line": 47,
+      "line": 48,
       "imports": [
         "supauth-auth",
         "supauth-hosted-page",
@@ -35,6 +35,7 @@
         "supauth-runtime",
         "supauth-auth-hook-admin",
         "supauth-capability",
+        "supauth-analytics",
         "supauth-application",
         "supauth-connector",
         "supauth-resource",
@@ -563,6 +564,72 @@
           ],
           "file": "features/admin-tool.module.ts",
           "importPath": "features/admin-tool.module"
+        }
+      ],
+      "commands": [],
+      "jobs": [],
+      "queries": [],
+      "exports": []
+    },
+    {
+      "name": "supauth-analytics",
+      "className": "AnalyticsModule",
+      "tags": [
+        "type:feature",
+        "scope:supauth-analytics"
+      ],
+      "file": "features/analytics.module.ts",
+      "line": 27,
+      "imports": [],
+      "providers": [],
+      "controllers": [
+        {
+          "className": "AnalyticsController",
+          "path": "/v1/analytics",
+          "scope": "application",
+          "deps": [],
+          "routes": [
+            {
+              "method": "GET",
+              "path": "/identity",
+              "handler": "getIdentity",
+              "nativeResponse": true,
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/analytics.ts#getIdentity"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
+            }
+          ],
+          "file": "features/analytics.module.ts",
+          "importPath": "features/analytics.module"
         }
       ],
       "commands": [],
@@ -2497,7 +2564,7 @@
         "scope:supauth-auth-hook-admin"
       ],
       "file": "features/auth-hook-admin.module.ts",
-      "line": 148,
+      "line": 187,
       "imports": [],
       "providers": [
         {
@@ -2509,7 +2576,7 @@
           "deps": [],
           "exported": false,
           "file": "features/auth-hook-admin.module.ts",
-          "line": 151,
+          "line": 190,
           "importPath": "features/auth-hook-admin.module"
         },
         {
@@ -2521,7 +2588,7 @@
           "deps": [],
           "exported": false,
           "file": "features/auth-hook-admin.module.ts",
-          "line": 151,
+          "line": 190,
           "importPath": "features/auth-hook-admin.module"
         },
         {
@@ -2533,7 +2600,19 @@
           "deps": [],
           "exported": false,
           "file": "features/auth-hook-admin.module.ts",
-          "line": 151,
+          "line": 190,
+          "importPath": "features/auth-hook-admin.module"
+        },
+        {
+          "token": "AuthHookAdminPutCustomAccessTokenPolicyAction",
+          "tokenKind": "class",
+          "kind": "class",
+          "useClass": "AuthHookAdminPutCustomAccessTokenPolicyAction",
+          "scope": "application",
+          "deps": [],
+          "exported": false,
+          "file": "features/auth-hook-admin.module.ts",
+          "line": 190,
           "importPath": "features/auth-hook-admin.module"
         }
       ],
@@ -2545,9 +2624,16 @@
           "deps": [
             "AuthHookAdminPatchCustomAccessTokenConfigAction",
             "AuthHookAdminPostCustomAccessTokenVerifyAction",
-            "AuthHookAdminPostBeforeUserCreatedVerifyAction"
+            "AuthHookAdminPostBeforeUserCreatedVerifyAction",
+            "AuthHookAdminPutCustomAccessTokenPolicyAction"
           ],
           "dependencyOptions": [
+            {
+              "optional": false,
+              "self": false,
+              "skipSelf": false,
+              "host": false
+            },
             {
               "optional": false,
               "self": false,
@@ -2812,6 +2898,82 @@
                 "body": "domain",
                 "response": "native-json",
                 "evidence": "src/routes/auth-hooks.ts#postBeforeUserCreatedVerify"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/custom-access-token/policy",
+              "handler": "getCustomAccessTokenPolicy",
+              "nativeResponse": true,
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/auth-hooks.ts#getCustomAccessTokenPolicy"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
+            },
+            {
+              "method": "PUT",
+              "path": "/custom-access-token/policy",
+              "handler": "putCustomAccessTokenPolicy",
+              "nativeResponse": true,
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/auth-hooks.ts#putCustomAccessTokenPolicy"
               },
               "effect": {
                 "required": true,
@@ -4425,7 +4587,7 @@
         "scope:supauth-hosted-page"
       ],
       "file": "features/hosted-page.module.ts",
-      "line": 320,
+      "line": 348,
       "imports": [],
       "providers": [],
       "controllers": [
@@ -4931,6 +5093,66 @@
                 "body": "domain",
                 "response": "native-json",
                 "evidence": "src/routes/hosted-pages.ts#getRoot"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              }
+            },
+            {
+              "method": "GET",
+              "path": "/invite",
+              "handler": "getInvite",
+              "nativeResponse": true,
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/hosted-pages.ts#getInvite"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              }
+            },
+            {
+              "method": "GET",
+              "path": "/invite.html",
+              "handler": "getInviteHtml",
+              "nativeResponse": true,
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/hosted-pages.ts#getInviteHtml"
               },
               "effect": {
                 "required": true,
@@ -5949,7 +6171,7 @@
         "scope:supauth-organization"
       ],
       "file": "features/organization.module.ts",
-      "line": 449,
+      "line": 488,
       "imports": [],
       "providers": [
         {
@@ -5961,7 +6183,7 @@
           "deps": [],
           "exported": false,
           "file": "features/organization.module.ts",
-          "line": 452,
+          "line": 491,
           "importPath": "features/organization.module"
         },
         {
@@ -5973,7 +6195,7 @@
           "deps": [],
           "exported": false,
           "file": "features/organization.module.ts",
-          "line": 452,
+          "line": 491,
           "importPath": "features/organization.module"
         },
         {
@@ -5985,7 +6207,7 @@
           "deps": [],
           "exported": false,
           "file": "features/organization.module.ts",
-          "line": 452,
+          "line": 491,
           "importPath": "features/organization.module"
         },
         {
@@ -5997,7 +6219,7 @@
           "deps": [],
           "exported": false,
           "file": "features/organization.module.ts",
-          "line": 452,
+          "line": 491,
           "importPath": "features/organization.module"
         },
         {
@@ -6009,7 +6231,7 @@
           "deps": [],
           "exported": false,
           "file": "features/organization.module.ts",
-          "line": 452,
+          "line": 491,
           "importPath": "features/organization.module"
         },
         {
@@ -6021,7 +6243,7 @@
           "deps": [],
           "exported": false,
           "file": "features/organization.module.ts",
-          "line": 452,
+          "line": 491,
           "importPath": "features/organization.module"
         },
         {
@@ -6033,7 +6255,7 @@
           "deps": [],
           "exported": false,
           "file": "features/organization.module.ts",
-          "line": 452,
+          "line": 491,
           "importPath": "features/organization.module"
         },
         {
@@ -6045,7 +6267,7 @@
           "deps": [],
           "exported": false,
           "file": "features/organization.module.ts",
-          "line": 452,
+          "line": 491,
           "importPath": "features/organization.module"
         },
         {
@@ -6057,7 +6279,7 @@
           "deps": [],
           "exported": false,
           "file": "features/organization.module.ts",
-          "line": 452,
+          "line": 491,
           "importPath": "features/organization.module"
         },
         {
@@ -6069,7 +6291,7 @@
           "deps": [],
           "exported": false,
           "file": "features/organization.module.ts",
-          "line": 452,
+          "line": 491,
           "importPath": "features/organization.module"
         },
         {
@@ -6081,7 +6303,7 @@
           "deps": [],
           "exported": false,
           "file": "features/organization.module.ts",
-          "line": 452,
+          "line": 491,
           "importPath": "features/organization.module"
         },
         {
@@ -6093,7 +6315,7 @@
           "deps": [],
           "exported": false,
           "file": "features/organization.module.ts",
-          "line": 452,
+          "line": 491,
           "importPath": "features/organization.module"
         },
         {
@@ -6105,7 +6327,19 @@
           "deps": [],
           "exported": false,
           "file": "features/organization.module.ts",
-          "line": 452,
+          "line": 491,
+          "importPath": "features/organization.module"
+        },
+        {
+          "token": "OrganizationPutByOrgIdMfaPolicyAction",
+          "tokenKind": "class",
+          "kind": "class",
+          "useClass": "OrganizationPutByOrgIdMfaPolicyAction",
+          "scope": "application",
+          "deps": [],
+          "exported": false,
+          "file": "features/organization.module.ts",
+          "line": 491,
           "importPath": "features/organization.module"
         }
       ],
@@ -6171,9 +6405,16 @@
             "OrganizationPutByOrgIdJitAction",
             "OrganizationPutByOrgIdApplicationsByAppIdAction",
             "OrganizationDeleteByOrgIdApplicationsByAppIdAction",
-            "OrganizationPutByOrgIdBrandingAction"
+            "OrganizationPutByOrgIdBrandingAction",
+            "OrganizationPutByOrgIdMfaPolicyAction"
           ],
           "dependencyOptions": [
+            {
+              "optional": false,
+              "self": false,
+              "skipSelf": false,
+              "host": false
+            },
             {
               "optional": false,
               "self": false,
@@ -7094,6 +7335,88 @@
                 "body": "domain",
                 "response": "native-json",
                 "evidence": "src/routes/organizations.ts#putByOrgIdBranding"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/:orgId/mfa-policy",
+              "handler": "getByOrgIdMfaPolicy",
+              "nativeResponse": true,
+              "pathParams": [
+                "orgId"
+              ],
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/organizations.ts#getByOrgIdMfaPolicy"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
+            },
+            {
+              "method": "PUT",
+              "path": "/:orgId/mfa-policy",
+              "handler": "putByOrgIdMfaPolicy",
+              "nativeResponse": true,
+              "pathParams": [
+                "orgId"
+              ],
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/organizations.ts#putByOrgIdMfaPolicy"
               },
               "effect": {
                 "required": true,
@@ -10397,7 +10720,7 @@
         "scope:supauth-security-config"
       ],
       "file": "features/security-config.module.ts",
-      "line": 70,
+      "line": 109,
       "imports": [],
       "providers": [
         {
@@ -10409,7 +10732,19 @@
           "deps": [],
           "exported": false,
           "file": "features/security-config.module.ts",
-          "line": 73,
+          "line": 112,
+          "importPath": "features/security-config.module"
+        },
+        {
+          "token": "SecurityConfigPutHeadersPolicyAction",
+          "tokenKind": "class",
+          "kind": "class",
+          "useClass": "SecurityConfigPutHeadersPolicyAction",
+          "scope": "application",
+          "deps": [],
+          "exported": false,
+          "file": "features/security-config.module.ts",
+          "line": 112,
           "importPath": "features/security-config.module"
         }
       ],
@@ -10419,9 +10754,16 @@
           "path": "/v1/security-config",
           "scope": "application",
           "deps": [
-            "SecurityConfigPutRootAction"
+            "SecurityConfigPutRootAction",
+            "SecurityConfigPutHeadersPolicyAction"
           ],
           "dependencyOptions": [
+            {
+              "optional": false,
+              "self": false,
+              "skipSelf": false,
+              "host": false
+            },
             {
               "optional": false,
               "self": false,
@@ -10543,6 +10885,82 @@
                   "importPath": "admin-aspect"
                 }
               ]
+            },
+            {
+              "method": "GET",
+              "path": "/headers-policy",
+              "handler": "getHeadersPolicy",
+              "nativeResponse": true,
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/security-config.ts#getHeadersPolicy"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
+            },
+            {
+              "method": "PUT",
+              "path": "/headers-policy",
+              "handler": "putHeadersPolicy",
+              "nativeResponse": true,
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/security-config.ts#putHeadersPolicy"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
             }
           ],
           "file": "features/security-config.module.ts",
@@ -10562,7 +10980,7 @@
         "scope:supauth-sie"
       ],
       "file": "features/sie.module.ts",
-      "line": 133,
+      "line": 211,
       "imports": [],
       "providers": [
         {
@@ -10574,7 +10992,31 @@
           "deps": [],
           "exported": false,
           "file": "features/sie.module.ts",
-          "line": 136,
+          "line": 214,
+          "importPath": "features/sie.module"
+        },
+        {
+          "token": "SiePutLegalAction",
+          "tokenKind": "class",
+          "kind": "class",
+          "useClass": "SiePutLegalAction",
+          "scope": "application",
+          "deps": [],
+          "exported": false,
+          "file": "features/sie.module.ts",
+          "line": 214,
+          "importPath": "features/sie.module"
+        },
+        {
+          "token": "SiePutThemeAction",
+          "tokenKind": "class",
+          "kind": "class",
+          "useClass": "SiePutThemeAction",
+          "scope": "application",
+          "deps": [],
+          "exported": false,
+          "file": "features/sie.module.ts",
+          "line": 214,
           "importPath": "features/sie.module"
         },
         {
@@ -10586,7 +11028,7 @@
           "deps": [],
           "exported": false,
           "file": "features/sie.module.ts",
-          "line": 136,
+          "line": 214,
           "importPath": "features/sie.module"
         },
         {
@@ -10598,7 +11040,7 @@
           "deps": [],
           "exported": false,
           "file": "features/sie.module.ts",
-          "line": 136,
+          "line": 214,
           "importPath": "features/sie.module"
         }
       ],
@@ -10609,10 +11051,24 @@
           "scope": "application",
           "deps": [
             "SiePutRootAction",
+            "SiePutLegalAction",
+            "SiePutThemeAction",
             "SiePostCustomUiAssetsAction",
             "SieDeleteCustomUiAssetsAction"
           ],
           "dependencyOptions": [
+            {
+              "optional": false,
+              "self": false,
+              "skipSelf": false,
+              "host": false
+            },
+            {
+              "optional": false,
+              "self": false,
+              "skipSelf": false,
+              "host": false
+            },
             {
               "optional": false,
               "self": false,
@@ -10725,6 +11181,158 @@
                 "body": "domain",
                 "response": "native-json",
                 "evidence": "src/routes/sign-in-experience.ts#putRoot"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/legal",
+              "handler": "getLegal",
+              "nativeResponse": true,
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/sign-in-experience.ts#getLegal"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
+            },
+            {
+              "method": "PUT",
+              "path": "/legal",
+              "handler": "putLegal",
+              "nativeResponse": true,
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/sign-in-experience.ts#putLegal"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/theme",
+              "handler": "getTheme",
+              "nativeResponse": true,
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/sign-in-experience.ts#getTheme"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
+            },
+            {
+              "method": "PUT",
+              "path": "/theme",
+              "handler": "putTheme",
+              "nativeResponse": true,
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/sign-in-experience.ts#putTheme"
               },
               "effect": {
                 "required": true,
@@ -12065,7 +12673,7 @@
         "scope:supauth-user"
       ],
       "file": "features/user.module.ts",
-      "line": 376,
+      "line": 400,
       "imports": [],
       "providers": [
         {
@@ -12077,7 +12685,7 @@
           "deps": [],
           "exported": false,
           "file": "features/user.module.ts",
-          "line": 379,
+          "line": 403,
           "importPath": "features/user.module"
         },
         {
@@ -12089,7 +12697,7 @@
           "deps": [],
           "exported": false,
           "file": "features/user.module.ts",
-          "line": 379,
+          "line": 403,
           "importPath": "features/user.module"
         },
         {
@@ -12101,7 +12709,7 @@
           "deps": [],
           "exported": false,
           "file": "features/user.module.ts",
-          "line": 379,
+          "line": 403,
           "importPath": "features/user.module"
         },
         {
@@ -12113,7 +12721,7 @@
           "deps": [],
           "exported": false,
           "file": "features/user.module.ts",
-          "line": 379,
+          "line": 403,
           "importPath": "features/user.module"
         },
         {
@@ -12125,7 +12733,7 @@
           "deps": [],
           "exported": false,
           "file": "features/user.module.ts",
-          "line": 379,
+          "line": 403,
           "importPath": "features/user.module"
         },
         {
@@ -12137,7 +12745,7 @@
           "deps": [],
           "exported": false,
           "file": "features/user.module.ts",
-          "line": 379,
+          "line": 403,
           "importPath": "features/user.module"
         },
         {
@@ -12149,7 +12757,7 @@
           "deps": [],
           "exported": false,
           "file": "features/user.module.ts",
-          "line": 379,
+          "line": 403,
           "importPath": "features/user.module"
         },
         {
@@ -12161,7 +12769,7 @@
           "deps": [],
           "exported": false,
           "file": "features/user.module.ts",
-          "line": 379,
+          "line": 403,
           "importPath": "features/user.module"
         },
         {
@@ -12173,7 +12781,7 @@
           "deps": [],
           "exported": false,
           "file": "features/user.module.ts",
-          "line": 379,
+          "line": 403,
           "importPath": "features/user.module"
         },
         {
@@ -12185,7 +12793,19 @@
           "deps": [],
           "exported": false,
           "file": "features/user.module.ts",
-          "line": 379,
+          "line": 403,
+          "importPath": "features/user.module"
+        },
+        {
+          "token": "UserPostByUserIdActionLinkAction",
+          "tokenKind": "class",
+          "kind": "class",
+          "useClass": "UserPostByUserIdActionLinkAction",
+          "scope": "application",
+          "deps": [],
+          "exported": false,
+          "file": "features/user.module.ts",
+          "line": 403,
           "importPath": "features/user.module"
         }
       ],
@@ -12204,9 +12824,16 @@
             "UserPostByUserIdSessionsBySessionIdRevokeAction",
             "UserDeleteByUserIdIdentitiesByIdentityIdAction",
             "UserPostByUserIdMfaByFactorIdResetAction",
-            "UserDeleteByUserIdGrantsByClientIdAction"
+            "UserDeleteByUserIdGrantsByClientIdAction",
+            "UserPostByUserIdActionLinkAction"
           ],
           "dependencyOptions": [
+            {
+              "optional": false,
+              "self": false,
+              "skipSelf": false,
+              "host": false
+            },
             {
               "optional": false,
               "self": false,
@@ -13004,6 +13631,47 @@
                   "importPath": "admin-aspect"
                 }
               ]
+            },
+            {
+              "method": "POST",
+              "path": "/:userId/action-link",
+              "handler": "postByUserIdActionLink",
+              "nativeResponse": true,
+              "pathParams": [
+                "userId"
+              ],
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/users.ts#postByUserIdActionLink"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
             }
           ],
           "file": "features/user.module.ts",
@@ -13023,7 +13691,7 @@
         "scope:supauth-webhook"
       ],
       "file": "features/webhook.module.ts",
-      "line": 250,
+      "line": 265,
       "imports": [],
       "providers": [
         {
@@ -13035,7 +13703,7 @@
           "deps": [],
           "exported": false,
           "file": "features/webhook.module.ts",
-          "line": 253,
+          "line": 268,
           "importPath": "features/webhook.module"
         },
         {
@@ -13047,7 +13715,7 @@
           "deps": [],
           "exported": false,
           "file": "features/webhook.module.ts",
-          "line": 253,
+          "line": 268,
           "importPath": "features/webhook.module"
         },
         {
@@ -13059,7 +13727,7 @@
           "deps": [],
           "exported": false,
           "file": "features/webhook.module.ts",
-          "line": 253,
+          "line": 268,
           "importPath": "features/webhook.module"
         },
         {
@@ -13071,7 +13739,7 @@
           "deps": [],
           "exported": false,
           "file": "features/webhook.module.ts",
-          "line": 253,
+          "line": 268,
           "importPath": "features/webhook.module"
         },
         {
@@ -13083,7 +13751,7 @@
           "deps": [],
           "exported": false,
           "file": "features/webhook.module.ts",
-          "line": 253,
+          "line": 268,
           "importPath": "features/webhook.module"
         },
         {
@@ -13095,7 +13763,7 @@
           "deps": [],
           "exported": false,
           "file": "features/webhook.module.ts",
-          "line": 253,
+          "line": 268,
           "importPath": "features/webhook.module"
         }
       ],
@@ -13325,6 +13993,47 @@
                 "body": "domain",
                 "response": "native-json",
                 "evidence": "src/routes/webhooks.ts#getByWebhookIdLogs"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/:webhookId/metrics",
+              "handler": "getByWebhookIdMetrics",
+              "nativeResponse": true,
+              "pathParams": [
+                "webhookId"
+              ],
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/webhooks.ts#getByWebhookIdMetrics"
               },
               "effect": {
                 "required": true,
@@ -13654,8 +14363,8 @@
     "semantic": {
       "version": 1,
       "policyVersion": "semantic-governance-v1",
-      "hash": "89b2a11fdabc9b76eaf9d8e470f1d7062f0b651ec732bad67ba4e7c0b28ee4ba",
-      "nodeCount": 961
+      "hash": "484cf956a27b3caef8a450d039d20a01252739c71f828742b5c6b0adeeb3c736",
+      "nodeCount": 1013
     },
     "host": {
       "adapter": "elysia",
@@ -13950,7 +14659,7 @@
             "onAfterResponse"
           ],
           "macros": [],
-          "routeCount": 22
+          "routeCount": 24
         },
         "routes": [
           {
@@ -14598,6 +15307,86 @@
             "path": "/",
             "controller": "HostedPageController",
             "handler": "getRoot",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-hosted-page",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/invite",
+            "controller": "HostedPageController",
+            "handler": "getInvite",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-hosted-page",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/invite.html",
+            "controller": "HostedPageController",
+            "handler": "getInviteHtml",
             "scope": "application",
             "executor": "route",
             "effect": {
@@ -17619,6 +18408,23 @@
               "init": false,
               "destroy": false
             }
+          },
+          {
+            "token": "AuthHookAdminPutCustomAccessTokenPolicyAction",
+            "kind": "class",
+            "scope": "application",
+            "deps": [],
+            "dependencyOptions": [],
+            "optionalDeps": [],
+            "selfDeps": [],
+            "skipSelfDeps": [],
+            "hostDeps": [],
+            "multi": false,
+            "exported": false,
+            "lifecycle": {
+              "init": false,
+              "destroy": false
+            }
           }
         ],
         "providerEdges": [
@@ -17636,6 +18442,11 @@
             "from": "AuthHookAdminController",
             "to": "AuthHookAdminPostBeforeUserCreatedVerifyAction",
             "relation": "local"
+          },
+          {
+            "from": "AuthHookAdminController",
+            "to": "AuthHookAdminPutCustomAccessTokenPolicyAction",
+            "relation": "local"
           }
         ],
         "scopes": {
@@ -17643,6 +18454,7 @@
             "AuthHookAdminPatchCustomAccessTokenConfigAction",
             "AuthHookAdminPostCustomAccessTokenVerifyAction",
             "AuthHookAdminPostBeforeUserCreatedVerifyAction",
+            "AuthHookAdminPutCustomAccessTokenPolicyAction",
             "AuthHookAdminController"
           ],
           "request": [],
@@ -17663,7 +18475,7 @@
             "onAfterResponse"
           ],
           "macros": [],
-          "routeCount": 7
+          "routeCount": 9
         },
         "routes": [
           {
@@ -17966,6 +18778,92 @@
               ],
               "macros": []
             }
+          },
+          {
+            "method": "GET",
+            "path": "/v1/auth-hooks/custom-access-token/policy",
+            "controller": "AuthHookAdminController",
+            "handler": "getCustomAccessTokenPolicy",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-auth-hook-admin",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/v1/auth-hooks/custom-access-token/policy",
+            "controller": "AuthHookAdminController",
+            "handler": "putCustomAccessTokenPolicy",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-auth-hook-admin",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
           }
         ],
         "commands": [],
@@ -18041,6 +18939,89 @@
             "plugin": {
               "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
               "name": "supacloud:supauth-capability",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          }
+        ],
+        "commands": [],
+        "jobs": [],
+        "aspects": []
+      },
+      {
+        "name": "supauth-analytics",
+        "className": "AnalyticsModule",
+        "tags": [
+          "scope:supauth-analytics",
+          "type:feature"
+        ],
+        "imports": [],
+        "providers": [],
+        "providerEdges": [],
+        "scopes": {
+          "application": [
+            "AnalyticsController"
+          ],
+          "request": [],
+          "job": []
+        },
+        "lifecycle": {
+          "initialize": [],
+          "destroy": [],
+          "requestDestroy": [],
+          "jobDestroy": []
+        },
+        "plugin": {
+          "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+          "name": "supacloud:supauth-analytics",
+          "lifecycle": [
+            "onError",
+            "derive",
+            "onAfterResponse"
+          ],
+          "macros": [],
+          "routeCount": 1
+        },
+        "routes": [
+          {
+            "method": "GET",
+            "path": "/v1/analytics/identity",
+            "controller": "AnalyticsController",
+            "handler": "getIdentity",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-analytics",
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
@@ -20651,6 +21632,23 @@
               "init": false,
               "destroy": false
             }
+          },
+          {
+            "token": "UserPostByUserIdActionLinkAction",
+            "kind": "class",
+            "scope": "application",
+            "deps": [],
+            "dependencyOptions": [],
+            "optionalDeps": [],
+            "selfDeps": [],
+            "skipSelfDeps": [],
+            "hostDeps": [],
+            "multi": false,
+            "exported": false,
+            "lifecycle": {
+              "init": false,
+              "destroy": false
+            }
           }
         ],
         "providerEdges": [
@@ -20703,6 +21701,11 @@
             "from": "UserController",
             "to": "UserDeleteByUserIdGrantsByClientIdAction",
             "relation": "local"
+          },
+          {
+            "from": "UserController",
+            "to": "UserPostByUserIdActionLinkAction",
+            "relation": "local"
           }
         ],
         "scopes": {
@@ -20717,6 +21720,7 @@
             "UserDeleteByUserIdIdentitiesByIdentityIdAction",
             "UserPostByUserIdMfaByFactorIdResetAction",
             "UserDeleteByUserIdGrantsByClientIdAction",
+            "UserPostByUserIdActionLinkAction",
             "UserController"
           ],
           "request": [],
@@ -20737,7 +21741,7 @@
             "onAfterResponse"
           ],
           "macros": [],
-          "routeCount": 18
+          "routeCount": 19
         },
         "routes": [
           {
@@ -21513,6 +22517,49 @@
               ],
               "macros": []
             }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/users/:userId/action-link",
+            "controller": "UserController",
+            "handler": "postByUserIdActionLink",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-user",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
           }
         ],
         "commands": [],
@@ -21748,6 +22795,23 @@
               "init": false,
               "destroy": false
             }
+          },
+          {
+            "token": "OrganizationPutByOrgIdMfaPolicyAction",
+            "kind": "class",
+            "scope": "application",
+            "deps": [],
+            "dependencyOptions": [],
+            "optionalDeps": [],
+            "selfDeps": [],
+            "skipSelfDeps": [],
+            "hostDeps": [],
+            "multi": false,
+            "exported": false,
+            "lifecycle": {
+              "init": false,
+              "destroy": false
+            }
           }
         ],
         "providerEdges": [
@@ -21815,6 +22879,11 @@
             "from": "OrganizationController",
             "to": "OrganizationPutByOrgIdBrandingAction",
             "relation": "local"
+          },
+          {
+            "from": "OrganizationController",
+            "to": "OrganizationPutByOrgIdMfaPolicyAction",
+            "relation": "local"
           }
         ],
         "scopes": {
@@ -21832,6 +22901,7 @@
             "OrganizationPutByOrgIdApplicationsByAppIdAction",
             "OrganizationDeleteByOrgIdApplicationsByAppIdAction",
             "OrganizationPutByOrgIdBrandingAction",
+            "OrganizationPutByOrgIdMfaPolicyAction",
             "PublicOrganizationController",
             "OrganizationController"
           ],
@@ -21853,7 +22923,7 @@
             "onAfterResponse"
           ],
           "macros": [],
-          "routeCount": 22
+          "routeCount": 24
         },
         "routes": [
           {
@@ -22798,6 +23868,92 @@
               ],
               "macros": []
             }
+          },
+          {
+            "method": "GET",
+            "path": "/v1/organizations/:orgId/mfa-policy",
+            "controller": "OrganizationController",
+            "handler": "getByOrgIdMfaPolicy",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-organization",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/v1/organizations/:orgId/mfa-policy",
+            "controller": "OrganizationController",
+            "handler": "putByOrgIdMfaPolicy",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-organization",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
           }
         ],
         "commands": [],
@@ -23507,6 +24663,40 @@
             }
           },
           {
+            "token": "SiePutLegalAction",
+            "kind": "class",
+            "scope": "application",
+            "deps": [],
+            "dependencyOptions": [],
+            "optionalDeps": [],
+            "selfDeps": [],
+            "skipSelfDeps": [],
+            "hostDeps": [],
+            "multi": false,
+            "exported": false,
+            "lifecycle": {
+              "init": false,
+              "destroy": false
+            }
+          },
+          {
+            "token": "SiePutThemeAction",
+            "kind": "class",
+            "scope": "application",
+            "deps": [],
+            "dependencyOptions": [],
+            "optionalDeps": [],
+            "selfDeps": [],
+            "skipSelfDeps": [],
+            "hostDeps": [],
+            "multi": false,
+            "exported": false,
+            "lifecycle": {
+              "init": false,
+              "destroy": false
+            }
+          },
+          {
             "token": "SiePostCustomUiAssetsAction",
             "kind": "class",
             "scope": "application",
@@ -23549,6 +24739,16 @@
           },
           {
             "from": "SieController",
+            "to": "SiePutLegalAction",
+            "relation": "local"
+          },
+          {
+            "from": "SieController",
+            "to": "SiePutThemeAction",
+            "relation": "local"
+          },
+          {
+            "from": "SieController",
             "to": "SiePostCustomUiAssetsAction",
             "relation": "local"
           },
@@ -23561,6 +24761,8 @@
         "scopes": {
           "application": [
             "SiePutRootAction",
+            "SiePutLegalAction",
+            "SiePutThemeAction",
             "SiePostCustomUiAssetsAction",
             "SieDeleteCustomUiAssetsAction",
             "SieController"
@@ -23583,7 +24785,7 @@
             "onAfterResponse"
           ],
           "macros": [],
-          "routeCount": 6
+          "routeCount": 10
         },
         "routes": [
           {
@@ -23677,6 +24879,178 @@
             "path": "/v1/sign-in-experience",
             "controller": "SieController",
             "handler": "putRoot",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-sie",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/v1/sign-in-experience/legal",
+            "controller": "SieController",
+            "handler": "getLegal",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-sie",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/v1/sign-in-experience/legal",
+            "controller": "SieController",
+            "handler": "putLegal",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-sie",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/v1/sign-in-experience/theme",
+            "controller": "SieController",
+            "handler": "getTheme",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-sie",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/v1/sign-in-experience/theme",
+            "controller": "SieController",
+            "handler": "putTheme",
             "scope": "application",
             "executor": "route",
             "effect": {
@@ -24215,7 +25589,7 @@
             "onAfterResponse"
           ],
           "macros": [],
-          "routeCount": 12
+          "routeCount": 13
         },
         "routes": [
           {
@@ -24395,6 +25769,49 @@
             "path": "/v1/webhooks/:webhookId/logs",
             "controller": "WebhookController",
             "handler": "getByWebhookIdLogs",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-webhook",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/v1/webhooks/:webhookId/metrics",
+            "controller": "WebhookController",
+            "handler": "getByWebhookIdMetrics",
             "scope": "application",
             "executor": "route",
             "effect": {
@@ -26428,6 +27845,23 @@
               "init": false,
               "destroy": false
             }
+          },
+          {
+            "token": "SecurityConfigPutHeadersPolicyAction",
+            "kind": "class",
+            "scope": "application",
+            "deps": [],
+            "dependencyOptions": [],
+            "optionalDeps": [],
+            "selfDeps": [],
+            "skipSelfDeps": [],
+            "hostDeps": [],
+            "multi": false,
+            "exported": false,
+            "lifecycle": {
+              "init": false,
+              "destroy": false
+            }
           }
         ],
         "providerEdges": [
@@ -26435,11 +27869,17 @@
             "from": "SecurityConfigController",
             "to": "SecurityConfigPutRootAction",
             "relation": "local"
+          },
+          {
+            "from": "SecurityConfigController",
+            "to": "SecurityConfigPutHeadersPolicyAction",
+            "relation": "local"
           }
         ],
         "scopes": {
           "application": [
             "SecurityConfigPutRootAction",
+            "SecurityConfigPutHeadersPolicyAction",
             "SecurityConfigController"
           ],
           "request": [],
@@ -26460,7 +27900,7 @@
             "onAfterResponse"
           ],
           "macros": [],
-          "routeCount": 3
+          "routeCount": 5
         },
         "routes": [
           {
@@ -26554,6 +27994,92 @@
             "path": "/v1/security-config/status",
             "controller": "SecurityConfigController",
             "handler": "getStatus",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-security-config",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/v1/security-config/headers-policy",
+            "controller": "SecurityConfigController",
+            "handler": "getHeadersPolicy",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-security-config",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/v1/security-config/headers-policy",
+            "controller": "SecurityConfigController",
+            "handler": "putHeadersPolicy",
             "scope": "application",
             "executor": "route",
             "effect": {
@@ -29403,6 +30929,7 @@
         "imports": [
           "supauth-account-provisioning",
           "supauth-admin-tool",
+          "supauth-analytics",
           "supauth-api-version",
           "supauth-application",
           "supauth-audit",

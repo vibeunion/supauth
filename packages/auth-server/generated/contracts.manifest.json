@@ -487,6 +487,26 @@
     },
     {
       "method": "GET",
+      "path": "/invite",
+      "module": "supauth-hosted-page",
+      "controller": "HostedPageController",
+      "handler": "getInvite",
+      "requestSchemas": {},
+      "evidence": "src/routes/hosted-pages.ts#getInvite",
+      "parse": "none"
+    },
+    {
+      "method": "GET",
+      "path": "/invite.html",
+      "module": "supauth-hosted-page",
+      "controller": "HostedPageController",
+      "handler": "getInviteHtml",
+      "requestSchemas": {},
+      "evidence": "src/routes/hosted-pages.ts#getInviteHtml",
+      "parse": "none"
+    },
+    {
+      "method": "GET",
       "path": "/login",
       "module": "supauth-hosted-page",
       "controller": "HostedPageController",
@@ -593,6 +613,16 @@
       "handler": "getRlsMigrationDemo",
       "requestSchemas": {},
       "evidence": "src/routes/admin-tools.ts#getRlsMigrationDemo",
+      "parse": "none"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/identity",
+      "module": "supauth-analytics",
+      "controller": "AnalyticsController",
+      "handler": "getIdentity",
+      "requestSchemas": {},
+      "evidence": "src/routes/analytics.ts#getIdentity",
       "parse": "none"
     },
     {
@@ -823,6 +853,16 @@
       "handler": "getCustomAccessTokenConfig",
       "requestSchemas": {},
       "evidence": "src/routes/auth-hooks.ts#getCustomAccessTokenConfig",
+      "parse": "none"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/auth-hooks/custom-access-token/policy",
+      "module": "supauth-auth-hook-admin",
+      "controller": "AuthHookAdminController",
+      "handler": "getCustomAccessTokenPolicy",
+      "requestSchemas": {},
+      "evidence": "src/routes/auth-hooks.ts#getCustomAccessTokenPolicy",
       "parse": "none"
     },
     {
@@ -1133,6 +1173,16 @@
       "handler": "getByOrgIdMembers",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#getByOrgIdMembers",
+      "parse": "none"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizations/:orgId/mfa-policy",
+      "module": "supauth-organization",
+      "controller": "OrganizationController",
+      "handler": "getByOrgIdMfaPolicy",
+      "requestSchemas": {},
+      "evidence": "src/routes/organizations.ts#getByOrgIdMfaPolicy",
       "parse": "none"
     },
     {
@@ -1497,6 +1547,16 @@
     },
     {
       "method": "GET",
+      "path": "/v1/security-config/headers-policy",
+      "module": "supauth-security-config",
+      "controller": "SecurityConfigController",
+      "handler": "getHeadersPolicy",
+      "requestSchemas": {},
+      "evidence": "src/routes/security-config.ts#getHeadersPolicy",
+      "parse": "none"
+    },
+    {
+      "method": "GET",
       "path": "/v1/security-config/status",
       "module": "supauth-security-config",
       "controller": "SecurityConfigController",
@@ -1527,12 +1587,32 @@
     },
     {
       "method": "GET",
+      "path": "/v1/sign-in-experience/legal",
+      "module": "supauth-sie",
+      "controller": "SieController",
+      "handler": "getLegal",
+      "requestSchemas": {},
+      "evidence": "src/routes/sign-in-experience.ts#getLegal",
+      "parse": "none"
+    },
+    {
+      "method": "GET",
       "path": "/v1/sign-in-experience/resolve",
       "module": "supauth-sie",
       "controller": "SieController",
       "handler": "getResolve",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#getResolve",
+      "parse": "none"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sign-in-experience/theme",
+      "module": "supauth-sie",
+      "controller": "SieController",
+      "handler": "getTheme",
+      "requestSchemas": {},
+      "evidence": "src/routes/sign-in-experience.ts#getTheme",
       "parse": "none"
     },
     {
@@ -1733,6 +1813,16 @@
       "handler": "getByWebhookIdLogs",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#getByWebhookIdLogs",
+      "parse": "none"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/webhooks/:webhookId/metrics",
+      "module": "supauth-webhook",
+      "controller": "WebhookController",
+      "handler": "getByWebhookIdMetrics",
+      "requestSchemas": {},
+      "evidence": "src/routes/webhooks.ts#getByWebhookIdMetrics",
       "parse": "none"
     },
     {
@@ -2407,6 +2497,16 @@
     },
     {
       "method": "POST",
+      "path": "/v1/users/:userId/action-link",
+      "module": "supauth-user",
+      "controller": "UserController",
+      "handler": "postByUserIdActionLink",
+      "requestSchemas": {},
+      "evidence": "src/routes/users.ts#postByUserIdActionLink",
+      "parse": "none"
+    },
+    {
+      "method": "POST",
       "path": "/v1/users/:userId/mfa/:factorId/reset",
       "module": "supauth-user",
       "controller": "UserController",
@@ -2537,6 +2637,16 @@
     },
     {
       "method": "PUT",
+      "path": "/v1/auth-hooks/custom-access-token/policy",
+      "module": "supauth-auth-hook-admin",
+      "controller": "AuthHookAdminController",
+      "handler": "putCustomAccessTokenPolicy",
+      "requestSchemas": {},
+      "evidence": "src/routes/auth-hooks.ts#putCustomAccessTokenPolicy",
+      "parse": "none"
+    },
+    {
+      "method": "PUT",
       "path": "/v1/connectors/factories/:factoryId",
       "module": "supauth-connector",
       "controller": "ConnectorController",
@@ -2607,6 +2717,16 @@
     },
     {
       "method": "PUT",
+      "path": "/v1/organizations/:orgId/mfa-policy",
+      "module": "supauth-organization",
+      "controller": "OrganizationController",
+      "handler": "putByOrgIdMfaPolicy",
+      "requestSchemas": {},
+      "evidence": "src/routes/organizations.ts#putByOrgIdMfaPolicy",
+      "parse": "none"
+    },
+    {
+      "method": "PUT",
       "path": "/v1/passkeys/:passkeyId/rename",
       "module": "supauth-passkey",
       "controller": "PasskeyController",
@@ -2667,12 +2787,42 @@
     },
     {
       "method": "PUT",
+      "path": "/v1/security-config/headers-policy",
+      "module": "supauth-security-config",
+      "controller": "SecurityConfigController",
+      "handler": "putHeadersPolicy",
+      "requestSchemas": {},
+      "evidence": "src/routes/security-config.ts#putHeadersPolicy",
+      "parse": "none"
+    },
+    {
+      "method": "PUT",
       "path": "/v1/sign-in-experience",
       "module": "supauth-sie",
       "controller": "SieController",
       "handler": "putRoot",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#putRoot",
+      "parse": "none"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/sign-in-experience/legal",
+      "module": "supauth-sie",
+      "controller": "SieController",
+      "handler": "putLegal",
+      "requestSchemas": {},
+      "evidence": "src/routes/sign-in-experience.ts#putLegal",
+      "parse": "none"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/sign-in-experience/theme",
+      "module": "supauth-sie",
+      "controller": "SieController",
+      "handler": "putTheme",
+      "requestSchemas": {},
+      "evidence": "src/routes/sign-in-experience.ts#putTheme",
       "parse": "none"
     },
     {
@@ -2748,6 +2898,7 @@
     "src/routes/admin-tools.ts#getRlsMigrationDemo",
     "src/routes/admin-tools.ts#postAuthorizationCompiler",
     "src/routes/admin-tools.ts#postRlsMigration",
+    "src/routes/analytics.ts#getIdentity",
     "src/routes/api-versions.ts#getByVersion",
     "src/routes/api-versions.ts#getRoot",
     "src/routes/api-versions.ts#postRoot",
@@ -2784,6 +2935,7 @@
     "src/routes/audit.ts#postExport",
     "src/routes/auth-hooks.ts#getBeforeUserCreatedStatus",
     "src/routes/auth-hooks.ts#getCustomAccessTokenConfig",
+    "src/routes/auth-hooks.ts#getCustomAccessTokenPolicy",
     "src/routes/auth-hooks.ts#getCustomAccessTokenStatus",
     "src/routes/auth-hooks.ts#getRegistrationGuide",
     "src/routes/auth-hooks.ts#patchCustomAccessTokenConfig",
@@ -2791,6 +2943,7 @@
     "src/routes/auth-hooks.ts#postBeforeUserCreatedVerify",
     "src/routes/auth-hooks.ts#postCustomAccessToken",
     "src/routes/auth-hooks.ts#postCustomAccessTokenVerify",
+    "src/routes/auth-hooks.ts#putCustomAccessTokenPolicy",
     "src/routes/capabilities.ts#getCapabilities",
     "src/routes/compatibility.ts#getSupabase",
     "src/routes/connectors.ts#getByConnectorId",
@@ -2834,6 +2987,8 @@
     "src/routes/hosted-pages.ts#getFaviconIco",
     "src/routes/hosted-pages.ts#getFaviconSvg",
     "src/routes/hosted-pages.ts#getHostedAuthJs",
+    "src/routes/hosted-pages.ts#getInvite",
+    "src/routes/hosted-pages.ts#getInviteHtml",
     "src/routes/hosted-pages.ts#getLogin",
     "src/routes/hosted-pages.ts#getLoginHtml",
     "src/routes/hosted-pages.ts#getLogout",
@@ -2865,6 +3020,7 @@
     "src/routes/organizations.ts#getByOrgIdInvitations",
     "src/routes/organizations.ts#getByOrgIdJit",
     "src/routes/organizations.ts#getByOrgIdMembers",
+    "src/routes/organizations.ts#getByOrgIdMfaPolicy",
     "src/routes/organizations.ts#getByOrgIdRoles",
     "src/routes/organizations.ts#getRoot",
     "src/routes/organizations.ts#patchByOrgIdMembersByUserId",
@@ -2877,6 +3033,7 @@
     "src/routes/organizations.ts#putByOrgIdApplicationsByAppId",
     "src/routes/organizations.ts#putByOrgIdBranding",
     "src/routes/organizations.ts#putByOrgIdJit",
+    "src/routes/organizations.ts#putByOrgIdMfaPolicy",
     "src/routes/passkeys.ts#deleteByPasskeyId",
     "src/routes/passkeys.ts#getByUserId",
     "src/routes/passkeys.ts#putByPasskeyIdRename",
@@ -2909,22 +3066,28 @@
     "src/routes/roles.ts#putByRoleId",
     "src/routes/route-gate.ts#getRoot",
     "src/routes/route-gate.ts#getRoutes",
+    "src/routes/security-config.ts#getHeadersPolicy",
     "src/routes/security-config.ts#getRoot",
     "src/routes/security-config.ts#getStatus",
+    "src/routes/security-config.ts#putHeadersPolicy",
     "src/routes/security-config.ts#putRoot",
     "src/routes/sign-in-experience.ts#deleteCustomUiAssets",
     "src/routes/sign-in-experience.ts#getAuthorizationsByAuthorizationId",
     "src/routes/sign-in-experience.ts#getByConnectorIdAuthorize",
     "src/routes/sign-in-experience.ts#getByLanguageTag",
     "src/routes/sign-in-experience.ts#getCustomUiAssets",
+    "src/routes/sign-in-experience.ts#getLegal",
     "src/routes/sign-in-experience.ts#getResolve",
     "src/routes/sign-in-experience.ts#getRoot",
     "src/routes/sign-in-experience.ts#getRuntimeConsistency",
+    "src/routes/sign-in-experience.ts#getTheme",
     "src/routes/sign-in-experience.ts#getWildcard",
     "src/routes/sign-in-experience.ts#patchRoot",
     "src/routes/sign-in-experience.ts#postAuthorizationsByAuthorizationIdConsent",
     "src/routes/sign-in-experience.ts#postCustomUiAssets",
+    "src/routes/sign-in-experience.ts#putLegal",
     "src/routes/sign-in-experience.ts#putRoot",
+    "src/routes/sign-in-experience.ts#putTheme",
     "src/routes/sso-authorize.ts#getAuthorize",
     "src/routes/sync.ts#postOrgByOrgId",
     "src/routes/sync.ts#postUserByUserId",
@@ -2949,6 +3112,7 @@
     "src/routes/users.ts#getByUserIdRoles",
     "src/routes/users.ts#getByUserIdSessions",
     "src/routes/users.ts#getRoot",
+    "src/routes/users.ts#postByUserIdActionLink",
     "src/routes/users.ts#postByUserIdMfaByFactorIdReset",
     "src/routes/users.ts#postByUserIdSessions",
     "src/routes/users.ts#postByUserIdSessionsBySessionIdRevoke",
@@ -2961,6 +3125,7 @@
     "src/routes/webhooks.ts#getByWebhookIdDeliveries",
     "src/routes/webhooks.ts#getByWebhookIdDeliveriesByDeliveryId",
     "src/routes/webhooks.ts#getByWebhookIdLogs",
+    "src/routes/webhooks.ts#getByWebhookIdMetrics",
     "src/routes/webhooks.ts#getEvents",
     "src/routes/webhooks.ts#getRoot",
     "src/routes/webhooks.ts#postByWebhookIdDeliveriesByDeliveryIdReplay",

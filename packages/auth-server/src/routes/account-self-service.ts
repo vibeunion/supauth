@@ -4,6 +4,7 @@
 
 
 import { accountContract, accountOutput, readAccountInput, readAccountNormalization } from '../utils/account-contract.js';
+import { dispatchEventBestEffort } from '../repositories/webhook-delivery.js';
 import { getSupaCloudAdapter } from '../supacloud/adapter.js';
 import { capabilityUnavailable } from '../utils/api-contract.js';
 import { defineHttpOperation, defineHttpOperations } from '../http/operation.js';
@@ -344,6 +345,10 @@ export function createPublicAccountRoutes(options?: {
         return { success: false, error: { code: grantRevocation.code, message: grantRevocation.message } };
       }
       await auditEvent('my_account.grant.revoked', account.userId, { client_id: params.clientId });
+      await dispatchEventBestEffort('user.consent_revoked', {
+        user_id: account.userId,
+        client_id: params.clientId,
+      });
       return accountOutput('revokeGrant', { success: true, result: grantRevocation.data });
     }, accountContract('revokeGrant', {
       detail: { summary: 'Revoke current account application grant with user access token', tags: ['Public', 'Account Center'] },

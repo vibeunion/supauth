@@ -30,9 +30,11 @@
     getAuthConfigRuntimeConsistency,
     getBeforeUserCreatedHookStatus,
     getSecurityConfig,
+    getSecurityHeadersPolicy,
     listTenantConfigs,
     updateAuthConfig,
     updateSecurityConfig,
+    updateSecurityHeadersPolicy,
     upsertTenantConfig,
   } from "#lib/api/client.js";
 
@@ -56,6 +58,7 @@
   let captchaForm = $state({
     provider: "none",
     enabled: false,
+    site_key: "",
     secret: "",
     secret_configured: false,
   });
@@ -82,6 +85,21 @@
     max_login_attempts: 10,
     lockout_duration_sec: 900,
   });
+  let headersPolicyForm = $state<{
+    coop_policy: "same-origin" | "same-origin-allow-popups" | "unsafe-none";
+    extra_script_src: string;
+    extra_connect_src: string;
+    extra_frame_src: string;
+    extra_img_src: string;
+  }>({
+    coop_policy: "same-origin",
+    extra_script_src: "",
+    extra_connect_src: "",
+    extra_frame_src: "",
+    extra_img_src: "",
+  });
+  let headersPolicySaving = $state(false);
+  let headersPolicyError = $state<string | null>(null);
   let loading = $state(true);
   let saving = $state(false);
   let saved = $state(false);
@@ -92,7 +110,7 @@
   );
   let savedSecurityFormsCopy = $state<{
     password: typeof passwordForm;
-    captcha: { provider: string; enabled: boolean; secret: string; secret_configured: boolean };
+    captcha: { provider: string; enabled: boolean; site_key: string; secret: string; secret_configured: boolean };
     blocklist: { allowed_email_domains: string; blocked_email_domains: string; blocked_oauth_providers: string; allowed_oauth_providers: string; invite_only: boolean };
     general: typeof generalForm;
   } | null>(null);
@@ -103,6 +121,7 @@
       captcha: {
         provider: captchaForm.provider,
         enabled: captchaForm.enabled,
+        site_key: captchaForm.site_key,
         secret: captchaForm.secret,
         secret_configured: captchaForm.secret_configured,
       },
@@ -126,6 +145,7 @@
       return (
         captchaForm.provider !== savedSecurityFormsCopy.captcha.provider ||
         captchaForm.enabled !== savedSecurityFormsCopy.captcha.enabled ||
+        captchaForm.site_key !== savedSecurityFormsCopy.captcha.site_key ||
         captchaForm.secret !== savedSecurityFormsCopy.captcha.secret
       );
     }
@@ -236,6 +256,7 @@
   function initializeCaptchaForm(captchaConfig: TenantConfig | undefined) {
     captchaForm = {
       provider: "none",
+      site_key: "",
       secret: "",
       secret_configured: false,
       ...captchaValue(captchaConfig?.value),
@@ -264,6 +285,7 @@
       listTenantConfigs("auth_hook"),
       getAuthConfigRuntimeConsistency(),
       getBeforeUserCreatedHookStatus(),
+      getSecurityHeadersPolicy().catch(() => null),
     ]);
     const [
       authResponse,
@@ -272,7 +294,17 @@
       authHookResponse,
       consistencyResponse,
       beforeUserCreatedHookStatus,
+      headersPolicyResponse,
     ] = responses;
+    if (headersPolicyResponse) {
+      headersPolicyForm = {
+        coop_policy: headersPolicyResponse.coop_policy,
+        extra_script_src: (headersPolicyResponse.extra_script_src || []).join(", "),
+        extra_connect_src: (headersPolicyResponse.extra_connect_src || []).join(", "),
+        extra_frame_src: (headersPolicyResponse.extra_frame_src || []).join(", "),
+        extra_img_src: (headersPolicyResponse.extra_img_src || []).join(", "),
+      };
+    }
     return {
       authConfig: authResponse,
       securityConfig: securityResponse,
@@ -376,13 +408,19 @@
 
   function saveCaptcha() {
     const provider = captchaForm.provider;
+    const siteKey = captchaForm.site_key.trim();
     const secret = captchaForm.secret.trim();
     const secretConfigured = secret
       ? true
       : captchaForm.secret_configured === true;
     const captchaConfig = {
       enabled: captchaForm.enabled === true && provider !== "none",
-      value: { provider, secret_configured: secretConfigured, ...(secret ? { secret } : {}) },
+      value: {
+        provider,
+        secret_configured: secretConfigured,
+        ...(siteKey ? { site_key: siteKey } : {}),
+        ...(secret ? { secret } : {}),
+      },
     };
     const command = { captchaConfig };
     return saveCommand({
@@ -480,6 +518,37 @@
       ],
       authorityFromSnapshot: generalSecuritySettingsAuthority,
     });
+  }
+
+  function splitOrigins(raw: string): string[] {
+    return raw.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+  }
+
+  async function saveHeadersPolicy() {
+    if (headersPolicySaving) return;
+    headersPolicySaving = true;
+    headersPolicyError = null;
+    try {
+      const savedPolicy = await updateSecurityHeadersPolicy({
+        coop_policy: headersPolicyForm.coop_policy,
+        extra_script_src: splitOrigins(headersPolicyForm.extra_script_src),
+        extra_connect_src: splitOrigins(headersPolicyForm.extra_connect_src),
+        extra_frame_src: splitOrigins(headersPolicyForm.extra_frame_src),
+        extra_img_src: splitOrigins(headersPolicyForm.extra_img_src),
+      });
+      headersPolicyForm = {
+        coop_policy: savedPolicy.coop_policy,
+        extra_script_src: savedPolicy.extra_script_src.join(", "),
+        extra_connect_src: savedPolicy.extra_connect_src.join(", "),
+        extra_frame_src: savedPolicy.extra_frame_src.join(", "),
+        extra_img_src: savedPolicy.extra_img_src.join(", "),
+      };
+      notification.success(t("toast.saved"));
+    } catch (err) {
+      headersPolicyError = err instanceof Error ? err.message : String(err);
+    } finally {
+      headersPolicySaving = false;
+    }
   }
 
   onMount(loadSecurity);
@@ -581,6 +650,22 @@
           >
         </div>
         <div>
+          <label
+            for="captcha-site-key"
+            class="mb-1 block text-sm font-medium text-surface-700"
+            >{t("security.captchaSiteKey")}</label
+          ><input
+            id="captcha-site-key"
+            type="text"
+            bind:value={captchaForm.site_key}
+            placeholder={t("security.captchaSiteKeyPlaceholder")}
+            class="w-full"
+          />
+          <p class="mt-1 text-xs text-surface-500">
+            {t("security.captchaSiteKeyHint")}
+          </p>
+        </div>
+        <div class="md:col-span-2">
           <label
             for="captcha-secret"
             class="mb-1 block text-sm font-medium text-surface-700"
@@ -806,6 +891,62 @@
             : t("tenant.reviewRequired")
         }`}
       />
+
+      <section class="console-card p-6">
+        <h3 class="text-base font-semibold text-surface-900">
+          {t("security.headersPolicyTitle")}
+        </h3>
+        <p class="mt-1 text-sm text-surface-500">
+          {t("security.headersPolicyDescription")}
+        </p>
+        {#if headersPolicyError}
+          <FeedbackNotice message={headersPolicyError} tone="danger" class="mt-3" />
+        {/if}
+        <div class="mt-4 grid gap-4 md:grid-cols-2">
+          <div>
+            <label for="headers-coop" class="mb-1 block text-sm font-medium text-surface-700">
+              {t("security.coopPolicy")}
+            </label>
+            <select id="headers-coop" bind:value={headersPolicyForm.coop_policy} class="w-full rounded-lg border border-surface-300 bg-white px-3 py-2 text-sm">
+              <option value="same-origin">same-origin</option>
+              <option value="same-origin-allow-popups">same-origin-allow-popups</option>
+              <option value="unsafe-none">unsafe-none</option>
+            </select>
+          </div>
+          <div>
+            <label for="headers-script-src" class="mb-1 block text-sm font-medium text-surface-700">
+              {t("security.extraScriptSrc")}
+            </label>
+            <input id="headers-script-src" bind:value={headersPolicyForm.extra_script_src} placeholder="https://cdn.example.com" class="w-full text-sm font-mono" />
+          </div>
+          <div>
+            <label for="headers-connect-src" class="mb-1 block text-sm font-medium text-surface-700">
+              {t("security.extraConnectSrc")}
+            </label>
+            <input id="headers-connect-src" bind:value={headersPolicyForm.extra_connect_src} placeholder="https://api.example.com" class="w-full text-sm font-mono" />
+          </div>
+          <div>
+            <label for="headers-frame-src" class="mb-1 block text-sm font-medium text-surface-700">
+              {t("security.extraFrameSrc")}
+            </label>
+            <input id="headers-frame-src" bind:value={headersPolicyForm.extra_frame_src} placeholder="https://widget.example.com" class="w-full text-sm font-mono" />
+          </div>
+          <div class="md:col-span-2">
+            <label for="headers-img-src" class="mb-1 block text-sm font-medium text-surface-700">
+              {t("security.extraImgSrc")}
+            </label>
+            <input id="headers-img-src" bind:value={headersPolicyForm.extra_img_src} placeholder="https://assets.example.com" class="w-full text-sm font-mono" />
+          </div>
+        </div>
+        <button
+          type="button"
+          disabled={headersPolicySaving}
+          onclick={saveHeadersPolicy}
+          class="mt-4 rounded-lg border border-surface-300 bg-white px-4 py-2 text-sm font-medium text-surface-800 hover:bg-surface-50 disabled:opacity-50"
+        >
+          {headersPolicySaving ? t("Saving...") : t("security.saveHeadersPolicy")}
+        </button>
+      </section>
     </div>
   {/if}
   <UnsavedChangesBar

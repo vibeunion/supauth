@@ -6,8 +6,8 @@ import { accountContract, accountOutput, readAccountInput, readAccountNormalizat
 import { validateServerResponse } from '../utils/server-contract.js';
 
 describe('account domain contract boundaries', () => {
-  test('accounts for all 40 declarations and classifies retired and signed endpoints', () => {
-    expect(Object.keys(accountEndpoints)).toHaveLength(40);
+  test('accounts for all 42 declarations and classifies retired and signed endpoints', () => {
+    expect(Object.keys(accountEndpoints)).toHaveLength(42);
     expect(Object.values(accountEndpoints).filter(endpoint => 'retired' in endpoint)).toHaveLength(5);
     expect(Object.values(accountEndpoints).filter(endpoint => endpoint.request === 'raw-signed')).toHaveLength(2);
     for (const name of Object.keys(accountEndpoints) as Array<keyof typeof accountEndpoints>) {

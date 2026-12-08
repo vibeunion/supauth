@@ -72,6 +72,12 @@ export const RoutePermissions: RoutePermissionBinding[] = [
   },
   {
     "method": "GET",
+    "path": "/v1/analytics/identity",
+    "controller": "AnalyticsController",
+    "handler": "getIdentity"
+  },
+  {
+    "method": "GET",
     "path": "/v1/api-versions",
     "controller": "ApiVersionController",
     "handler": "getRoot"
@@ -333,6 +339,18 @@ export const RoutePermissions: RoutePermissionBinding[] = [
     "path": "/v1/auth-hooks/before-user-created/verify",
     "controller": "AuthHookAdminController",
     "handler": "postBeforeUserCreatedVerify"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/auth-hooks/custom-access-token/policy",
+    "controller": "AuthHookAdminController",
+    "handler": "getCustomAccessTokenPolicy"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/auth-hooks/custom-access-token/policy",
+    "controller": "AuthHookAdminController",
+    "handler": "putCustomAccessTokenPolicy"
   },
   {
     "method": "POST",
@@ -624,6 +642,18 @@ export const RoutePermissions: RoutePermissionBinding[] = [
   },
   {
     "method": "GET",
+    "path": "/invite",
+    "controller": "HostedPageController",
+    "handler": "getInvite"
+  },
+  {
+    "method": "GET",
+    "path": "/invite.html",
+    "controller": "HostedPageController",
+    "handler": "getInviteHtml"
+  },
+  {
+    "method": "GET",
     "path": "/custom-ui/*",
     "controller": "HostedPageController",
     "handler": "getCustomUiWildcard"
@@ -873,6 +903,18 @@ export const RoutePermissions: RoutePermissionBinding[] = [
     "path": "/v1/organizations/:orgId/branding",
     "controller": "OrganizationController",
     "handler": "putByOrgIdBranding"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/organizations/:orgId/mfa-policy",
+    "controller": "OrganizationController",
+    "handler": "getByOrgIdMfaPolicy"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/organizations/:orgId/mfa-policy",
+    "controller": "OrganizationController",
+    "handler": "putByOrgIdMfaPolicy"
   },
   {
     "method": "GET",
@@ -1302,6 +1344,18 @@ export const RoutePermissions: RoutePermissionBinding[] = [
   },
   {
     "method": "GET",
+    "path": "/v1/security-config/headers-policy",
+    "controller": "SecurityConfigController",
+    "handler": "getHeadersPolicy"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/security-config/headers-policy",
+    "controller": "SecurityConfigController",
+    "handler": "putHeadersPolicy"
+  },
+  {
+    "method": "GET",
     "path": "/v1/sign-in-experience",
     "controller": "SieController",
     "handler": "getRoot"
@@ -1317,6 +1371,30 @@ export const RoutePermissions: RoutePermissionBinding[] = [
     "path": "/v1/sign-in-experience",
     "controller": "SieController",
     "handler": "putRoot"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/sign-in-experience/legal",
+    "controller": "SieController",
+    "handler": "getLegal"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/sign-in-experience/legal",
+    "controller": "SieController",
+    "handler": "putLegal"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/sign-in-experience/theme",
+    "controller": "SieController",
+    "handler": "getTheme"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/sign-in-experience/theme",
+    "controller": "SieController",
+    "handler": "putTheme"
   },
   {
     "method": "GET",
@@ -1565,6 +1643,12 @@ export const RoutePermissions: RoutePermissionBinding[] = [
     "handler": "deleteByUserIdGrantsByClientId"
   },
   {
+    "method": "POST",
+    "path": "/v1/users/:userId/action-link",
+    "controller": "UserController",
+    "handler": "postByUserIdActionLink"
+  },
+  {
     "method": "GET",
     "path": "/v1/webhooks",
     "controller": "WebhookController",
@@ -1593,6 +1677,12 @@ export const RoutePermissions: RoutePermissionBinding[] = [
     "path": "/v1/webhooks/:webhookId/logs",
     "controller": "WebhookController",
     "handler": "getByWebhookIdLogs"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/webhooks/:webhookId/metrics",
+    "controller": "WebhookController",
+    "handler": "getByWebhookIdMetrics"
   },
   {
     "method": "PUT",

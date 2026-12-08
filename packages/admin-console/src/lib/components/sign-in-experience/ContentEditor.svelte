@@ -4,6 +4,7 @@
   import { errorMessage } from '#lib/resource-page.js';
   import { onMount } from 'svelte';
   import { getSignInExperience, updateSignInExperience } from '#lib/api/client.js';
+  import { getSignInExperienceLegal, updateSignInExperienceLegal } from '#lib/api/platform.js';
   import { t } from '#lib/i18n.js';
   import { Button } from '@svadmin/ui/components/ui/button/index.js';
   import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
@@ -26,17 +27,19 @@
   let error = $state<string | null>(null);
   let saved = $state(false);
   let contentDraft = $state({ description: '', button_label: '', custom_css: '', illustration: '', content: '' });
-  let savedContentCopy = $state<typeof contentDraft | null>(null);
+  let legalDraft = $state({ terms_of_use_url: '', privacy_policy_url: '', require_agreement: false });
+  let savedContentCopy = $state<{ content: typeof contentDraft; legal: typeof legalDraft } | null>(null);
   let savedContentSnapshot = $state<string | null>(null);
   let contentDirty = $derived(
     !loading &&
       savedContentSnapshot !== null &&
-      JSON.stringify(contentDraft) !== savedContentSnapshot,
+      JSON.stringify({ content: contentDraft, legal: legalDraft }) !== savedContentSnapshot,
   );
 
   function discardContentChanges() {
     if (!savedContentCopy) return;
-    contentDraft = { ...savedContentCopy };
+    contentDraft = { ...savedContentCopy.content };
+    legalDraft = { ...savedContentCopy.legal };
     saved = false;
     error = null;
   }
@@ -47,7 +50,10 @@
     return typeof currentContent === 'string' ? currentContent : JSON.stringify(currentContent, null, 2);
   }
 
-  function syncContent(signInExperience: AdminEndpointResult<'getSignInExperience'>) {
+  function syncContent(
+    signInExperience: AdminEndpointResult<'getSignInExperience'>,
+    legalConfig?: AdminEndpointResult<'getSignInExperienceLegal'>,
+  ) {
     const currentBranding = signInExperience?.branding || {};
     const currentContent = currentBranding.content;
     contentDraft = {
@@ -57,8 +63,13 @@
       illustration: currentContent && typeof currentContent === 'object' && !Array.isArray(currentContent) && typeof currentContent["illustration"] === 'string' ? currentContent["illustration"] : '',
       content: structuredContent(signInExperience),
     };
-    savedContentCopy = { ...contentDraft };
-    savedContentSnapshot = JSON.stringify(contentDraft);
+    legalDraft = {
+      terms_of_use_url: legalConfig?.terms_of_use_url || '',
+      privacy_policy_url: legalConfig?.privacy_policy_url || '',
+      require_agreement: legalConfig?.require_agreement === true,
+    };
+    savedContentCopy = { content: { ...contentDraft }, legal: { ...legalDraft } };
+    savedContentSnapshot = JSON.stringify(savedContentCopy);
   }
 
   function parseContent(): JsonValue {
@@ -81,7 +92,15 @@
     loading = true;
     error = null;
     try {
-      syncContent(await getSignInExperience());
+      const [signInExperience, legalConfig] = await Promise.all([
+        getSignInExperience(),
+        getSignInExperienceLegal().catch(() => ({
+          terms_of_use_url: null,
+          privacy_policy_url: null,
+          require_agreement: false,
+        })),
+      ]);
+      syncContent(signInExperience, legalConfig);
     } catch (requestError) {
       error = errorMessage(requestError);
     }
@@ -93,12 +112,19 @@
     saved = false;
     error = null;
     try {
-      await updateSignInExperience({ branding: {
-        description: contentDraft.description.trim() || null,
-        button_label: contentDraft.button_label.trim() || null,
-        custom_css: contentDraft.custom_css.trim() || null,
-        content: parseContent(),
-      } });
+      await Promise.all([
+        updateSignInExperience({ branding: {
+          description: contentDraft.description.trim() || null,
+          button_label: contentDraft.button_label.trim() || null,
+          custom_css: contentDraft.custom_css.trim() || null,
+          content: parseContent(),
+        } }),
+        updateSignInExperienceLegal({
+          terms_of_use_url: legalDraft.terms_of_use_url.trim() || null,
+          privacy_policy_url: legalDraft.privacy_policy_url.trim() || null,
+          require_agreement: legalDraft.require_agreement,
+        }),
+      ]);
       await loadContent();
       saved = true;
       notification.success(t('toast.saved'));
@@ -158,11 +184,37 @@
         <label for="custom-css" class="mb-1 block text-sm font-medium text-surface-700">{t('Custom CSS')}</label>
         <Textarea id="custom-css" bind:value={contentDraft.custom_css} rows={7} class="w-full font-mono" />
       </div>
+      <div class="border-t border-surface-200 pt-5 space-y-4">
+        <div>
+          <h3 class="text-sm font-semibold text-surface-900">{t('signIn.legalTitle')}</h3>
+          <p class="mt-0.5 text-xs text-surface-500">{t('signIn.legalDescription')}</p>
+        </div>
+        <div class="grid gap-4 md:grid-cols-2">
+          <div>
+            <label for="legal-terms-url" class="mb-1 block text-sm font-medium text-surface-700">{t('signIn.termsOfUseUrl')}</label>
+            <Input id="legal-terms-url" bind:value={legalDraft.terms_of_use_url} class="w-full" placeholder="https://example.com/terms" />
+          </div>
+          <div>
+            <label for="legal-privacy-url" class="mb-1 block text-sm font-medium text-surface-700">{t('signIn.privacyPolicyUrl')}</label>
+            <Input id="legal-privacy-url" bind:value={legalDraft.privacy_policy_url} class="w-full" placeholder="https://example.com/privacy" />
+          </div>
+        </div>
+        <label class="flex items-center justify-between rounded-lg border border-surface-200 p-3 text-sm">
+          <span class="font-medium text-surface-800">{t('signIn.requireAgreement')}</span>
+          <input type="checkbox" bind:checked={legalDraft.require_agreement} />
+        </label>
+      </div>
     </section>
 
     <SignInExperiencePreview
       description={contentDraft.description}
       buttonLabel={contentDraft.button_label}
+      customCss={contentDraft.custom_css}
+      legal={{
+        termsOfUseUrl: legalDraft.terms_of_use_url,
+        privacyPolicyUrl: legalDraft.privacy_policy_url,
+        requireAgreement: legalDraft.require_agreement,
+      }}
     />
   </div>
   <UnsavedChangesBar

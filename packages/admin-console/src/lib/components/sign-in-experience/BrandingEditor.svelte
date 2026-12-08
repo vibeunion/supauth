@@ -8,7 +8,15 @@
   import type { MutationReconciliation } from '#lib/mutation-reconciliation.js';
   type AssetType = 'logo' | 'favicon';
   import { onDestroy, onMount } from 'svelte';
-  import { getBrandingAsset, getSignInExperience, updateSignInExperience, uploadBranding } from '#lib/api/client.js';
+  import {
+    getBrandingAsset,
+    getSignInExperience,
+    getSignInExperienceTheme,
+    updateSignInExperience,
+    updateSignInExperienceTheme,
+    uploadBranding,
+  } from '#lib/api/client.js';
+  import SignInExperiencePreview from './SignInExperiencePreview.svelte';
   import {
     brandingSettingsAuthority,
     settleAuthoritativeSettingsMutation,
@@ -37,11 +45,6 @@
   let saved = $state(false);
   let reconciliationStatus = $state<MutationReconciliation<unknown>['status'] | null>(null);
   let storageUnavailable = $state(false);
-  let previewViewport = $state('desktop');
-  let previewTheme = $state('light');
-  let localPreviewUrls = $state({ logo: '', favicon: '' });
-  let previewFailures = $state({ logo: false, favicon: false });
-  let previewsDisposed = false;
   let branding = $state({
     page_title: '',
     logo_url: '',
@@ -49,14 +52,28 @@
     primary_color: '',
     background_url: '',
   });
+  let themeConfig = $state<{
+    mode: 'light' | 'dark' | 'system';
+    dark_logo_url: string;
+    dark_primary_color: string;
+  }>({
+    mode: 'light',
+    dark_logo_url: '',
+    dark_primary_color: '',
+  });
+  let savedThemeCopy = $state<typeof themeConfig | null>(null);
+  let savedThemeSnapshot = $state<string | null>(null);
   let savedBrandingCopy = $state<typeof branding | null>(null);
   let savedBrandingSnapshot = $state<string | null>(null);
+  let localPreviewUrls = $state<Record<AssetType, string>>({ logo: '', favicon: '' });
+  let previewFailures = $state<Record<AssetType, boolean>>({ logo: false, favicon: false });
+  let previewsDisposed = false;
   let logoPreviewUrl = $derived(localPreviewUrls.logo);
   let faviconPreviewUrl = $derived(localPreviewUrls.favicon);
   let brandingDirty = $derived(
     !loading &&
-      savedBrandingSnapshot !== null &&
-      JSON.stringify(branding) !== savedBrandingSnapshot,
+      ((savedBrandingSnapshot !== null && JSON.stringify(branding) !== savedBrandingSnapshot) ||
+        (savedThemeSnapshot !== null && JSON.stringify(themeConfig) !== savedThemeSnapshot)),
   );
 
   function syncBranding(signInExperience: AdminEndpointResult<'getSignInExperience'>) {
@@ -74,9 +91,19 @@
     previewFailures = { logo: false, favicon: false };
   }
 
+  function syncThemeConfig(theme: AdminEndpointResult<'getSignInExperienceTheme'> | null) {
+    themeConfig = {
+      mode: theme?.mode === 'dark' || theme?.mode === 'system' ? theme.mode : 'light',
+      dark_logo_url: theme?.dark_logo_url || '',
+      dark_primary_color: theme?.dark_primary_color || '',
+    };
+    savedThemeCopy = { ...themeConfig };
+    savedThemeSnapshot = JSON.stringify(themeConfig);
+  }
+
   function discardBrandingChanges() {
-    if (!savedBrandingCopy) return;
-    branding = { ...savedBrandingCopy };
+    if (savedBrandingCopy) branding = { ...savedBrandingCopy };
+    if (savedThemeCopy) themeConfig = { ...savedThemeCopy };
     saved = false;
     error = null;
   }
@@ -119,7 +146,12 @@
     saved = false;
     reconciliationStatus = null;
     try {
-      syncBranding(await getSignInExperience());
+      const [sieRes, themeRes] = await Promise.all([
+        getSignInExperience(),
+        getSignInExperienceTheme().catch(() => null),
+      ]);
+      syncBranding(sieRes);
+      syncThemeConfig(themeRes);
       await Promise.all(BRANDING_ASSET_TYPES.map(loadStoredPreview));
     } catch (requestError) {
       error = displayError(requestError);
@@ -175,10 +207,18 @@
         authorityFromSnapshot: brandingSettingsAuthority,
       });
       if (reconciliation.status === 'success') {
+        const themeSaved = await updateSignInExperienceTheme({
+          mode: themeConfig.mode,
+          dark_logo_url: themeConfig.dark_logo_url.trim() || null,
+          dark_primary_color: themeConfig.dark_primary_color.trim() || null,
+        });
         syncBranding(reconciliation.readBackValue);
+        syncThemeConfig(themeSaved);
         saved = true;
         notification.success(t('toast.saved'));
       } else reconciliationStatus = reconciliation.status;
+    } catch (requestError) {
+      error = errorMessage(requestError);
     } finally {
       saving = false;
     }
@@ -310,48 +350,41 @@
         </div>
       </div>
     </section>
-    </div>
 
-    <section class="console-card p-6 xl:sticky xl:top-6">
-      <div class="flex flex-wrap items-start justify-between gap-4">
+    <section class="console-card p-6">
+      <h3 class="mb-4 text-lg font-semibold text-surface-900">{t('signIn.themeTitle')}</h3>
+      <div class="grid gap-5 lg:grid-cols-2">
         <div>
-          <h3 class="text-lg font-semibold text-surface-900">{t('signIn.previewTitle')}</h3>
-          <p class="mt-1 text-sm text-surface-500">{t('signIn.previewDescription')}</p>
+          <label for="theme-mode" class="mb-1 block text-sm font-medium text-surface-700">{t('signIn.themeMode')}</label>
+          <select id="theme-mode" bind:value={themeConfig.mode} class="w-full rounded-lg border border-surface-300 bg-white px-3 py-2 text-sm">
+            <option value="light">{t('signIn.themeModeLight')}</option>
+            <option value="dark">{t('signIn.themeModeDark')}</option>
+            <option value="system">{t('signIn.themeModeSystem')}</option>
+          </select>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <div class="inline-flex rounded-lg border border-surface-200 p-1" aria-label={t('signIn.previewViewport')}>
-            <button type="button" aria-pressed={previewViewport === 'desktop'} onclick={() => previewViewport = 'desktop'} class="rounded-md px-3 py-1.5 text-xs font-medium {previewViewport === 'desktop' ? 'bg-surface-900 text-white' : 'text-surface-600'}">{t('signIn.previewDesktop')}</button>
-            <button type="button" aria-pressed={previewViewport === 'mobile'} onclick={() => previewViewport = 'mobile'} class="rounded-md px-3 py-1.5 text-xs font-medium {previewViewport === 'mobile' ? 'bg-surface-900 text-white' : 'text-surface-600'}">{t('signIn.previewMobile')}</button>
-          </div>
-          <div class="inline-flex rounded-lg border border-surface-200 p-1" aria-label={t('signIn.previewTheme')}>
-            <button type="button" aria-pressed={previewTheme === 'light'} onclick={() => previewTheme = 'light'} class="rounded-md px-3 py-1.5 text-xs font-medium {previewTheme === 'light' ? 'bg-surface-900 text-white' : 'text-surface-600'}">{t('signIn.previewLight')}</button>
-            <button type="button" aria-pressed={previewTheme === 'dark'} onclick={() => previewTheme = 'dark'} class="rounded-md px-3 py-1.5 text-xs font-medium {previewTheme === 'dark' ? 'bg-surface-900 text-white' : 'text-surface-600'}">{t('signIn.previewDark')}</button>
+        <div>
+          <label for="dark-primary-color" class="mb-1 block text-sm font-medium text-surface-700">{t('signIn.darkPrimaryColor')}</label>
+          <div class="flex gap-2">
+            <Input id="dark-primary-color" bind:value={themeConfig.dark_primary_color} class="flex-1" placeholder="#38bdf8" />
+            <span class="h-10 w-10 rounded-lg border border-surface-200" style:background-color={themeConfig.dark_primary_color || branding.primary_color || '#2563eb'}></span>
           </div>
         </div>
-      </div>
-      <div class="mt-5 overflow-auto rounded-xl bg-surface-100 p-5">
-        <div class="mx-auto overflow-hidden rounded-xl border border-surface-200 shadow-sm transition-[max-width] {previewViewport === 'mobile' ? 'max-w-sm' : 'max-w-3xl'}">
-          <div class="grid min-h-[26rem] place-items-center p-6 {previewTheme === 'dark' ? 'bg-surface-950' : 'bg-white'}">
-            <div class="w-full max-w-sm rounded-xl border p-6 {previewTheme === 'dark' ? 'border-surface-700 bg-surface-900 text-white' : 'border-surface-200 bg-white text-surface-900'}">
-              {#if logoPreviewUrl && !previewFailures.logo}
-                <div class="mb-5 flex h-10 max-w-full items-center overflow-hidden">
-                  <img src={logoPreviewUrl} alt="" class="max-h-full max-w-full object-contain object-left" onerror={() => markPreviewUnavailable('logo')}>
-                </div>
-              {:else if branding.logo_url && previewFailures.logo}
-                <p class="mb-5 text-xs text-surface-500" role="status">{t('signIn.brandingPreviewUnavailable')}</p>
-              {/if}
-              <h4 class="text-xl font-semibold">{branding.page_title || 'SupaOAuth'}</h4>
-              <p class="mt-2 text-sm {previewTheme === 'dark' ? 'text-surface-300' : 'text-surface-500'}">{t('signIn.previewSignInHint')}</p>
-              <div class="mt-5 rounded-lg border px-3 py-2 text-sm {previewTheme === 'dark' ? 'border-surface-700 text-surface-400' : 'border-surface-300 text-surface-400'}">user@example.com</div>
-              <div class="mt-3 rounded-lg px-3 py-2 text-center text-sm font-semibold text-white" style:background-color={branding.primary_color || '#2563eb'}>{t('signIn.previewContinue')}</div>
-              {#if branding.background_url}
-                <p class="mt-4 text-xs {previewTheme === 'dark' ? 'text-surface-400' : 'text-surface-500'}">{t('signIn.previewBackgroundConfigured')}</p>
-              {/if}
-            </div>
-          </div>
+        <div class="lg:col-span-2">
+          <label for="dark-logo-url" class="mb-1 block text-sm font-medium text-surface-700">{t('signIn.darkLogoUrl')}</label>
+          <Input id="dark-logo-url" bind:value={themeConfig.dark_logo_url} class="w-full" placeholder="https://..." />
         </div>
       </div>
     </section>
+    </div>
+
+    <SignInExperiencePreview
+      pageTitle={branding.page_title}
+      primaryColor={branding.primary_color}
+      darkPrimaryColor={themeConfig.dark_primary_color}
+      logoUrl={logoPreviewUrl || branding.logo_url}
+      darkLogoUrl={themeConfig.dark_logo_url}
+      backgroundUrl={branding.background_url}
+    />
   </div>
   <UnsavedChangesBar
     dirty={brandingDirty}

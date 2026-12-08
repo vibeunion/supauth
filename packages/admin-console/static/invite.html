@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SupaOAuth - Organization Invitation</title>
+  <script data-hosted-entry="theme-preload"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #18202f;
+      --muted: #647084;
+      --line: #d8dee8;
+      --panel: #ffffff;
+      --bg: #f4f7fb;
+      --brand: #2563eb;
+      --brand-dark: #1d4ed8;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #991b1b;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --success-text: #166534;
+      --info-bg: #f0f9ff;
+      --info-border: #bae6fd;
+      --info-text: #075985;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: #334155;
+      --panel: #0f172a;
+      --bg: #020617;
+      --danger-bg: rgba(127, 29, 29, 0.35);
+      --danger-border: rgba(248, 113, 113, 0.45);
+      --danger-text: #fecaca;
+      --success-bg: rgba(6, 78, 59, 0.35);
+      --success-border: rgba(52, 211, 153, 0.45);
+      --success-text: #a7f3d0;
+      --info-bg: rgba(12, 74, 110, 0.38);
+      --info-border: rgba(56, 189, 248, 0.45);
+      --info-text: #bae6fd;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    main {
+      width: min(100%, 480px);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 12px;
+    }
+
+    .language-select {
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      font-size: 13px;
+      background: var(--panel);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+
+    .logo {
+      display: none;
+      max-width: 180px;
+      max-height: 64px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      line-height: 1.25;
+    }
+
+    .lead {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .org-pill {
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+
+    .user-note {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .message {
+      padding: 12px 14px;
+      border-radius: 9px;
+      margin-bottom: 16px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      border: 1px solid transparent;
+    }
+
+    .message.info { background: var(--info-bg); border-color: var(--info-border); color: var(--info-text); }
+    .message.error { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+    .message.success { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); }
+
+    .primary-btn {
+      display: inline-block;
+      width: 100%;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--brand);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .primary-btn:hover { background: var(--brand-dark); }
+    .primary-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+  </style>
+  <style id="custom-style"></style>
+</head>
+<body>
+  <main>
+    <div class="topbar">
+      <select id="language" class="language-select" aria-label="Language">
+        <option value="en">English</option>
+        <option value="zh-CN">中文</option>
+      </select>
+    </div>
+    <section class="card">
+      <div id="brand-mark" class="brand-mark">S</div>
+      <img id="logo" class="logo" alt="">
+      <h1 id="invite-heading">Organization Invitation</h1>
+      <p id="invite-lead" class="lead"></p>
+      <div id="invite-org-wrap" class="org-pill" hidden>
+        <span id="invite-org-label">Organization: </span><strong id="invite-org-name"></strong>
+      </div>
+      <p id="invite-user" class="user-note" hidden></p>
+      <div id="invite-message" class="message" hidden></div>
+      <button id="invite-accept" type="button" class="primary-btn" hidden>Accept invitation</button>
+      <a id="invite-login" href="/login" class="primary-btn" hidden>Sign in to join</a>
+      <a id="invite-account" href="/account" class="primary-btn" hidden>Open Account Center</a>
+    </section>
+  </main>
+  <script src="/hosted-auth.js"></script>
+  <script data-hosted-entry="public-api-base"></script>
+  <script data-hosted-entry="invite"></script>
+</body>
+</html>

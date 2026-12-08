@@ -4,9 +4,9 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
-export const hostedPageNames = ['authorize', 'claim', 'change-password', 'account', 'logout'] as const;
+export const hostedPageNames = ['authorize', 'claim', 'change-password', 'account', 'logout', 'invite'] as const;
 export type HostedPageName = typeof hostedPageNames[number];
-const entryNames = new Set<string>([...hostedPageNames, 'public-api-base']);
+const entryNames = new Set<string>([...hostedPageNames, 'public-api-base', 'theme-preload']);
 const sourceRoot = new URL('.', import.meta.url);
 const repoRoot = fileURLToPath(new URL('../../../../', sourceRoot));
 const staticRoot = new URL('../../static/', import.meta.url);

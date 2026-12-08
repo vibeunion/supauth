@@ -4,6 +4,8 @@ import {
   type AuthChangeEvent,
   type Session,
   type SignInWithPasswordCredentials,
+  type SignInWithPasswordlessCredentials,
+  type VerifyOtpParams,
   type Subscription,
 } from '@supabase/auth-js';
 import { createHostedTranslator, detectHostedLocale } from './locale.js';
@@ -100,8 +102,21 @@ export function clearLegacyAccountTokensFromUrl(
   );
 }
 
+export interface HostedAuthMfaApi {
+  getAuthenticatorAssuranceLevel(jwt?: string): ReturnType<GoTrueClient['mfa']['getAuthenticatorAssuranceLevel']>;
+  listFactors(): ReturnType<GoTrueClient['mfa']['listFactors']>;
+  challenge(params: { factorId: string }): Promise<{
+    data: { id: string } | null;
+    error: { message?: string } | null;
+  }>;
+  verify(params: { factorId: string; challengeId: string; code: string }): ReturnType<GoTrueClient['mfa']['verify']>;
+}
+
 export interface HostedAuthClient {
   signInWithPassword(credentials: SignInWithPasswordCredentials): ReturnType<GoTrueClient['signInWithPassword']>;
+  signInWithOtp?(credentials: SignInWithPasswordlessCredentials): ReturnType<GoTrueClient['signInWithOtp']>;
+  verifyOtp?(params: VerifyOtpParams): ReturnType<GoTrueClient['verifyOtp']>;
+  mfa?: HostedAuthMfaApi;
   getSession(): ReturnType<GoTrueClient['getSession']>;
   setSession(session: { access_token: string; refresh_token: string }): ReturnType<GoTrueClient['setSession']>;
   refreshSession(): ReturnType<GoTrueClient['refreshSession']>;
@@ -113,6 +128,9 @@ export interface HostedAuthClient {
 
 export interface HostedAuthApi {
   signInWithPassword(credentials: SignInWithPasswordCredentials): ReturnType<GoTrueClient['signInWithPassword']>;
+  signInWithOtp(credentials: SignInWithPasswordlessCredentials): ReturnType<GoTrueClient['signInWithOtp']>;
+  verifyOtp(params: VerifyOtpParams): ReturnType<GoTrueClient['verifyOtp']>;
+  mfa: HostedAuthMfaApi;
   getSession(): ReturnType<GoTrueClient['getSession']>;
   setSession(session: { access_token: string; refresh_token: string }): ReturnType<GoTrueClient['setSession']>;
   consumeMagicLinkSessionFromUrl(): Promise<Session | null>;
@@ -298,6 +316,32 @@ export function createHostedAuthApi(
 
   return Object.freeze({
     signInWithPassword: (credentials: SignInWithPasswordCredentials) => client.signInWithPassword(credentials),
+    signInWithOtp: (credentials: SignInWithPasswordlessCredentials) => {
+      if (!client.signInWithOtp) throw new Error('signInWithOtp is unavailable on this auth client');
+      return client.signInWithOtp(credentials);
+    },
+    verifyOtp: (params: VerifyOtpParams) => {
+      if (!client.verifyOtp) throw new Error('verifyOtp is unavailable on this auth client');
+      return client.verifyOtp(params);
+    },
+    mfa: {
+      getAuthenticatorAssuranceLevel: (jwt?: string) => {
+        if (!client.mfa) throw new Error('mfa is unavailable on this auth client');
+        return client.mfa.getAuthenticatorAssuranceLevel(jwt);
+      },
+      listFactors: () => {
+        if (!client.mfa) throw new Error('mfa is unavailable on this auth client');
+        return client.mfa.listFactors();
+      },
+      challenge: (params: { factorId: string }) => {
+        if (!client.mfa) throw new Error('mfa is unavailable on this auth client');
+        return client.mfa.challenge(params);
+      },
+      verify: (params: { factorId: string; challengeId: string; code: string }) => {
+        if (!client.mfa) throw new Error('mfa is unavailable on this auth client');
+        return client.mfa.verify(params);
+      },
+    },
     getSession: () => client.getSession(),
     setSession: (session: { access_token: string; refresh_token: string }) => client.setSession(session),
     consumeMagicLinkSessionFromUrl: () => consumeMagicLinkSessionFromUrl(client, window.location, window.history),

@@ -170,3 +170,13 @@ export function updateTenantMember(memberId, data, options = {}) {
 export function removeTenantMember(memberId, options = {}) {
   return adminEndpointRequest(adminEndpoints.removeTenantMember, { params: { memberId } }, options);
 }
+
+/**
+ * @param {import("@supauth/shared").AdminEndpointInput<"generateUserActionLink">["params"]["userId"]} userId
+ * @param {import("@supauth/shared").AdminEndpointInput<"generateUserActionLink">["body"]} data
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"generateUserActionLink">>}
+ */
+export function generateUserActionLink(userId, data, options = {}) {
+  return adminEndpointRequest(adminEndpoints.generateUserActionLink, { params: { userId }, body: data }, options);
+}

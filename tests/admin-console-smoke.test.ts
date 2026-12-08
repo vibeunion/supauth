@@ -303,6 +303,7 @@ describeSmoke('Admin Console browser E2E smoke suite', () => {
       }
     });
     await page.addInitScript((initialLocale) => {
+      if (window.top !== window.self) return;
       window.localStorage.setItem('supaoauth_admin_token', 'smoke-token');
       if (!window.localStorage.getItem('supaoauth.locale')) {
         window.localStorage.setItem('supaoauth.locale', initialLocale);

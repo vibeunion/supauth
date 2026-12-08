@@ -6,6 +6,34 @@ export {
 import { sdkEndpoints, decodeSchema, type SdkEndpointInput } from '@supauth/shared';
 export type { ExistingPolicy, WrapperPolicy, MigrationResult, AuthorizationOperation, AuthorizationCompileRequest, AuthorizationCompileResult, SdkEndpointName, SdkEndpointInput, SdkEndpointResult } from '@supauth/shared';
 export { sdkEndpoints } from '@supauth/shared';
+export {
+  buildProtectedResourceMetadata,
+  buildWwwAuthenticateChallenge,
+  createMcpAuthVerifier,
+  decodeBase64UrlToBytes,
+  decodeBase64UrlToUtf8,
+  decodeJwtPayloadUnsafe,
+  extractSupaoauthAccess,
+  parseBearerToken,
+  validateMcpJwtClaims,
+  type McpAuthVerifierOptions,
+  type McpExtractedSupaoauthAccess,
+  type McpJwtValidationOptions,
+  type McpProtectedResourceMetadata,
+  type McpProtectedResourceMetadataOptions,
+  type McpValidationResult,
+  type McpVerifyJwtFn,
+  type McpWwwAuthenticateOptions,
+  extractAuthContext,
+  hasAnyPermission,
+  hasPermission,
+  hasRole,
+  requireAuth,
+  type RequireAuthOptions,
+  type RequireAuthResult,
+  type SupaoauthAuthContext,
+  type VerifyAccessTokenFn,
+} from '@supauth/shared';
 import { SupaOAuthRequestContractError } from './response-contracts.js';
 export { SupaOAuthResponseContractError, SupaOAuthRequestContractError, type ResponseDecoder, type RequestContract } from './response-contracts.js';
 import { SupaOAuthBaseClient } from './client-base.js';
@@ -389,6 +417,14 @@ export class SupaOAuthClient extends SupaOAuthBaseClient {
     return this.endpointJson(sdkEndpoints.updateSignInExperience, { body: data });
   }
 
+  getSignInExperienceLegal() {
+    return this.endpointJson(sdkEndpoints.getSignInExperienceLegal, {  });
+  }
+
+  updateSignInExperienceLegal(data: SdkEndpointInput<'updateSignInExperienceLegal'>['body']) {
+    return this.endpointJson(sdkEndpoints.updateSignInExperienceLegal, { body: data });
+  }
+
   getAuthConfig() {
     return this.endpointJson(sdkEndpoints.getAuthConfig, {  });
   }
@@ -587,6 +623,53 @@ export class SupaOAuthClient extends SupaOAuthBaseClient {
 
   createEnterpriseSSOConfig(data: SdkEndpointInput<'createEnterpriseSSOConfig'>['body']) {
     return this.endpointJson(sdkEndpoints.createEnterpriseSSOConfig, { body: data });
+  }
+
+  getIdentityAnalytics(days?: number) {
+    return this.endpointJson(sdkEndpoints.getIdentityAnalytics, { query: days === undefined ? {} : { days } });
+  }
+
+  getWebhookMetrics(webhookId: string, windowHours?: number) {
+    return this.endpointJson(sdkEndpoints.getWebhookMetrics, {
+      params: { webhookId },
+      query: windowHours === undefined ? {} : { window_hours: windowHours },
+    });
+  }
+
+  getCustomAccessTokenPolicy() {
+    return this.endpointJson(sdkEndpoints.getCustomAccessTokenPolicy, {  });
+  }
+
+  updateCustomAccessTokenPolicy(data: SdkEndpointInput<'updateCustomAccessTokenPolicy'>['body']) {
+    return this.endpointJson(sdkEndpoints.updateCustomAccessTokenPolicy, { body: data });
+  }
+
+  getOrganizationMfaPolicy(orgId: string) {
+    return this.endpointJson(sdkEndpoints.getOrganizationMfaPolicy, { params: { orgId } });
+  }
+
+  updateOrganizationMfaPolicy(orgId: string, data: SdkEndpointInput<'updateOrganizationMfaPolicy'>['body']) {
+    return this.endpointJson(sdkEndpoints.updateOrganizationMfaPolicy, { params: { orgId }, body: data });
+  }
+
+  getSignInExperienceTheme() {
+    return this.endpointJson(sdkEndpoints.getSignInExperienceTheme, {  });
+  }
+
+  updateSignInExperienceTheme(data: SdkEndpointInput<'updateSignInExperienceTheme'>['body']) {
+    return this.endpointJson(sdkEndpoints.updateSignInExperienceTheme, { body: data });
+  }
+
+  getSecurityHeadersPolicy() {
+    return this.endpointJson(sdkEndpoints.getSecurityHeadersPolicy, {  });
+  }
+
+  updateSecurityHeadersPolicy(data: SdkEndpointInput<'updateSecurityHeadersPolicy'>['body']) {
+    return this.endpointJson(sdkEndpoints.updateSecurityHeadersPolicy, { body: data });
+  }
+
+  generateUserActionLink(userId: string, data: SdkEndpointInput<'generateUserActionLink'>['body']) {
+    return this.endpointJson(sdkEndpoints.generateUserActionLink, { params: { userId }, body: data });
   }
 
 }

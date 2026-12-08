@@ -1,5 +1,5 @@
 import {
-  Type, decodeSchema, sdkEndpoints, JsonObjectSchema, JsonValueSchema,
+  Type, decodeSchema, sdkEndpoints, JsonObjectSchema, JsonValueSchema, StringKeySchema,
   type Static, type TSchema, type PublicEffectiveSignInExperience,
 } from '@supauth/shared';
 
@@ -106,6 +106,7 @@ export const AuthorizationDetailsSchema = Type.Object({
   authorization_id: Type.String({ minLength: 1 }),
   redirect_uri: Type.Optional(Type.String({ minLength: 1 })),
   scope: Type.Optional(Type.String()),
+  resource: Type.Optional(Type.String()),
   client: Type.Object({
     id: Type.String({ minLength: 1 }), name: Type.Optional(Type.String()),
     uri: Type.Optional(Type.String()), logo_uri: Type.Optional(Type.String()),
@@ -119,8 +120,16 @@ export const AuthorizationSchema = Type.Union([
 export type Authorization = Static<typeof AuthorizationSchema>;
 export type AuthorizationDetails = Static<typeof AuthorizationDetailsSchema>;
 export const ConsentInputSchema = Type.Object({ action: Type.Union([Type.Literal('approve'), Type.Literal('deny')]) });
-export const SignupInputSchema = Type.Object({ email: Type.String({ minLength: 1 }), password: Type.String({ minLength: 1 }) });
-export const RecoverInputSchema = Type.Object({ email: Type.String({ minLength: 1 }) });
+export const SignupInputSchema = Type.Object({
+  email: Type.String({ minLength: 1 }),
+  password: Type.String({ minLength: 1 }),
+  data: Type.Optional(Type.Record(StringKeySchema, Type.Union([Type.String(), Type.Number(), Type.Boolean(), Type.Null()]))),
+  gotrue_meta_security: Type.Optional(Type.Object({ captcha_token: Type.String({ minLength: 1 }) })),
+});
+export const RecoverInputSchema = Type.Object({
+  email: Type.String({ minLength: 1 }),
+  gotrue_meta_security: Type.Optional(Type.Object({ captcha_token: Type.String({ minLength: 1 }) })),
+});
 export const SignupResultSchema = Type.Union([
   sdkEndpoints.getUser.result,
   Type.Object({
@@ -142,7 +151,13 @@ export async function readContract<S extends TSchema>(response: Response, schema
 }
 
 const accountInputs = [
-  { method: 'PATCH', path: /^\/account\/profile$/, schema: Type.Object({ data: Type.Object({ name: Type.String({ minLength: 1 }) }) }) },
+  {
+    method: 'PATCH',
+    path: /^\/account\/profile$/,
+    schema: Type.Object({
+      data: Type.Record(StringKeySchema, Type.String(), { minProperties: 1, maxProperties: 30 }),
+    }),
+  },
   { method: 'PATCH', path: /^\/account\/email$/, schema: Type.Object({ email: Type.String({ minLength: 1 }) }) },
   { method: 'PATCH', path: /^\/account\/phone$/, schema: Type.Object({ phone: Type.String({ minLength: 1 }) }) },
   { method: 'POST', path: /^\/account\/identities\/authorize$/, schema: Type.Object({ provider: Type.String({ minLength: 1 }), redirect_to: Type.String({ minLength: 1 }) }) },

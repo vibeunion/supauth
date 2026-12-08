@@ -111,3 +111,13 @@ export function getWebhookDelivery(webhookId, deliveryId, options = {}) {
 export function replayWebhookDelivery(webhookId, deliveryId, options = {}) {
   return adminEndpointRequest(adminEndpoints.replayWebhookDelivery, { params: { webhookId, deliveryId } }, options);
 }
+
+/**
+ * @param {import("@supauth/shared").AdminEndpointInput<"getWebhookMetrics">["params"]["webhookId"]} webhookId
+ * @param {NonNullable<import("@supauth/shared").AdminEndpointInput<"getWebhookMetrics">["query"]>} [params]
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"getWebhookMetrics">>}
+ */
+export function getWebhookMetrics(webhookId, params = {}, options = {}) {
+  return adminEndpointRequest(adminEndpoints.getWebhookMetrics, { params: { webhookId }, query: params }, options);
+}

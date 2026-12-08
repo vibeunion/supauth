@@ -47,6 +47,12 @@
           ? diagnostic.failures
           : t("Not reported")}
     </p>
+    {#if diagnostic.metrics}
+      <p>
+        <span class="font-medium text-surface-700">{t("webhooks.metrics24h")}:</span>
+        {Math.round(diagnostic.metrics.success_rate * 100)}% ({diagnostic.metrics.delivered_count}/{diagnostic.metrics.total_deliveries}), p95 {diagnostic.metrics.p95_latency_ms}ms
+      </p>
+    {/if}
     <p>
       <span class="font-medium text-surface-700">{t("Signing")}:</span>
       {signingState(webhook)}

@@ -64,6 +64,7 @@
     listApplications,
     listRoles,
   } from "#lib/api/client.js";
+  import { buildUsersCsv, buildUsersJson } from "./user-export.js";
 
   const USER_MUTATION_LOCKS_KEY =
     "supaoauth.admin.user-mutation-locks.v1";
@@ -853,6 +854,38 @@
     >
       {t("users.auditLogs")}
     </a>
+    <button
+      type="button"
+      disabled={loading || users.length === 0}
+      onclick={() => {
+        const blob = new Blob([buildUsersCsv(users)], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "supaoauth-users.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+      }}
+      class="rounded-lg border border-surface-300 bg-white px-3 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50 disabled:opacity-50"
+    >
+      {t("users.exportCsv")}
+    </button>
+    <button
+      type="button"
+      disabled={loading || users.length === 0}
+      onclick={() => {
+        const blob = new Blob([buildUsersJson(users)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "supaoauth-users.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      }}
+      class="rounded-lg border border-surface-300 bg-white px-3 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50 disabled:opacity-50"
+    >
+      {t("users.exportJson")}
+    </button>
     <button
       type="button"
       disabled={!showCreate &&

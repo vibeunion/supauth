@@ -1,5 +1,7 @@
 import { StringKeySchema, Type, type Static, type TSchema } from './schema.js';
 import { ApplicationSchema, CreateApplicationInputSchema, ApiResourceSchema, CreateResourceInputSchema, ScopeSchema, ConnectorSchema, OrganizationSchema, OrganizationMemberSchema, RoleSchema, PermissionSchema, SignInExperienceSchema, ApplicationSignInExperienceSchema, EffectiveSignInExperienceSchema, PublicEffectiveSignInExperienceSchema, PublicPhraseBundleSchema, AuditLogEntrySchema, WebhookSchema, CapabilitiesResponseSchema, CompatibilityCheckResultSchema } from './core.js';
+import { LegalConfigSchema } from './legal-config.js';
+import { JwtClaimsPolicySchema, JwtClaimsPolicyUpdateInputSchema } from './jwt-claims-policy.js';
 import * as M from './sdk-models.js';
 
 export type SdkHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -95,9 +97,11 @@ export const sdkEndpoints = {
   getOrgRoleAssignments: endpoint('GET', '/v1/organizations/:orgId/roles', Type.Object({ params: Type.Object({ orgId: Type.String() }) }), M.ListResponseSchema(M.RoleAssignmentSchema), 'json'),
   getSignInExperience: endpoint('GET', '/v1/sign-in-experience', Type.Object({  }), SignInExperienceSchema, 'json'),
   resolveSignInExperience: endpoint('GET', '/v1/sign-in-experience/resolve', Type.Object({ query: Type.Optional(Type.Object({ application_id: Type.Optional(Type.String()) })) }), EffectiveSignInExperienceSchema, 'json'),
-  resolvePublicSignInExperience: endpoint('GET', '/v1/public/sign-in-experience/resolve', Type.Object({ query: Type.Optional(Type.Object({ application_id: Type.Optional(Type.String()), authorization_id: Type.Optional(Type.String()) })) }), PublicEffectiveSignInExperienceSchema, 'json'),
+  resolvePublicSignInExperience: endpoint('GET', '/v1/public/sign-in-experience/resolve', Type.Object({ query: Type.Optional(Type.Object({ application_id: Type.Optional(Type.String()), authorization_id: Type.Optional(Type.String()), organization_id: Type.Optional(Type.String()) })) }), PublicEffectiveSignInExperienceSchema, 'json'),
   getPublicPhrases: endpoint('GET', '/v1/public/phrases/:languageTag', Type.Object({ params: Type.Object({ languageTag: Type.String() }) }), PublicPhraseBundleSchema, 'json'),
   updateSignInExperience: endpoint('PUT', '/v1/sign-in-experience', Type.Object({ body: M.SignInExperienceInputSchema }), SignInExperienceSchema, 'json'),
+  getSignInExperienceLegal: endpoint('GET', '/v1/sign-in-experience/legal', Type.Object({  }), LegalConfigSchema, 'json'),
+  updateSignInExperienceLegal: endpoint('PUT', '/v1/sign-in-experience/legal', Type.Object({ body: LegalConfigSchema }), LegalConfigSchema, 'json'),
   getAuthConfig: endpoint('GET', '/v1/auth-config', Type.Object({  }), M.AuthConfigResponseSchema, 'json'),
   updateAuthConfig: endpoint('PATCH', '/v1/auth-config', Type.Object({ body: Type.Partial(M.AuthConfigResponseSchema) }), M.AuthConfigResponseSchema, 'json'),
   getCompatibilityReport: endpoint('GET', '/v1/compatibility/supabase', Type.Object({  }), Type.Object({ checks: Type.Array(CompatibilityCheckResultSchema), total: Type.Number(), passed: Type.Number() }), 'json'),
@@ -148,6 +152,17 @@ export const sdkEndpoints = {
   reconcileProject: endpoint('POST', '/v1/provisioning/:projectRef/reconcile', Type.Object({ params: Type.Object({ projectRef: Type.String() }) }), M.ProvisioningReconcileSchema, 'json'),
   listEnterpriseSSOConfigs: endpoint('GET', '/v1/enterprise-sso', Type.Object({  }), M.ListResponseSchema(M.EnterpriseSSOConfigSchema), 'json'),
   createEnterpriseSSOConfig: endpoint('POST', '/v1/enterprise-sso', Type.Object({ body: Type.Object({ connector_id: Type.String(), domains: Type.Array(Type.String()), sso_protocol: Type.Optional(Type.String()), jit_provisioning: Type.Optional(Type.Union([Type.Boolean(), Type.Null()])), org_membership_mapping: Type.Optional(Type.Union([Type.Record(StringKeySchema, Type.String()), Type.Null()])), role_mapping: Type.Optional(Type.Union([Type.Record(StringKeySchema, Type.String()), Type.Null()])) }) }), M.EnterpriseSSOConfigSchema, 'json'),
+  getIdentityAnalytics: endpoint('GET', '/v1/analytics/identity', Type.Object({ query: Type.Optional(Type.Object({ days: Type.Optional(Type.Number()) })) }), M.IdentityAnalyticsResponseSchema, 'json'),
+  getWebhookMetrics: endpoint('GET', '/v1/webhooks/:webhookId/metrics', Type.Object({ params: Type.Object({ webhookId: Type.String() }), query: Type.Optional(Type.Object({ window_hours: Type.Optional(Type.Number()) })) }), M.WebhookMetricsResponseSchema, 'json'),
+  getCustomAccessTokenPolicy: endpoint('GET', '/v1/auth-hooks/custom-access-token/policy', Type.Object({  }), JwtClaimsPolicySchema, 'json'),
+  updateCustomAccessTokenPolicy: endpoint('PUT', '/v1/auth-hooks/custom-access-token/policy', Type.Object({ body: JwtClaimsPolicyUpdateInputSchema }), JwtClaimsPolicySchema, 'json'),
+  getOrganizationMfaPolicy: endpoint('GET', '/v1/organizations/:orgId/mfa-policy', Type.Object({ params: Type.Object({ orgId: Type.String() }) }), M.OrganizationMfaPolicySchema, 'json'),
+  updateOrganizationMfaPolicy: endpoint('PUT', '/v1/organizations/:orgId/mfa-policy', Type.Object({ params: Type.Object({ orgId: Type.String() }), body: M.UpdateOrganizationMfaPolicyInputSchema }), M.OrganizationMfaPolicySchema, 'json'),
+  getSignInExperienceTheme: endpoint('GET', '/v1/sign-in-experience/theme', Type.Object({  }), M.SignInThemeConfigSchema, 'json'),
+  updateSignInExperienceTheme: endpoint('PUT', '/v1/sign-in-experience/theme', Type.Object({ body: M.SignInThemeConfigSchema }), M.SignInThemeConfigSchema, 'json'),
+  getSecurityHeadersPolicy: endpoint('GET', '/v1/security-config/headers-policy', Type.Object({  }), M.SecurityHeadersPolicySchema, 'json'),
+  updateSecurityHeadersPolicy: endpoint('PUT', '/v1/security-config/headers-policy', Type.Object({ body: M.SecurityHeadersPolicySchema }), M.SecurityHeadersPolicySchema, 'json'),
+  generateUserActionLink: endpoint('POST', '/v1/users/:userId/action-link', Type.Object({ params: Type.Object({ userId: Type.String() }), body: M.GenerateUserActionLinkInputSchema }), M.GenerateUserActionLinkResultSchema, 'json'),
 } as const;
 export type SdkEndpointName = keyof typeof sdkEndpoints;
 export type SdkEndpointInput<K extends SdkEndpointName> = Static<(typeof sdkEndpoints)[K]['input']>;

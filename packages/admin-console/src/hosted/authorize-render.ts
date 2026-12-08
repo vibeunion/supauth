@@ -1,6 +1,6 @@
 import { errorRecord } from './dom.js';
 import type { PasswordPolicy } from './contracts.js';
-import type { PublicSignInConnector } from '@supauth/shared';
+import type { PublicEffectiveSignInExperience, PublicProfileField, PublicSignInConnector } from '@supauth/shared';
 import {
   PASSWORD_POLICY_SYMBOLS,
   featureIcons,
@@ -119,4 +119,173 @@ export function renderBrandingContentDom(
   renderBrandIllustrationDom(illustrationContainer, content);
   contentContainer.replaceChildren();
   renderFeatureCards(contentContainer, normalizeContentItems(content));
+}
+
+export function renderCustomProfileFieldsDom(
+  container: HTMLElement,
+  fields: PublicProfileField[] | undefined,
+): void {
+  container.replaceChildren();
+  if (!fields || fields.length === 0) {
+    container.hidden = true;
+    return;
+  }
+  container.hidden = false;
+  for (const field of fields) {
+    const fieldName = field.name.trim();
+    if (!fieldName) continue;
+    const labelText = (field.label || fieldName) + (field.required ? ' *' : '');
+    const fieldId = `signup-field-${fieldName.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+    const fieldType = (field.type || 'text').toLowerCase();
+
+    if (fieldType === 'checkbox') {
+      const wrap = document.createElement('label');
+      wrap.className = 'legal-agree';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.id = fieldId;
+      input.dataset['profileField'] = fieldName;
+      if (field.required) input.required = true;
+      const span = document.createElement('span');
+      span.textContent = labelText;
+      wrap.appendChild(input);
+      wrap.appendChild(span);
+      container.appendChild(wrap);
+      continue;
+    }
+
+    const label = document.createElement('label');
+    label.htmlFor = fieldId;
+    label.textContent = labelText;
+    container.appendChild(label);
+
+    if (fieldType === 'select' && Array.isArray(field.options) && field.options.length > 0) {
+      const select = document.createElement('select');
+      select.id = fieldId;
+      select.className = 'custom-field-input';
+      select.dataset['profileField'] = fieldName;
+      if (field.required) select.required = true;
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = field.placeholder || labelText;
+      select.appendChild(emptyOpt);
+      for (const option of field.options) {
+        const opt = document.createElement('option');
+        opt.value = option;
+        opt.textContent = option;
+        select.appendChild(opt);
+      }
+      container.appendChild(select);
+      continue;
+    }
+
+    const input = document.createElement('input');
+    input.id = fieldId;
+    input.dataset['profileField'] = fieldName;
+    input.type = ['email', 'tel', 'url', 'number'].includes(fieldType) ? fieldType : 'text';
+    if (field.placeholder) input.placeholder = field.placeholder;
+    if (field.required) input.required = true;
+    container.appendChild(input);
+  }
+}
+
+export function collectCustomProfileFieldsDom(
+  container: HTMLElement,
+  fields: PublicProfileField[] | undefined,
+  t: (key: string) => string,
+): { values: Record<string, string | boolean>; error: string | null } {
+  const values: Record<string, string | boolean> = {};
+  if (!fields || fields.length === 0) return { values, error: null };
+  for (const field of fields) {
+    const fieldName = field.name.trim();
+    if (!fieldName) continue;
+    const control = container.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-profile-field="${CSS.escape(fieldName)}"]`);
+    if (!control) continue;
+    const label = field.label || fieldName;
+    if (control instanceof HTMLInputElement && control.type === 'checkbox') {
+      if (field.required && !control.checked) {
+        return { values, error: t('customFieldRequired').replace('{field}', label) };
+      }
+      values[fieldName] = control.checked;
+    } else {
+      const val = control.value.trim();
+      if (field.required && !val) {
+        return { values, error: t('customFieldRequired').replace('{field}', label) };
+      }
+      if (val) values[fieldName] = val;
+    }
+  }
+  return { values, error: null };
+}
+
+function safeLegalHref(url: string | null | undefined): string | null {
+  if (typeof url !== 'string' || !url.trim()) return null;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function renderLegalLinksDom(
+  linksEl: HTMLElement,
+  agreeRow: HTMLElement,
+  agreeText: HTMLElement,
+  legal: PublicEffectiveSignInExperience['legal'],
+  t: (key: string) => string,
+): void {
+  linksEl.replaceChildren();
+  const termsHref = safeLegalHref(legal?.terms_of_use_url);
+  const privacyHref = safeLegalHref(legal?.privacy_policy_url);
+  if (!termsHref && !privacyHref) {
+    linksEl.hidden = true;
+    agreeRow.hidden = true;
+    return;
+  }
+  linksEl.hidden = false;
+  const prefix = document.createElement('span');
+  prefix.textContent = `${t('legalPrefix')} `;
+  linksEl.appendChild(prefix);
+
+  if (termsHref) {
+    const termsLink = document.createElement('a');
+    termsLink.href = termsHref;
+    termsLink.target = '_blank';
+    termsLink.rel = 'noopener noreferrer';
+    termsLink.textContent = t('legalTerms');
+    linksEl.appendChild(termsLink);
+  }
+  if (termsHref && privacyHref) {
+    const sep = document.createElement('span');
+    sep.textContent = ` ${t('legalAnd')} `;
+    linksEl.appendChild(sep);
+  }
+  if (privacyHref) {
+    const privacyLink = document.createElement('a');
+    privacyLink.href = privacyHref;
+    privacyLink.target = '_blank';
+    privacyLink.rel = 'noopener noreferrer';
+    privacyLink.textContent = t('legalPrivacy');
+    linksEl.appendChild(privacyLink);
+  }
+
+  agreeRow.hidden = legal?.require_agreement !== true;
+  agreeText.textContent = [
+    termsHref ? t('legalTerms') : '',
+    privacyHref ? t('legalPrivacy') : '',
+  ].filter(Boolean).join(` ${t('legalAnd')} `);
+}
+
+const SCOPE_TRANSLATION_KEYS: Record<string, string> = {
+  openid: 'scopeOpenid',
+  profile: 'scopeProfile',
+  email: 'scopeEmail',
+  phone: 'scopePhone',
+  offline_access: 'scopeOfflineAccess',
+};
+
+export function scopeDisplayLabel(scope: string, t: (key: string) => string): string {
+  const key = SCOPE_TRANSLATION_KEYS[scope];
+  return key ? t(key) : scope;
 }
