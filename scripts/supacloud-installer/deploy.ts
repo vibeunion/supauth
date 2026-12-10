@@ -66,6 +66,35 @@ export function functionBundleFiles(functionBundlePath: string, adminStaticDirPa
   return files;
 }
 
+export function supauthFunctionCapabilities() {
+  return {
+    secrets: [
+      'APP_SUPAUTH_DATABASE_URL',
+      'EDGEFN_SUPAUTH_SUPACLOUD_API_URL',
+      'EDGEFN_SUPAUTH_SUPACLOUD_INTERNAL_API_URL',
+      'EDGEFN_SUPAUTH_SUPACLOUD_INTERNAL_TOKEN',
+      'EDGEFN_SUPAUTH_SUPACLOUD_PROJECT_REF',
+      'EDGEFN_SUPAUTH_SUPACLOUD_RUNTIME_URL',
+      'EDGEFN_SUPAUTH_SUPACLOUD_RUNTIME_INTERNAL_URL',
+      'EDGEFN_SUPAUTH_SUPAOAUTH_BFF_SIGNING_SECRET',
+      'EDGEFN_SUPAUTH_CORS_ORIGINS',
+      'EDGEFN_SUPAUTH_ADMIN_SSO_ISSUER',
+      'EDGEFN_SUPAUTH_ADMIN_SSO_CLIENT_ID',
+      'EDGEFN_SUPAUTH_ADMIN_SSO_JWKS_URI',
+      'EDGEFN_SUPAUTH_ADMIN_SSO_AUDIENCE',
+      'EDGEFN_SUPAUTH_ADMIN_SSO_REDIRECT_URI',
+      'EDGEFN_SUPAUTH_ADMIN_SSO_POST_LOGOUT_REDIRECT_URI',
+      'EDGEFN_SUPAUTH_ADMIN_SSO_REQUIRE_AAL2',
+      'EDGEFN_SUPAUTH_ADMIN_SSO_ALLOWED_EMAILS',
+      'EDGEFN_SUPAUTH_ADMIN_SSO_ALLOWED_DOMAINS',
+      'EDGEFN_SUPAUTH_SUPAUTH_PUBLIC_URL',
+      'EDGEFN_SUPAUTH_SUPAUTH_INSTALLED_BASE_URL',
+      'EDGEFN_SUPAUTH_SUPAUTH_OAUTH_AUTHORIZATION_PROJECT_REF',
+    ],
+    bindings: ['project_api'],
+  };
+}
+
 function functionListEntry(entry: unknown) {
   if (!isRecord(entry)) {
     throw new Error('SupaCloud Function list response entries must be objects');
@@ -142,6 +171,7 @@ export async function deployFunction(input: {
     files: input.files,
     entrypoint: 'index.ts',
     minify: false,
+    capabilities: supauthFunctionCapabilities(),
     expected_active_version: expectedState.activeVersion,
     expected_activation_id: expectedState.activationId,
     verify_jwt: false,

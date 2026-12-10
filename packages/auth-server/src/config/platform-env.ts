@@ -7,9 +7,11 @@ const SUPAUTH_FUNCTION_ENV_PREFIX = 'EDGEFN_SUPAUTH_';
 
 export function runtimeEnv(name: string): string | undefined {
   const functionScopedName = `${SUPAUTH_FUNCTION_ENV_PREFIX}${name}`;
-  return Object.hasOwn(process.env, functionScopedName)
-    ? process.env[functionScopedName]
-    : process.env[name];
+  if (Object.hasOwn(process.env, functionScopedName)) return process.env[functionScopedName];
+  if (name === 'SUPACLOUD_DATABASE_URL' && Object.hasOwn(process.env, 'APP_SUPAUTH_DATABASE_URL')) {
+    return process.env['APP_SUPAUTH_DATABASE_URL'];
+  }
+  return process.env[name];
 }
 
 export function firstRuntimeEnv(...names: string[]): string {

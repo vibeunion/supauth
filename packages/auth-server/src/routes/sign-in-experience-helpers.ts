@@ -29,8 +29,9 @@ import {
   type UpstreamBadRequestContext,
 } from '../utils/upstream-failure.js';
 
-const adapter = getSupaCloudAdapter();
-const config = getConfig();
+function adapter() {
+  return getSupaCloudAdapter();
+}
 
 export async function auditSignInExperience(eventType: string, resourceType: string, resourceId: string) {
   await auditRepo.logAudit({ eventType, resourceType, resourceId, actorType: 'admin' });
@@ -60,6 +61,7 @@ export function buildRawGoTrueApiUrl(baseUrl: string, path: string) {
 }
 
 function goTrueApiBaseCandidates() {
+  const config = getConfig();
   const values = [config.oauthRuntimeInternalUrl, config.oauthRuntimeUrl, config.publicBaseUrl].filter(Boolean);
   const seen = new Set<string>();
   return values.filter((value) => {
@@ -79,6 +81,7 @@ function upstreamFailureError(failure: PublicUpstreamFailure) {
 }
 
 async function fetchGoTrueJson(path: string, init: RequestInit = {}, fetchImpl: typeof fetch = fetch) {
+  const config = getConfig();
   let lastProtocolError: Error | null = null;
   let lastNetworkFailure: PublicUpstreamFailure | null = null;
   for (const base of goTrueApiBaseCandidates()) {
@@ -155,8 +158,8 @@ export async function resolveSupaCloudSignInSourceRequests(
 
 export async function getSupaCloudSignInSource(applicationId?: string) {
   return resolveSupaCloudSignInSourceRequests(
-    adapter.getProject(),
-    applicationId ? adapter.getOAuthClient(applicationId) : Promise.resolve(null),
+    adapter().getProject(),
+    applicationId ? adapter().getOAuthClient(applicationId) : Promise.resolve(null),
   );
 }
 
@@ -216,7 +219,7 @@ export function resolvePublicConnectors(
 async function getEnabledConnectors(): Promise<Array<{ id: string; name: string; type: string; runtime_kind: string }>> {
   try {
     const [upstreamProviders, connectorConfigs] = await Promise.all([
-      adapter.listProviders(),
+      adapter().listProviders(),
       connectorRepo.listEnabledConnectorConfigs(),
     ]);
     const providers = decodeConfigurationResponse(BuiltinOAuthProvidersSchema, upstreamProviders);
@@ -240,7 +243,7 @@ export function resolveRuntimeSignupEnabled(runtimeSettings: Record<string, unkn
 }
 
 export async function getAuthConfigRuntimeConsistency(fetchImpl: typeof fetch = fetch) {
-  const authConfig = decodeAuthConfigReadback(await adapter.getAuthConfig());
+  const authConfig = decodeAuthConfigReadback(await adapter().getAuthConfig());
   const { response: runtimeRes, payload } = await fetchGoTrueJson('/settings', {}, fetchImpl);
 
   if (!runtimeRes.ok) {
@@ -273,7 +276,7 @@ export async function getEnabledConnector(connectorId: string) {
     if (['custom_oidc', 'saml'].includes(connectorConfig.runtime_kind)) {
       return sanitizeConnector({ id: connectorId }, connectorConfig);
     }
-    const payload = await adapter.getProvider(connectorId);
+    const payload = await adapter().getProvider(connectorId);
     if (payload === null) return null;
     const provider = decodeProviderReadback(payload, connectorId);
     return resolvePublicConnectors([provider], [connectorConfig])[0] || null;
@@ -509,8 +512,18 @@ export async function resolvePublicSignInExperience(
       ? { ...experience, default_email_domain: defaultEmailDomain }
       : experience;
   });
-  const fetchAuthConfig = options.getAuthConfig || (() => adapter.getAuthConfig());
-  const authConfigPromise = Promise.resolve().then(() => fetchAuthConfig()).catch(() => {
+  const fetchAuthConfig = options.getAuthConfig || (() => adapter().getAuthConfig());
+  const authConfigPromise = Promise.resolve().then(() => fetchAuthConfig()).catch((error: unknown) => {
+    const detail = error instanceof Error
+      ? {
+        name: error.name,
+        status: typeof (error as unknown as { status?: unknown }).status === 'number'
+          ? (error as unknown as { status: number }).status
+          : undefined,
+        message: error.message.slice(0, 160),
+      }
+      : { name: typeof error };
+    console.error(`[sign-in-experience] auth config fetch failed ${JSON.stringify(detail)}`);
     throw new ApiContractError(
       503,
       'password_policy_unavailable',
@@ -519,7 +532,7 @@ export async function resolvePublicSignInExperience(
   });
   const normalizedOrgId = options.organizationId?.trim() || undefined;
   const resolveOrgBranding = normalizedOrgId
-    ? (options.getOrganizationBranding || ((orgId: string) => adapter.getOrganizationBranding(orgId).catch(() => null)))(normalizedOrgId)
+    ? (options.getOrganizationBranding || ((orgId: string) => adapter().getOrganizationBranding(orgId).catch(() => null)))(normalizedOrgId)
       .catch(() => null)
     : Promise.resolve(null);
   const resolveOrgMfa = normalizedOrgId
@@ -529,7 +542,7 @@ export async function resolvePublicSignInExperience(
     }))(normalizedOrgId).catch(() => false)
     : Promise.resolve(undefined);
 
-  const [experience, connectors, authConfig, enterpriseSsoDomains, profileFields, legal, theme, rawOrgBranding, orgMfaRequired] = await Promise.all([
+  const resolveDependencies = () => Promise.all([
     getExperience(applicationId),
     (options.getConnectors || getEnabledConnectors)(),
     authConfigPromise,
@@ -540,6 +553,17 @@ export async function resolvePublicSignInExperience(
     resolveOrgBranding,
     resolveOrgMfa,
   ]);
+  let resolved: Awaited<ReturnType<typeof resolveDependencies>>;
+  try {
+    resolved = await resolveDependencies();
+  } catch (error: unknown) {
+    const detail = error instanceof Error
+      ? { name: error.name, message: error.message.slice(0, 500) }
+      : { name: typeof error };
+    console.error(`[sign-in-experience] resolve dependencies failed ${JSON.stringify(detail)}`);
+    throw error;
+  }
+  const [experience, connectors, authConfig, enterpriseSsoDomains, profileFields, legal, theme, rawOrgBranding, orgMfaRequired] = resolved;
   const [passwordPolicy, captcha] = await Promise.all([
     authoritativePublicPasswordPolicy(authConfig),
     publicCaptchaConfig(authConfig),

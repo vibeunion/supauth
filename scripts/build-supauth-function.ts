@@ -51,12 +51,12 @@ const build = await Bun.build({
       name: 'supauth-edge-runtime-safe-dependencies',
       setup(builder) {
         builder.onLoad({
-          filter: /[\\/]elysia[\\/]dist[\\/]type[\\/](?:typebox-(?:type|value)|validator[\\/]exact-mirror)\.mjs$/,
+          filter: /[\\/]elysia[\\/]dist[\\/]type[\\/](?:typebox-(?:type|value|system-require)|validator[\\/]exact-mirror)\.mjs$/,
         }, (args) => {
           // 保留原有注入、缓存与系统单例，仅将同步加载后备路径静态化。
           const source = readFileSync(args.path, 'utf8');
           const loaderImport = /^import \{ syncRequire \} from "\.\.?\/sync-require\.mjs";$/m;
-          const loaderCall = 'syncRequire(import.meta, import.meta.url)';
+          const loaderCall = 'syncRequire(import.meta.url)';
           if (!loaderImport.test(source) || source.split(loaderCall).length !== 2) {
             throw new Error(`Elysia 同步加载器结构已变化：${args.path}`);
           }
@@ -64,7 +64,9 @@ const build = await Bun.build({
             ? ['typebox/type', 'typebox/system']
             : args.path.endsWith('typebox-value.mjs')
               ? ['typebox/value', 'typebox/schema', 'typebox/compile']
-              : ['exact-mirror'];
+              : args.path.endsWith('typebox-system-require.mjs')
+                ? ['typebox/system']
+                : ['exact-mirror'];
           const imports = modules.map((specifier, index) =>
             `import * as supauthStaticDependency${index} from ${JSON.stringify(specifier)};`,
           ).join('\n');

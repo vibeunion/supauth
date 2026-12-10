@@ -69,6 +69,7 @@ function createFixture() {
 
 const requiredOptions = {
   supacloudApiUrl: 'https://api.example.test',
+  functionApiUrl: 'https://api.example.test',
   projectRef: 'project_123',
   token: 'secret-token',
   bffSigningSecret: 'installer-bff-signing-secret-0123456789abcdef',
@@ -96,6 +97,7 @@ function validAdminOAuthClient(overrides: Record<string, unknown> = {}) {
 
 const isolatedEnvKeys = [
   'SUPACLOUD_GATEWAY_ADMIN_TOKEN',
+  'SUPACLOUD_FUNCTION_API_URL',
   'SUPACLOUD_ADMIN_TOKEN',
   'SUPAUTH_PUBLIC_URL',
   'SUPAUTH_SITE_URL',
@@ -390,7 +392,7 @@ describe('SupaCloud app installer', () => {
       },
     });
 
-    expect(seenFunctionSecrets).toEqual([
+    expect(seenFunctionSecrets).toEqual(expect.arrayContaining([
       { name: 'ADMIN_SSO_ISSUER', value: 'https://issuer.from-cli.test' },
       { name: 'ADMIN_SSO_CLIENT_ID', value: 'cli-client' },
       { name: 'ADMIN_SSO_JWKS_URI', value: 'https://issuer.from-file.test/keys' },
@@ -398,7 +400,8 @@ describe('SupaCloud app installer', () => {
       { name: 'ADMIN_SSO_REDIRECT_URI', value: 'https://auth.example.test/admin' },
       { name: 'ADMIN_SSO_POST_LOGOUT_REDIRECT_URI', value: 'https://issuer.from-file.test/admin/login' },
       { name: 'ADMIN_SSO_REQUIRE_AAL2', value: 'false' },
-    ]);
+      { name: 'ADMIN_SSO_ALLOWED_EMAILS', value: 'cli@example.test' },
+    ]));
   });
 
   it('uses CLI AAL2 policy over an env file and injects the normalized Function value', async () => {
@@ -748,7 +751,10 @@ describe('SupaCloud app installer', () => {
         if (url.pathname === '/v1/projects/project_123/secrets') {
           const body = parseJson(String(init?.body));
           expectNoSystemManagedProjectSecrets(body);
-          expect(body).toEqual([{ name: 'CORS_ORIGINS', value: 'https://app.example.test' }]);
+          expect(body).toEqual([
+            { name: 'APP_SUPAUTH_DATABASE_URL', value: requiredOptions.databaseUrl },
+            { name: 'CORS_ORIGINS', value: 'https://app.example.test' },
+          ]);
           return new Response('{}', { status: 200 });
         }
 
@@ -773,6 +779,13 @@ describe('SupaCloud app installer', () => {
           expect(body["expected_active_version"]).toBe('44');
           expect(body["expected_activation_id"]).toBe('legacy');
           expect(body["verify_jwt"]).toBe(false);
+          expect(body["capabilities"]).toEqual({
+            secrets: expect.arrayContaining([
+              'APP_SUPAUTH_DATABASE_URL',
+              'EDGEFN_SUPAUTH_SUPACLOUD_INTERNAL_TOKEN',
+            ]),
+            bindings: ['project_api'],
+          });
           expect(Object.keys(requireRecord(body["files"]))).toEqual([
             'index.ts',
             'admin-console/build/_app/immutable/admin.css',
@@ -1363,10 +1376,21 @@ describe('SupaCloud app installer', () => {
 
     expect(result.ok).toBe(true);
     expectNoSystemManagedProjectSecrets(seenProjectSecrets);
-    expect(seenProjectSecrets).toEqual([]);
+    expect(seenProjectSecrets).toEqual([{
+      name: 'APP_SUPAUTH_DATABASE_URL',
+      value: requiredOptions.databaseUrl,
+    }]);
     expect(seenFunctionSecrets).toContainEqual({
       name: 'SUPAUTH_OAUTH_AUTHORIZATION_PROJECT_REF',
       value: 'central_idp_project',
+    });
+    expect(seenFunctionSecrets).toContainEqual({
+      name: 'SUPACLOUD_API_URL',
+      value: requiredOptions.functionApiUrl,
+    });
+    expect(seenFunctionSecrets).toContainEqual({
+      name: 'SUPACLOUD_MASTER_TOKEN',
+      value: requiredOptions.token,
     });
   });
 
@@ -1430,10 +1454,13 @@ describe('SupaCloud app installer', () => {
       expect(result.projectRef).toBe('project_from_file');
       expect(verifiedDatabaseUrl).toBe('postgres://project-db');
       expectNoSystemManagedProjectSecrets(seenProjectSecrets);
-      expect(seenProjectSecrets).toEqual([{
-        name: 'CORS_ORIGINS',
-        value: 'https://www.from-file.test,https://auth.from-file.test,https://auth-api.from-file.test',
-      }]);
+      expect(seenProjectSecrets).toEqual([
+        { name: 'APP_SUPAUTH_DATABASE_URL', value: 'postgres://project-db' },
+        {
+          name: 'CORS_ORIGINS',
+          value: 'https://www.from-file.test,https://auth.from-file.test,https://auth-api.from-file.test',
+        },
+      ]);
       expect(seenFunctionSecrets).toEqual(expect.arrayContaining([
         { name: 'ADMIN_SSO_ISSUER', value: 'https://issuer.from-file.test/auth/v1' },
         { name: 'ADMIN_SSO_CLIENT_ID', value: 'file-client' },
@@ -1980,7 +2007,10 @@ describe('SupaCloud app installer', () => {
     expect(hosted?.["cors"]).toEqual(['https://auth.example.test', 'https://auth-api.example.test', 'https://www.example.test']);
     expect(api?.["cors"]).toEqual(['https://auth.example.test', 'https://auth-api.example.test', 'https://zj.example.test']);
     // 未显式声明时不得改写项目级 CORS secret。
-    expect(projectSecretPushes).toEqual([]);
+    expect(projectSecretPushes).toEqual([[{
+      name: 'APP_SUPAUTH_DATABASE_URL',
+      value: requiredOptions.databaseUrl,
+    }]]);
   });
 
   it('lets an explicit CORS_ORIGINS override existing gateway route origins without reading them', async () => {
@@ -2023,7 +2053,10 @@ describe('SupaCloud app installer', () => {
     expect(result.ok).toBe(true);
     expect(gatewayGets).toEqual([]);
     expect(hosted?.["cors"]).toEqual(['https://only.example.test', 'https://auth.example.test']);
-    expect(projectSecretPushes).toEqual([[{ name: 'CORS_ORIGINS', value: 'https://only.example.test,https://auth.example.test' }]]);
+    expect(projectSecretPushes).toEqual([[
+      { name: 'APP_SUPAUTH_DATABASE_URL', value: requiredOptions.databaseUrl },
+      { name: 'CORS_ORIGINS', value: 'https://only.example.test,https://auth.example.test' },
+    ]]);
   });
 
   it('rejects wildcard CORS when gateway credentials are enabled', async () => {

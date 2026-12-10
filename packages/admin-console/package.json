@@ -20,7 +20,7 @@
   "dependencies": {
     "@supabase/auth-js": "2.118.0",
     "@supabase/supabase-js": "^2.118.0",
-    "@supacloud/contracts": "0.17.0",
+    "@supacloud/contracts": "0.17.1",
     "@supauth/shared": "workspace:*",
     "@svadmin/core": "^0.85.0",
     "@svadmin/sso": "0.13.44",

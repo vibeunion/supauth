@@ -46,6 +46,8 @@ describe('ServerConfig', () => {
     delete process.env["SUPACLOUD_INTERNAL_API_URL"];
     delete process.env["SUPACLOUD_MANAGEMENT_API_URL"];
     delete process.env["SUPACLOUD_INTERNAL_SUPABASE_URL"];
+    delete process.env["EDGEFN_SUPAUTH_SUPACLOUD_API_URL"];
+    delete process.env["EDGEFN_SUPAUTH_SUPACLOUD_INTERNAL_API_URL"];
     delete process.env["SUPACLOUD_MASTER_TOKEN"];
     delete process.env["SUPACLOUD_INTERNAL_TOKEN"];
     delete process.env["SUPACLOUD_SERVICE_TOKEN"];
@@ -146,6 +148,34 @@ describe('ServerConfig', () => {
 
     expect(config.supacloudApiUrl).toBe('http://127.0.0.1:9090');
     expect(validateConfig(config)).toHaveLength(0);
+  });
+
+  it('uses the project API binding when only a host loopback management URL is available', () => {
+    process.env["SUPACLOUD_API_URL"] = 'http://127.0.0.1:9090';
+    process.env["SUPABASE_URL"] = 'https://project.api.example.test';
+
+    const config = loadConfig();
+
+    expect(config.supacloudApiUrl).toBe('https://project.api.example.test');
+  });
+
+  it('uses the project API binding for a Function-scoped loopback management URL', () => {
+    process.env["EDGEFN_SUPAUTH_SUPACLOUD_API_URL"] = 'http://127.0.0.1:9090';
+    process.env["SUPABASE_URL"] = 'https://project.api.example.test';
+
+    const config = loadConfig();
+
+    expect(config.supacloudApiUrl).toBe('https://project.api.example.test');
+  });
+
+  it('keeps an explicit Function-scoped management URL over the project API binding', () => {
+    process.env["SUPACLOUD_API_URL"] = 'http://127.0.0.1:9090';
+    process.env["SUPABASE_URL"] = 'https://project.api.example.test';
+    process.env["EDGEFN_SUPAUTH_SUPACLOUD_API_URL"] = 'https://management.example.test';
+
+    const config = loadConfig();
+
+    expect(config.supacloudApiUrl).toBe('https://management.example.test');
   });
 
   it('supports legacy installed base URL while preferring neutral public URL names', () => {

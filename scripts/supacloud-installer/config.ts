@@ -108,6 +108,7 @@ export function resolveConfig(options: InstallSupacloudAppOptions): ResolvedInst
   const fileEnv = options.envFile ? parseEnvFile(resolve(root, options.envFile)) : {};
   const cliEnv: Record<string, string | undefined> = {
     SUPACLOUD_API_URL: options.supacloudApiUrl,
+    SUPACLOUD_FUNCTION_API_URL: options.functionApiUrl,
     SUPACLOUD_PROJECT_REF: options.projectRef,
     SUPACLOUD_API_TOKEN: options.token,
     SUPAOAUTH_BFF_SIGNING_SECRET: options.bffSigningSecret,
@@ -121,6 +122,7 @@ export function resolveConfig(options: InstallSupacloudAppOptions): ResolvedInst
     CORS_ORIGINS: isUnknownArray(options.corsOrigins) ? options.corsOrigins.join(',') : options.corsOrigins,
     SUPACLOUD_EDGE_RUNTIME_UPSTREAM: options.edgeRuntimeUpstream,
     SUPACLOUD_DATABASE_URL: options.databaseUrl,
+    SUPACLOUD_FUNCTION_DATABASE_URL: options.functionDatabaseUrl,
     RUNTIME_MODE: options.runtimeMode,
     [ADMIN_SSO_ENV.issuer]: options.adminSsoIssuer,
     [ADMIN_SSO_ENV.clientId]: options.adminSsoClientId,
@@ -140,6 +142,10 @@ export function resolveConfig(options: InstallSupacloudAppOptions): ResolvedInst
     'SUPACLOUD_MANAGEMENT_API_URL',
     'SUPABASE_URL',
   ]);
+  const functionApiUrl = firstValue(sources, [
+    'SUPACLOUD_FUNCTION_API_URL',
+    'SUPACLOUD_FUNCTION_INTERNAL_API_URL',
+  ]) || supacloudApiUrl;
   const projectRef = firstValue(sources, ['SUPACLOUD_PROJECT_REF', 'PROJECT_REF', 'SUPABASE_PROJECT_REF']);
   const token = firstValue(sources, [
     'SUPACLOUD_API_TOKEN',
@@ -167,6 +173,10 @@ export function resolveConfig(options: InstallSupacloudAppOptions): ResolvedInst
     'GOTRUE_AUTHORIZATION_PROJECT_REF',
   ]);
   const databaseUrl = firstValue(sources, ['SUPACLOUD_DATABASE_URL', 'SUPABASE_DB_URL']);
+  const functionDatabaseUrl = firstValue(sources, [
+    'SUPACLOUD_FUNCTION_DATABASE_URL',
+    'APP_SUPAUTH_DATABASE_URL',
+  ]) || databaseUrl;
   const runtimeMode = (firstValue(sources, ['RUNTIME_MODE']) || 'gotrue').trim();
   const baseUrl = firstValue(sources, ['SUPAUTH_PUBLIC_URL', 'AUTH_PUBLIC_URL', 'SUPAUTH_INSTALLED_BASE_URL', 'SUPAUTH_BASE_URL']);
   const siteUrl = firstValue(sources, ['SUPAUTH_SITE_URL']);
@@ -181,6 +191,7 @@ export function resolveConfig(options: InstallSupacloudAppOptions): ResolvedInst
     artifactDir,
     ...definedStringOptions({ manifestPath: options.manifestPath }),
     supacloudApiUrl: stripTrailingSlash(supacloudApiUrl),
+    functionApiUrl: stripTrailingSlash(functionApiUrl),
     projectRef,
     token,
     bffSigningSecret,
@@ -201,6 +212,7 @@ export function resolveConfig(options: InstallSupacloudAppOptions): ResolvedInst
     corsOriginsExplicit: csvEntries(configuredCorsOrigins).length > 0,
     edgeRuntimeUpstream: edgeRuntimeUpstream || '127.0.0.1:9090',
     databaseUrl,
+    functionDatabaseUrl,
     runtimeMode,
     adminSsoIssuer: stripTrailingSlash(adminSsoIssuer),
     adminSsoClientId,
@@ -259,6 +271,7 @@ export function requireConfig(config: ResolvedInstallConfig) {
   if (!config.bffSigningSecret) missing.push('SUPAOAUTH_BFF_SIGNING_SECRET');
   if (!config.runtimeUrl) missing.push('SUPACLOUD_RUNTIME_URL');
   if (!config.databaseUrl) missing.push('SUPACLOUD_DATABASE_URL');
+  if (!config.functionDatabaseUrl) missing.push('SUPACLOUD_FUNCTION_DATABASE_URL');
   if (!config.adminSsoIssuer) missing.push(ADMIN_SSO_ENV.issuer);
   if (!config.adminSsoClientId) missing.push(ADMIN_SSO_ENV.clientId);
   if (!config.adminSsoRedirectUri && !config.baseUrl) {
@@ -339,6 +352,7 @@ export function validatedDeployArtifactPaths(root: string, manifest: ReturnType<
 
 export function userManagedProjectSecrets(config: ResolvedInstallConfig) {
   return [
+    { name: 'APP_SUPAUTH_DATABASE_URL', value: config.functionDatabaseUrl },
     // CORS 是项目级通用运行时配置；其余 SupAuth 管理配置使用 Function
     // 专属变量，避免与 SupaCloud 的系统托管名称空间冲突。
     // 仅在用户显式配置 CORS_ORIGINS 时写入，否则保留项目既有白名单。
@@ -350,6 +364,17 @@ export function userManagedProjectSecrets(config: ResolvedInstallConfig) {
 
 export function supauthFunctionRuntimeSecrets(config: ResolvedInstallConfig) {
   return [
+    { name: 'SUPACLOUD_API_URL', value: config.functionApiUrl },
+    { name: 'SUPACLOUD_INTERNAL_API_URL', value: config.functionApiUrl },
+    { name: 'SUPACLOUD_MASTER_TOKEN', value: config.token },
+    { name: 'SUPACLOUD_INTERNAL_TOKEN', value: config.token },
+    { name: 'SUPACLOUD_PROJECT_REF', value: config.projectRef },
+    { name: 'SUPACLOUD_RUNTIME_URL', value: config.runtimeUrl },
+    ...(config.runtimeInternalUrl
+      ? [{ name: 'SUPACLOUD_RUNTIME_INTERNAL_URL', value: config.runtimeInternalUrl }]
+      : []),
+    { name: 'SUPAOAUTH_BFF_SIGNING_SECRET', value: config.bffSigningSecret },
+    { name: 'CORS_ORIGINS', value: config.corsOrigins.join(',') },
     { name: ADMIN_SSO_ENV.issuer, value: config.adminSsoIssuer },
     { name: ADMIN_SSO_ENV.clientId, value: config.adminSsoClientId },
     ...(config.adminSsoJwksUri
@@ -374,6 +399,12 @@ export function supauthFunctionRuntimeSecrets(config: ResolvedInstallConfig) {
       : []),
     ...(config.oauthAuthorizationProjectRef
       ? [{ name: 'SUPAUTH_OAUTH_AUTHORIZATION_PROJECT_REF', value: config.oauthAuthorizationProjectRef }]
+      : []),
+    ...(config.adminSsoAllowedEmails
+      ? [{ name: ADMIN_SSO_ENV.allowedEmails, value: config.adminSsoAllowedEmails }]
+      : []),
+    ...(config.adminSsoAllowedDomains
+      ? [{ name: ADMIN_SSO_ENV.allowedDomains, value: config.adminSsoAllowedDomains }]
       : []),
   ];
 }

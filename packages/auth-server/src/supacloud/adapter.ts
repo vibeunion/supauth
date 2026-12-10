@@ -2,7 +2,7 @@
 // All SupaCloud Management API calls go through this module.
 // P0-26: Supports per-request projectRef override for multi-project safety.
 
-import { getConfig } from '../config/index.js';
+import { getConfig, type ServerConfig } from '../config/index.js';
 import { runtimeEnv } from '../config/platform-env.js';
 import { capabilityUnavailable } from '../utils/api-contract.js';
 import { definedFields } from '../utils/defined-fields.js';
@@ -485,10 +485,15 @@ export class SupaCloudAdapter {
 
 // Singleton (default projectRef from env)
 let _adapter: SupaCloudAdapter | null = null;
+let _adapterConfig: ServerConfig | null = null;
 
 /** Get or create the default singleton adapter (uses env PROJECT_REF). */
 export function getSupaCloudAdapter(): SupaCloudAdapter {
-  if (!_adapter) _adapter = new SupaCloudAdapter();
+  const config = getConfig();
+  if (!_adapter || _adapterConfig !== config) {
+    _adapter = new SupaCloudAdapter();
+    _adapterConfig = config;
+  }
   return _adapter;
 }
 

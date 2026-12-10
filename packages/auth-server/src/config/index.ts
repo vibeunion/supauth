@@ -26,6 +26,30 @@ export interface ServerConfig {
 const MIN_BFF_SIGNING_SECRET_LENGTH = 32;
 
 let _config: ServerConfig | null = null;
+let _configFingerprint: string | null = null;
+
+function configFingerprint() {
+  return JSON.stringify([
+    runtimeEnv('SUPACLOUD_API_URL'),
+    runtimeEnv('SUPACLOUD_INTERNAL_API_URL'),
+    runtimeEnv('SUPACLOUD_INTERNAL_SUPABASE_URL'),
+    runtimeEnv('SUPACLOUD_MASTER_TOKEN'),
+    runtimeEnv('SUPACLOUD_INTERNAL_TOKEN'),
+    runtimeEnv('PROJECT_REF'),
+    runtimeEnv('SUPACLOUD_PROJECT_REF'),
+    runtimeEnv('SUPABASE_PROJECT_REF'),
+    runtimeEnv('SUPABASE_URL'),
+    runtimeEnv('SUPACLOUD_RUNTIME_URL'),
+    runtimeEnv('SUPACLOUD_RUNTIME_INTERNAL_URL'),
+    runtimeEnv('SUPAOAUTH_BFF_SIGNING_SECRET'),
+    runtimeEnv('SUPAUTH_PUBLIC_URL'),
+    runtimeEnv('SUPAUTH_INSTALLED_BASE_URL'),
+    runtimeEnv('SUPACLOUD_DATABASE_URL'),
+    runtimeEnv('APP_SUPAUTH_DATABASE_URL'),
+    runtimeEnv('NODE_ENV'),
+    runtimeEnv('RUNTIME_MODE'),
+  ]);
+}
 
 function env(...names: string[]): string {
   return firstRuntimeEnv(...names);
@@ -44,6 +68,35 @@ function isHttpUrl(value: string) {
   } catch {
     return false;
   }
+}
+
+function isLoopbackUrl(value: string) {
+  try {
+    const url = new URL(value);
+    const hostname = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+    return hostname === 'localhost'
+      || hostname === 'localhost.localdomain'
+      || hostname === '::1'
+      || /^127(?:\.\d{1,3}){3}$/.test(hostname);
+  } catch {
+    return false;
+  }
+}
+
+function supacloudManagementApiUrl() {
+  const configured = env(
+    'SUPACLOUD_API_URL',
+    'SUPACLOUD_INTERNAL_API_URL',
+    'SUPACLOUD_MANAGEMENT_API_URL',
+    'SUPACLOUD_INTERNAL_SUPABASE_URL',
+  );
+  const projectApiUrl = runtimeEnv('SUPABASE_URL') || '';
+  // SupaCloud's project_api binding is the Function-reachable control-plane
+  // origin. Do not let a host-only loopback fallback select port 9090.
+  if (isLoopbackUrl(configured) && isHttpUrl(projectApiUrl)) {
+    return projectApiUrl;
+  }
+  return configured;
 }
 
 function logLevelEnv(): ServerConfig['logLevel'] {
@@ -65,12 +118,7 @@ export function loadConfig(): ServerConfig {
     port: parseInt(runtimeEnv('PORT') || '4010', 10),
     host: runtimeEnv('HOST') || '0.0.0.0',
     nodeEnv: runtimeEnv('NODE_ENV') || 'development',
-    supacloudApiUrl: env(
-      'SUPACLOUD_API_URL',
-      'SUPACLOUD_INTERNAL_API_URL',
-      'SUPACLOUD_MANAGEMENT_API_URL',
-      'SUPACLOUD_INTERNAL_SUPABASE_URL',
-    ),
+    supacloudApiUrl: supacloudManagementApiUrl(),
     supacloudMasterToken: env('SUPACLOUD_MASTER_TOKEN', 'SUPACLOUD_INTERNAL_TOKEN', 'SUPACLOUD_SERVICE_TOKEN'),
     supabaseServiceRoleKey: env('SUPABASE_SERVICE_ROLE_KEY'),
     supaoauthBffSigningSecret: env('SUPAOAUTH_BFF_SIGNING_SECRET'),
@@ -94,11 +142,13 @@ export function loadConfig(): ServerConfig {
       .filter(Boolean),
     logLevel: logLevelEnv(),
   };
+  _configFingerprint = configFingerprint();
   return _config;
 }
 
 export function getConfig(): ServerConfig {
-  return _config ?? loadConfig();
+  const fingerprint = configFingerprint();
+  return _config && _configFingerprint === fingerprint ? _config : loadConfig();
 }
 
 export function validateBffSigningSecret(config: Pick<ServerConfig, 'supaoauthBffSigningSecret' | 'supacloudMasterToken'>): string | undefined {

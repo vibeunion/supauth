@@ -10,12 +10,25 @@ export interface DbConfig {
   url: string;
 }
 
+function normalizeBunPostgresUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (!['postgres:', 'postgresql:'].includes(parsed.protocol)) return url;
+    const database = parsed.pathname.replace(/^\/+/, '');
+    if (!database || parsed.searchParams.has('database')) return url;
+    parsed.searchParams.set('database', decodeURIComponent(database));
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
 function getConnectionConfig(): DbConfig {
   const url = runtimeEnv('SUPACLOUD_DATABASE_URL') || runtimeEnv('DATABASE_URL') || '';
   if (!url) {
     throw new Error('DATABASE_URL or SUPACLOUD_DATABASE_URL is required for SupaOAuth metadata DB');
   }
-  return { url };
+  return { url: normalizeBunPostgresUrl(url) };
 }
 
 let _db: BunSQLDatabase<typeof schema> | null = null;

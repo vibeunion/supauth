@@ -58,6 +58,7 @@ export interface InstallSupacloudAppOptions {
   manifestPath?: string;
   envFile?: string;
   supacloudApiUrl?: string;
+  functionApiUrl?: string;
   projectRef?: string;
   token?: string;
   bffSigningSecret?: string;
@@ -71,6 +72,7 @@ export interface InstallSupacloudAppOptions {
   corsOrigins?: string | string[];
   edgeRuntimeUpstream?: string;
   databaseUrl?: string;
+  functionDatabaseUrl?: string;
   runtimeMode?: string;
   adminSsoIssuer?: string;
   adminSsoClientId?: string;
@@ -98,6 +100,7 @@ export interface ResolvedInstallConfig {
   artifactDir: string;
   manifestPath?: string;
   supacloudApiUrl: string;
+  functionApiUrl: string;
   projectRef: string;
   token: string;
   bffSigningSecret: string;
@@ -112,6 +115,7 @@ export interface ResolvedInstallConfig {
   corsOriginsExplicit: boolean;
   edgeRuntimeUpstream: string;
   databaseUrl: string;
+  functionDatabaseUrl: string;
   runtimeMode: string;
   adminSsoIssuer: string;
   adminSsoClientId: string;
