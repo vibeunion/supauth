@@ -15,6 +15,10 @@ import {
   type AuthorizationDenialScenario,
 } from './index.js';
 
+function checkCatalogShape(value: unknown) {
+  return checkPermissionCatalog(value as Parameters<typeof checkPermissionCatalog>[0]);
+}
+
 function deniedOutcome(scenario: AuthorizationDenialScenario): AuthorizationOutcome {
   return { allowed: false, status: scenario === 'adapter_unavailable' ? 503 : 403 };
 }
@@ -129,25 +133,25 @@ describe('@supauth/authorization-conformance', () => {
       ...catalog,
       applicationId: 'a'.repeat(512),
     }).passed).toBe(true);
-    expect(checkPermissionCatalog({
+    expect(checkCatalogShape({
       ...catalog,
-      applicationId: 123 as unknown as string,
+      applicationId: 123,
     }).violations.map(item => item.rule)).toEqual(['catalog_application']);
-    expect(checkPermissionCatalog({
+    expect(checkCatalogShape({
       ...catalog,
-      version: 123 as unknown as string,
+      version: 123,
     }).violations.map(item => item.rule)).toEqual(['catalog_version']);
-    expect(checkPermissionCatalog({
+    expect(checkCatalogShape({
       ...catalog,
-      digest: 123 as unknown as string,
+      digest: 123,
     }).violations.map(item => item.rule)).toEqual(['catalog_digest']);
-    expect(checkPermissionCatalog({
+    expect(checkCatalogShape({
       ...catalog,
-      permissions: 'case:read' as unknown as string[],
+      permissions: 'case:read',
     }).violations.map(item => item.rule)).toEqual(['catalog_permissions']);
-    expect(checkPermissionCatalog({
+    expect(checkCatalogShape({
       ...catalog,
-      permissions: ['case:read', 123 as unknown as string],
+      permissions: ['case:read', 123],
     }).violations.map(item => item.rule)).toEqual(['catalog_permission_shape']);
     const sparse = ['case:read'];
     sparse.length = 2;
