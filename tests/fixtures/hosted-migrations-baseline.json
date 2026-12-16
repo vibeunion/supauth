@@ -106,5 +106,11 @@
     "version": "20",
     "sha256": "ebebd1e2a9c96d7e0f9aa17a046fe4c70609f641f84074d0667219466c071a5f",
     "checksum": "dd7deb402109aa5852fdc76b25371acb350f57247a992e2c6533eedeb9778a73"
+  },
+  {
+    "name": "supauth-overlay-organization-template-permissions-v21",
+    "version": "21",
+    "sha256": "13ba35148644ab0922a817e974d12a4680a16a05810104b357584f741f9ba2e5",
+    "checksum": "d45e232d45450dda83302b79e5519f35c681b5d55717183b115bb7b21650bc5a"
   }
 ]

@@ -29,6 +29,7 @@ import {
   MIGRATION_V18_SQL,
   MIGRATION_V19_SQL,
   MIGRATION_V20_SQL,
+  MIGRATION_V21_SQL,
 } from '../db/migrate.js';
 
 const __dirname2 = dirname(fileURLToPath(import.meta.url));
@@ -312,6 +313,21 @@ describe('Hosted migration chain', () => {
     expect(MIGRATION_V20_SQL).not.toContain('templates.is_default = true');
   });
 
+  it('hardens colon permission migration against malformed organization template data', () => {
+    expect(MIGRATION_V21_SQL).toContain("('organization.manage', 'organizations:manage')");
+    expect(MIGRATION_V21_SQL).toContain("('resource.read', 'api_resources:read')");
+    expect(MIGRATION_V21_SQL).toContain("('resource.write', 'api_resources:manage')");
+    expect(MIGRATION_V21_SQL).toContain("('users.write', 'users:manage')");
+    expect(MIGRATION_V21_SQL).toContain('WHERE mapped_name.old_name = permission_item.value #>> \'{}\'');
+    expect(MIGRATION_V21_SQL).toContain("WHEN jsonb_typeof(templates.template_roles) = 'array'");
+    expect(MIGRATION_V21_SQL).toContain("WHEN jsonb_typeof(templates.template_scopes) = 'array'");
+    expect(MIGRATION_V21_SQL).toContain("AND jsonb_typeof(role_item.value->'permissions') = 'array'");
+    expect(MIGRATION_V21_SQL).toContain("AND jsonb_typeof(scope_item.value->'name') = 'string'");
+    expect(MIGRATION_V21_SQL).toContain("WHEN dedup.new_name IS NULL THEN dedup.scope_value");
+    expect(MIGRATION_V21_SQL).not.toContain('regexp_replace');
+    expect(MIGRATION_V21_SQL).not.toContain('templates.is_default = true');
+  });
+
   it('retires empty legacy webhook tables and blocks non-empty tables without CASCADE', () => {
     expect(MIGRATION_V9_SQL).toContain("REVOKE ALL PRIVILEGES ON TABLE supaoauth.webhook_deliveries FROM PUBLIC");
     expect(MIGRATION_V9_SQL).toContain("REVOKE ALL PRIVILEGES ON TABLE supaoauth.webhooks FROM PUBLIC");
@@ -345,6 +361,7 @@ describe('Hosted migration chain', () => {
       { name: 'supauth-overlay-organization-template-idempotency-v18', sql: MIGRATION_V18_SQL },
       { name: 'supauth-overlay-organization-template-permissions-v19', sql: MIGRATION_V19_SQL },
       { name: 'supauth-overlay-organization-template-permissions-v20', sql: MIGRATION_V20_SQL },
+      { name: 'supauth-overlay-organization-template-permissions-v21', sql: MIGRATION_V21_SQL },
     ]);
     expect(migrateSrc).toContain('for (const migration of HOSTED_MIGRATIONS)');
     expect(migrateSrc).toContain('await sql.unsafe(migration.sql)');

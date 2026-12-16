@@ -22,6 +22,7 @@ const ACTIONS_BY_BACKEND_ACTION: Readonly<Record<string, readonly string[]>> = O
 
 function projectPermission(value: string): readonly string[] {
   const canonical = canonicalPermission(value);
+  if (canonical === null) return [];
   const separator = canonical.lastIndexOf(':');
   const resource = canonical.slice(0, separator);
   const action = canonical.slice(separator + 1);
@@ -37,16 +38,17 @@ const ADMIN_PERMISSION_NAMES = Object.freeze([
   ...new Set(PERMISSION_CATALOG.flatMap(({ name }) => projectPermission(name))),
 ]);
 
+const ADMIN_PERMISSION_NAME_SET = new Set(ADMIN_PERMISSION_NAMES);
+
 export const ADMIN_PERMISSION_CATALOG: PermissionCatalog = Object.freeze({
   applicationId: ADMIN_PERMISSION_APPLICATION_ID,
   version: ADMIN_PERMISSION_CATALOG_VERSION,
   permissions: ADMIN_PERMISSION_NAMES,
 });
 
-function canonicalPermission(value: string): string {
+function canonicalPermission(value: string): string | null {
   const trimmed = value.trim();
-  if (/^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$/.test(trimmed)) return trimmed;
-  throw new TypeError(`Invalid admin permission: ${value}`);
+  return /^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$/.test(trimmed) ? trimmed : null;
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -64,7 +66,7 @@ function permissionValues(value: unknown): readonly string[] {
   }
   const expanded = value.includes('*')
     ? ADMIN_PERMISSION_NAMES
-    : value.flatMap(projectPermission);
+    : value.flatMap(projectPermission).filter((permission) => ADMIN_PERMISSION_NAME_SET.has(permission));
   return Object.freeze([...new Set(expanded)]);
 }
 
@@ -92,7 +94,7 @@ export function buildAdminAccessMap(value: unknown): AdminAccessMap {
       : value['permissions'];
     for (const raw of rawGrants) {
       const trimmed = raw.trim();
-      if (trimmed && trimmed !== '*') {
+      if (trimmed && trimmed !== '*' && canonicalPermission(trimmed) !== null) {
         record[trimmed] = true;
       }
     }

@@ -117,10 +117,26 @@ describe('SVAdmin integration', () => {
     await expect(provider?.can({ resource: 'audit', action: 'export' })).resolves.toEqual({ can: true });
   });
 
-  test('rejects legacy dot-separated permission names instead of dual-reading them', () => {
-    expect(() => createAdminPermissionSnapshot({ permissions: ['audit.read'] })).toThrow(
-      'Invalid admin permission: audit.read',
-    );
+  test('ignores legacy dot-separated and unknown permissions without granting access', async () => {
+    expect(createAdminPermissionSnapshot({
+      permissions: ['audit.read', 'audit:unknown', 'roles:read'],
+    })).toEqual({
+      applicationId: ADMIN_PERMISSION_APPLICATION_ID,
+      catalogVersion: ADMIN_PERMISSION_CATALOG_VERSION,
+      permissions: ['roles:list', 'roles:show'],
+    });
+    const accessMap = buildAdminAccessMap({ permissions: ['audit.read', 'roles:read'] });
+    expect(accessMap['audit.read']).toBeUndefined();
+    expect(accessMap['audit:list']).toBeUndefined();
+    expect(accessMap['roles:list']).toBe(true);
+
+    await expect(registerAdminAccessControl({
+      getPermissions: async () => ({ permissions: ['audit.read', 'roles:read'] }),
+    })).resolves.toMatchObject({ 'roles:list': true });
+    await expect(getAccessControlProvider()?.can({ resource: 'audit', action: 'show' })).resolves.toEqual({
+      can: false,
+      reason: 'Missing permission: audit:show',
+    });
   });
 
   test('expands the backend wildcard into the known admin catalog and AccessMap without leaking wildcard key', () => {

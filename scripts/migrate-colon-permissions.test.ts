@@ -60,7 +60,7 @@ describe('colon permission migration core', () => {
     });
   });
 
-  test('reports invalid permission entries and stays idempotent for canonical inputs', () => {
+  test('reports invalid and unknown canonical permission entries and stays idempotent for known inputs', () => {
     expect(migratePermissionNames(['audit:read', 'audit:read_sensitive'], 'test')).toMatchObject({
       permissions: ['audit:read', 'audit:read_sensitive'],
       changed: false,
@@ -70,6 +70,10 @@ describe('colon permission migration core', () => {
       'INVALID_PERMISSION',
       'INVALID_PERMISSION',
     ]);
+    const unknown = migratePermissionNames(['audit:read', 'custom:permission'], 'test');
+    expect(unknown.permissions).toEqual(['audit:read', 'custom:permission']);
+    expect(unknown.issues.map((issue) => issue.code)).toEqual(['UNKNOWN_PERMISSION']);
+    expect(unknown.issues[0]).toMatchObject({ permission: 'custom:permission' });
   });
 
   test('plans role permission creates and deletes, and removes legacy duplicates on conflict', () => {
@@ -280,6 +284,35 @@ describe('colon permission migration core', () => {
       templates_changed: 0,
       catalogs_changed: 0,
     });
+  });
+
+  test('blocks apply on unknown canonical names unless explicitly allowed', async () => {
+    const calls: string[] = [];
+    const transport: MigrationTransport = {
+      async listRoles() {
+        return [{ id: 'role-1', name: 'admin', permissions: [{ id: 'p1', name: 'custom:permission' }] }];
+      },
+      async createRolePermission(roleId, name) {
+        calls.push(`create:${roleId}:${name}`);
+      },
+      async deleteRolePermission(roleId, permissionId) {
+        calls.push(`delete:${roleId}:${permissionId}`);
+      },
+      async listOrgTemplates() {
+        return [];
+      },
+      async updateOrgTemplate() {
+        calls.push('template');
+      },
+    };
+    const blocked = await migrateColonPermissions(transport, { dryRun: false, allowUnknown: false });
+    expect(blocked.blocked).toBe(true);
+    expect(blocked.applied).toBe(false);
+    expect(blocked.summary.unknown).toBe(1);
+    expect(calls).toEqual([]);
+    const allowed = await migrateColonPermissions(transport, { dryRun: true, allowUnknown: true });
+    expect(allowed.blocked).toBe(false);
+    expect(allowed.summary.unknown).toBe(1);
   });
 
   test('blocks apply on unknown legacy names unless explicitly allowed', async () => {

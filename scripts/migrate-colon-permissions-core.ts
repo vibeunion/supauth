@@ -16,6 +16,7 @@ export const LEGACY_PERMISSION_ALIASES: Readonly<Record<string, string>> = Objec
 });
 
 const COLON_PERMISSION_PATTERN = /^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$/;
+const CANONICAL_PERMISSION_SET = new Set(CANONICAL_PERMISSIONS);
 
 function buildLegacyPermissionMap(): ReadonlyMap<string, string> {
   const map = new Map<string, string>();
@@ -81,10 +82,21 @@ function convertPermissionToken(value: unknown, scope: string): TokenConversion 
     };
   }
   if (token.includes(':')) {
-    if (COLON_PERMISSION_PATTERN.test(token)) return { status: 'canonical', token };
+    if (!COLON_PERMISSION_PATTERN.test(token)) {
+      return {
+        status: 'invalid',
+        issue: invalidIssue(scope, token, `Invalid colon permission name: ${token}.`),
+      };
+    }
+    if (CANONICAL_PERMISSION_SET.has(token)) return { status: 'canonical', token };
     return {
-      status: 'invalid',
-      issue: invalidIssue(scope, token, `Invalid colon permission name: ${token}.`),
+      status: 'unknown',
+      issue: {
+        code: 'UNKNOWN_PERMISSION',
+        scope,
+        permission: token,
+        message: `Unknown canonical permission name: ${token}. Add it to the catalog or use --allow-unknown to leave it unchanged.`,
+      },
     };
   }
   const mapped = LEGACY_PERMISSION_MAP.get(token);
