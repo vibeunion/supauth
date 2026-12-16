@@ -30,6 +30,7 @@ export class SyncController {
   ) {}
 
   @Post("/user/:userId", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -45,6 +46,7 @@ export class SyncController {
   }
 
   @Post("/org/:orgId", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,

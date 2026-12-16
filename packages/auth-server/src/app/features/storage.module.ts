@@ -57,6 +57,7 @@ export class StorageController {
   ) {}
 
   @Get("/buckets", {
+    permission: "operations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -72,6 +73,7 @@ export class StorageController {
   }
 
   @Post("/buckets/:bucketId", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -87,6 +89,7 @@ export class StorageController {
   }
 
   @Post("/upload/:bucketId/*", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -102,6 +105,7 @@ export class StorageController {
   }
 
   @Get("/sign-url/:bucketId/*", {
+    permission: "operations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -117,6 +121,7 @@ export class StorageController {
   }
 
   @Delete("/delete/:bucketId/*", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -132,6 +137,7 @@ export class StorageController {
   }
 
   @Post("/avatar/:userId", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -147,6 +153,7 @@ export class StorageController {
   }
 
   @Get("/branding/:assetType", {
+    permission: "operations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -162,6 +169,7 @@ export class StorageController {
   }
 
   @Post("/branding/:assetType", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,

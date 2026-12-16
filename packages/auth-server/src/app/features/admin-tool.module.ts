@@ -30,6 +30,7 @@ export class AdminToolController {
   ) {}
 
   @Post("/authorization-compiler", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -45,6 +46,7 @@ export class AdminToolController {
   }
 
   @Get("/authorization-compiler/demo", {
+    permission: "operations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -60,6 +62,7 @@ export class AdminToolController {
   }
 
   @Post("/rls-migration", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -75,6 +78,7 @@ export class AdminToolController {
   }
 
   @Get("/rls-migration/demo", {
+    permission: "operations.read",
     parse: 'none',
     effect: {
       required: true,

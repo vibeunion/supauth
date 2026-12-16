@@ -1,5 +1,7 @@
 import type { Static } from '../../../shared/src/schema.js';
 import type { AdminPrincipalSchema } from '../../../shared/src/admin-auth-contracts.js';
+import { createRoutePermissionResolver, permissionGrantSatisfies } from '@supacloud/app';
+import { RoutePermissions } from '../../generated/permissions.js';
 
 export type AdminPrincipal = Static<typeof AdminPrincipalSchema>;
 
@@ -34,9 +36,26 @@ const RESOURCE_PERMISSIONS: Record<string, string> = {
   sync: 'operations',
 };
 
-export function requiredAdminAction(method: string, pathname: string): string | null {
-  if (!pathname.startsWith('/v1/')) return null;
-  if (method === 'HEAD') method = 'GET';
+const resolveCompiledRoutePermission = createRoutePermissionResolver(RoutePermissions);
+
+/**
+ * Resolves the built-in SupaCloud route permission compiled into `generated/permissions.ts`.
+ * Returns `undefined` when the route has no declared permission or is not in the compiled table.
+ */
+export function compiledRoutePermission(method: string, pathname: string): string | undefined {
+  return resolveCompiledRoutePermission(method, pathname)?.permission;
+}
+
+export function isPublicAdminPath(pathname: string): boolean {
+  return pathname === '/v1/health'
+    || pathname.startsWith('/v1/runtime')
+    || pathname === '/v1/auth'
+    || pathname.startsWith('/v1/auth/')
+    || pathname.startsWith('/v1/public')
+    || pathname.startsWith('/swagger');
+}
+
+function fallbackAdminAction(method: string, pathname: string): string {
   if ((method === 'GET' || method === 'POST') && (pathname === '/v1/audit/export' || pathname === '/v1/audit/export/')) return 'audit.export';
   if (method === 'GET' && /^\/v1\/audit\/export\/[^/]+(?:\/download)?$/.test(pathname)) return 'audit.export';
   if (method === 'GET' && /^\/v1\/audit\/(?!export(?:\/|$)|integrity\/?$)[^/]+\/?$/.test(pathname)) {
@@ -48,7 +67,7 @@ export function requiredAdminAction(method: string, pathname: string): string | 
   if (!['GET', 'HEAD'].includes(method) && /^\/v1\/organizations\/[^/]+\/(?:members|invitations)(?:\/|$)/.test(pathname)) {
     return 'organizations.members.manage';
   }
-  if (!['GET', 'HEAD'].includes(method) && /^\/v1\/organizations\/[^/]+\/(?:applications|branding|jit)(?:\/|$)/.test(pathname)) {
+  if (!['GET', 'HEAD'].includes(method) && /^\/v1\/organizations\/[^/]+\/(?:applications|branding|jit|mfa-policy)(?:\/|$)/.test(pathname)) {
     return 'organizations.settings.manage';
   }
 
@@ -57,9 +76,15 @@ export function requiredAdminAction(method: string, pathname: string): string | 
   return `${permissionPrefix}.${method === 'GET' || method === 'HEAD' ? 'read' : 'manage'}`;
 }
 
+export function requiredAdminAction(method: string, pathname: string): string | null {
+  if (!pathname.startsWith('/v1/') || isPublicAdminPath(pathname)) return null;
+  const normalizedMethod = method === 'HEAD' ? 'GET' : method.toUpperCase();
+  const compiled = compiledRoutePermission(normalizedMethod, pathname);
+  if (compiled !== undefined) return compiled;
+  return fallbackAdminAction(normalizedMethod, pathname);
+}
+
 export function principalHasAction(principal: AdminPrincipal, action: string): boolean {
-  const granted = new Set(principal.permissions);
-  if (granted.has('*') || granted.has(action)) return true;
-  if (action.endsWith('.read') && granted.has(`${action.slice(0, -5)}.manage`)) return true;
-  return false;
+  // 与 @supauth/authorization-core 一致：显式原子能力集合，不隐式推导 manage -> read。
+  return permissionGrantSatisfies(principal.permissions, action);
 }

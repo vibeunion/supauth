@@ -48,6 +48,7 @@ export class ConnectorController {
   ) {}
 
   @Get("/", {
+    permission: "connectors.read",
     parse: 'none',
     effect: {
       required: true,
@@ -63,6 +64,7 @@ export class ConnectorController {
   }
 
   @Get("/factories", {
+    permission: "connectors.read",
     parse: 'none',
     effect: {
       required: true,
@@ -78,6 +80,7 @@ export class ConnectorController {
   }
 
   @Put("/factories/:factoryId", {
+    permission: "connectors.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -93,6 +96,7 @@ export class ConnectorController {
   }
 
   @Post("/from-factory/:factoryId", {
+    permission: "connectors.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -108,6 +112,7 @@ export class ConnectorController {
   }
 
   @Get("/:connectorId", {
+    permission: "connectors.read",
     parse: 'none',
     effect: {
       required: true,
@@ -123,6 +128,7 @@ export class ConnectorController {
   }
 
   @Get("/:connectorId/authorization-uri", {
+    permission: "connectors.read",
     parse: 'none',
     effect: {
       required: true,
@@ -138,6 +144,7 @@ export class ConnectorController {
   }
 
   @Patch("/:connectorId", {
+    permission: "connectors.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -153,6 +160,7 @@ export class ConnectorController {
   }
 
   @Post("/:connectorId/test", {
+    permission: "connectors.manage",
     parse: 'none',
     effect: {
       required: true,

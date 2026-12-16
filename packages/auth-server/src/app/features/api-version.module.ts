@@ -21,6 +21,7 @@ export class ApiVersionController {
   ) {}
 
   @Get("/", {
+    permission: "operations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -36,6 +37,7 @@ export class ApiVersionController {
   }
 
   @Get("/:version", {
+    permission: "operations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -51,6 +53,7 @@ export class ApiVersionController {
   }
 
   @Post("/", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,

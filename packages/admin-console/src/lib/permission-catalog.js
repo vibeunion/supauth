@@ -1,7 +1,7 @@
 export const PERMISSION_GROUPS = [
-  "resource",
   "organizations",
   "users",
+  "roles",
   "applications",
   "connectors",
   "api_resources",
@@ -15,18 +15,6 @@ export const PERMISSION_GROUPS = [
 ];
 
 export const PERMISSION_CATALOG = [
-  {
-    name: "resource.read",
-    group: "resource",
-    labelKey: "perm.resource.read.label",
-    descKey: "perm.resource.read.desc",
-  },
-  {
-    name: "resource.write",
-    group: "resource",
-    labelKey: "perm.resource.write.label",
-    descKey: "perm.resource.write.desc",
-  },
   {
     name: "organizations.read",
     group: "organizations",
@@ -58,16 +46,22 @@ export const PERMISSION_CATALOG = [
     descKey: "perm.users.read.desc",
   },
   {
-    name: "users.write",
-    group: "users",
-    labelKey: "perm.users.write.label",
-    descKey: "perm.users.write.desc",
-  },
-  {
     name: "users.manage",
     group: "users",
     labelKey: "perm.users.manage.label",
     descKey: "perm.users.manage.desc",
+  },
+  {
+    name: "roles.read",
+    group: "roles",
+    labelKey: "perm.roles.read.label",
+    descKey: "perm.roles.read.desc",
+  },
+  {
+    name: "roles.manage",
+    group: "roles",
+    labelKey: "perm.roles.manage.label",
+    descKey: "perm.roles.manage.desc",
   },
   {
     name: "applications.read",

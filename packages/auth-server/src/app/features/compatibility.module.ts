@@ -9,6 +9,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Controller("/v1/compatibility")
 export class CompatibilityController {
   @Get("/supabase", {
+    permission: "operations.read",
     parse: 'none',
     effect: {
       required: true,

@@ -75,6 +75,7 @@ export class RoleController {
   ) {}
 
   @Get("/", {
+    permission: "roles.read",
     parse: 'none',
     effect: {
       required: true,
@@ -90,6 +91,7 @@ export class RoleController {
   }
 
   @Post("/", {
+    permission: "roles.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -105,6 +107,7 @@ export class RoleController {
   }
 
   @Get("/:roleId", {
+    permission: "roles.read",
     parse: 'none',
     effect: {
       required: true,
@@ -120,6 +123,7 @@ export class RoleController {
   }
 
   @Put("/:roleId", {
+    permission: "roles.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -135,6 +139,7 @@ export class RoleController {
   }
 
   @Delete("/:roleId", {
+    permission: "roles.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -150,6 +155,7 @@ export class RoleController {
   }
 
   @Post("/:roleId/permissions", {
+    permission: "roles.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -165,6 +171,7 @@ export class RoleController {
   }
 
   @Delete("/:roleId/permissions/:permissionId", {
+    permission: "roles.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -180,6 +187,7 @@ export class RoleController {
   }
 
   @Get("/:roleId/permissions", {
+    permission: "roles.read",
     parse: 'none',
     effect: {
       required: true,
@@ -195,6 +203,7 @@ export class RoleController {
   }
 
   @Get("/:roleId/assign", {
+    permission: "roles.read",
     parse: 'none',
     effect: {
       required: true,
@@ -210,6 +219,7 @@ export class RoleController {
   }
 
   @Post("/:roleId/assign", {
+    permission: "roles.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -225,6 +235,7 @@ export class RoleController {
   }
 
   @Delete("/:roleId/assign/:assignmentId", {
+    permission: "roles.manage",
     parse: 'none',
     effect: {
       required: true,

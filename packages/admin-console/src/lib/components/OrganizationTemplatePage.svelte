@@ -21,9 +21,9 @@
   type TemplateRole = NonNullable<Template["templateRoles"]>[number];
   type TemplateScope = NonNullable<Template["templateScopes"]>[number];
   const INITIAL_TEMPLATE_ROLES =
-    '[{"name":"owner","permissions":["organizations.manage","resource.read","resource.write"]},{"name":"member","permissions":["resource.read"]}]';
+    '[{"name":"owner","permissions":["organizations.manage","api_resources.read","api_resources.manage"]},{"name":"member","permissions":["api_resources.read"]}]';
   const INITIAL_TEMPLATE_SCOPES =
-    '[{"name":"resource.read","description":"Read resources"},{"name":"resource.write","description":"Write resources"}]';
+    '[{"name":"api_resources.read","description":"Read API resources"},{"name":"api_resources.manage","description":"Manage API resources"}]';
 
   let templates = $state<Template[]>([]);
   let loading = $state(true);
@@ -149,6 +149,12 @@
     member: "tenant.role.member",
   };
   const BUILT_IN_PERMISSION_KEYS: Record<string, string> = {
+    "organizations.manage": "perm.organization.manage.label",
+    "organizations.members.manage": "perm.organization.members.manage.label",
+    "organizations.settings.manage": "perm.organization.settings.manage.label",
+    "api_resources.read": "perm.api_resources.read.label",
+    "api_resources.manage": "perm.api_resources.manage.label",
+    // 兼容历史模板中保存的旧权限名称。
     "organization.manage": "perm.organization.manage.label",
     "organization.members.manage": "perm.organization.members.manage.label",
     "organization.settings.manage": "perm.organization.settings.manage.label",

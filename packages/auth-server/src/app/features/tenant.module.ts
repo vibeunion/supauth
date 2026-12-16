@@ -39,6 +39,7 @@ export class TenantController {
   ) {}
 
   @Get("/members", {
+    permission: "tenant.members.read",
     parse: 'none',
     effect: {
       required: true,
@@ -54,6 +55,7 @@ export class TenantController {
   }
 
   @Patch("/members/:memberId", {
+    permission: "tenant.members.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -69,6 +71,7 @@ export class TenantController {
   }
 
   @Delete("/members/:memberId", {
+    permission: "tenant.members.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -84,6 +87,7 @@ export class TenantController {
   }
 
   @Get("/invitations", {
+    permission: "tenant.members.read",
     parse: 'none',
     effect: {
       required: true,
@@ -99,6 +103,7 @@ export class TenantController {
   }
 
   @Post("/invitations", {
+    permission: "tenant.members.manage",
     parse: 'none',
     effect: {
       required: true,

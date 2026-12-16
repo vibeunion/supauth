@@ -2,6 +2,7 @@
   import { onMount, type Snippet } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '#lib/sveltekit-paths.js';
+  import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
   import {
     setActiveRouterProvider,
     setAuthProvider,
@@ -10,6 +11,7 @@
     type AuthProvider,
     type CheckResult,
   } from '@svadmin/core';
+  import { provideAccess } from '@svadmin/core/access';
   import PageSkeleton from '@svadmin/ui/components/PageSkeleton.svelte';
   import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
   import { Button } from '@svadmin/ui/components/ui/button/index.js';
@@ -33,14 +35,25 @@
     createAdminRouterProvider,
     registerAdminAccessControl,
     resetAdminAccessControl,
+    type AdminAccessMap,
   } from '#lib/providers/svadmin.js';
   import AdminLayout from '../layouts/AdminLayout.svelte';
   import '../app.css';
+
+  const adminQueryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        refetchOnWindowFocus: false,
+      },
+    },
+  });
 
   let { children }: { children: Snippet } = $props();
   let initialized = $state(false);
   let checkingAuth = $state(true);
   let authError = $state<string | null>(null);
+  let adminAccessMap = $state<AdminAccessMap | null>(null);
   let mfaFactors = $state<AdminMfaFactor[]>([]);
   let mfaFactorId = $state('');
   let mfaCode = $state('');
@@ -51,6 +64,8 @@
   let activeAuthProvider: AuthProvider | null = null;
   let adminConsoleMounted = false;
 
+  provideAccess(() => adminAccessMap ?? {});
+
   function isMfaRequired(authCheck: CheckResult) {
     return authCheck?.error?.name === 'admin_mfa_required';
   }
@@ -58,6 +73,7 @@
   function resetInitializationState() {
     initialized = false;
     authError = null;
+    adminAccessMap = null;
     activeAuthProvider = null;
     mfaFactors = [];
     mfaFactorId = '';
@@ -174,9 +190,10 @@
   async function finishAuthenticated(): Promise<boolean> {
     if (!activeAuthProvider) return false;
     try {
-      await registerAdminAccessControl(activeAuthProvider);
+      adminAccessMap = await registerAdminAccessControl(activeAuthProvider);
     } catch (error) {
       console.error('Admin access-control projection failed', error);
+      adminAccessMap = null;
       initialized = false;
       checkingAuth = false;
       authError = t('auth.accessControlFailed');
@@ -271,6 +288,8 @@
       authInitialization.cancel();
       setRouterProvider(undefined);
       setActiveRouterProvider(undefined);
+      adminAccessMap = null;
+      adminQueryClient.clear();
       resetAdminAccessControl();
     };
   });
@@ -343,7 +362,9 @@
     </form>
   </div>
 {:else if initialized}
-  <AdminLayout>
-    {@render children()}
-  </AdminLayout>
+  <QueryClientProvider client={adminQueryClient}>
+    <AdminLayout accessMap={adminAccessMap}>
+      {@render children()}
+    </AdminLayout>
+  </QueryClientProvider>
 {/if}

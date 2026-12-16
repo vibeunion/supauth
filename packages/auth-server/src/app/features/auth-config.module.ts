@@ -21,6 +21,7 @@ export class AuthConfigController {
   ) {}
 
   @Get("/", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -36,6 +37,7 @@ export class AuthConfigController {
   }
 
   @Get("/runtime-consistency", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -51,6 +53,7 @@ export class AuthConfigController {
   }
 
   @Patch("/", {
+    permission: "security.manage",
     parse: 'none',
     effect: {
       required: true,

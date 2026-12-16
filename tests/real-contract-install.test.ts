@@ -176,9 +176,9 @@ async function prepareDeploy(installer: ReturnType<typeof create>) {
 }
 
 describe('API-only install safety with local simulated transport, not live acceptance', () => {
-  test('16 explicit versions use the official normalized structured checksum', () => {
+  test('17 explicit versions use the official normalized structured checksum', () => {
     const plan = installMigrationPlan();
-    expect(plan.map(row => row.version)).toEqual(['1', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18']);
+    expect(plan.map(row => row.version)).toEqual(['1', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19']);
     for (const row of plan) {
       expect(row.checksum).toBe(hash(JSON.stringify({
         version: row.version, name: row.name, statements: [row.sql.replace(/\r\n?/g, '\n').trim()],
@@ -193,10 +193,10 @@ describe('API-only install safety with local simulated transport, not live accep
   test('migrations/catalog verify API envelopes and honestly record BYPASSRLS', async () => fixture(async ({ proof }) => {
     const platform = mockPlatform();
     const installer = create(proof, platform);
-    expect(await installer.migrations()).toMatchObject({ status: 'passed', checks: 16 });
+    expect(await installer.migrations()).toMatchObject({ status: 'passed', checks: 17 });
     expect(await installer.catalog()).toMatchObject({ status: 'passed', roleBypassRls: true });
-    expect(platform.claims.size).toBe(16);
-    expect(platform.requests.filter(row => row.path.endsWith('/database/migrations') && row.method === 'POST')).toHaveLength(16);
+    expect(platform.claims.size).toBe(17);
+    expect(platform.requests.filter(row => row.path.endsWith('/database/migrations') && row.method === 'POST')).toHaveLength(17);
     const catalog = platform.requests.find(row => row.path.endsWith('/database/sql'));
     expect(decodeSchema(Type.Object({ mode: Type.Literal('read') }), catalog?.body).mode).toBe('read');
     expect(JSON.stringify(platform.requests)).not.toContain('/auth/users');
@@ -219,7 +219,7 @@ describe('API-only install safety with local simulated transport, not live accep
   test('final ledger catches an earlier migration changed during later writes', async () => fixture(async ({ proof }) => {
     const platform = mockPlatform();
     platform.state.before = async request => {
-      if (request.method === 'GET' && platform.migrations.length === 16) {
+      if (request.method === 'GET' && platform.migrations.length === 17) {
         const first = platform.migrations[0];
         if (first) platform.migrations[0] = { ...first, checksum: '0'.repeat(64) };
       }
@@ -364,6 +364,6 @@ describe('API-only install safety with local simulated transport, not live accep
     const installer = create(proof, platform);
     const results = await Promise.all([installer.migrations(), installer.migrations()]);
     expect(results.map(row => row.status).sort()).toEqual(['blocked', 'passed']);
-    expect(platform.claims.size).toBe(16);
+    expect(platform.claims.size).toBe(17);
   }));
 });

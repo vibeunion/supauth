@@ -1,6 +1,6 @@
 # Vendor 类型声明补丁治理清单
 
-SupaOAuth 工作区开启了严格的类型检查门禁（含 TypeScript 6+ 与 `skipLibCheck: false` / `@typescript/native` 检查），因此在根 [package.json](file:///Users/zhd/workspace/supaoauth/package.json) 的 `patchedDependencies` 中为 7 个第三方依赖维护了声明文件（`.d.ts`）补丁。所有 `@supacloud/*` 依赖均零补丁。
+SupaOAuth 工作区开启了严格的类型检查门禁（含 TypeScript 6+ 与 `skipLibCheck: false` / `@typescript/native` 检查），因此在根 [package.json](file:///Users/zhd/workspace/supaoauth/package.json) 的 `patchedDependencies` 中为 8 个第三方依赖维护了声明文件（`.d.ts`）补丁。所有 `@supacloud/*` 依赖均零补丁。
 
 ## 补丁台账
 
@@ -13,6 +13,7 @@ SupaOAuth 工作区开启了严格的类型检查门禁（含 TypeScript 6+ 与 
 | `@tanstack/svelte-query@6.4.7` | [@tanstack%2Fsvelte-query@6.4.7.patch](file:///Users/zhd/workspace/supaoauth/patches/@tanstack%2Fsvelte-query@6.4.7.patch) | 新增 `dist/containers.d.svelte.ts` | 补齐 Svelte 组件容器导出声明 `export * from './containers.svelte.js'`，解决 `svelte-check` / TS 解析缺失声明的问题 | 上游 `@tanstack/svelte-query` 补全该 `.d.svelte.ts` 类型声明后移除 |
 | `@tanstack/svelte-table@9.3.1` | [@tanstack%2Fsvelte-table@9.3.1.patch](file:///Users/zhd/workspace/supaoauth/patches/@tanstack%2Fsvelte-table@9.3.1.patch) | 新增 `dist/{createTable,createTableHook,createTableState}.d.svelte.ts` | 补齐 Svelte 组件 `.d.svelte.ts` 声明入口（`export * from './createTable*.svelte.js'`），解决 `svelte-check` 无法解析 `createTable` / `createTableHook` / `createTableState` 类型的问题 | 上游 `@tanstack/svelte-table` 补全 `.d.svelte.ts` 声明后移除 |
 | `bits-ui@2.22.0` | [bits-ui@2.22.0.patch](file:///Users/zhd/workspace/supaoauth/patches/bits-ui@2.22.0.patch) | `dist/bits/{button,calendar}/components/*.svelte.d.ts` | 为过于庞大的 Svelte 组件 Props 联合类型增加 `// @ts-ignore`，防止超出 TypeScript 类型表示深度/复杂度上限 | 上游 `bits-ui` 或 Svelte/TypeScript 编译器简化或优化对应 Props 类型联合后移除 |
+| `@svadmin/ui@0.147.1` | [@svadmin%2Fui@0.147.1.patch](file:///Users/zhd/workspace/supaoauth/patches/@svadmin%2Fui@0.147.1.patch) | `dist/components/skeleton-compound.d.ts` | 将 `Skeleton.Text` 的 Svelte `Component<Props, Exports, Bindings>` 第三个泛型参数从宽泛 `string` 收窄为 `"ref"`，满足 Svelte 5 `Bindings extends keyof Props \| ""` 在 `svelte-check --tsgo-experimental-api` 下的严格泛型约束 | 上游 `@svadmin/ui` 发布新版收窄 `skeleton-compound.d.ts` 的 `Bindings` 泛型字面量后移除 |
 
 ## 升级与清理流程
 

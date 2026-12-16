@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import { onMount, tick, type Snippet } from 'svelte';
   import { getAuthProvider, type Identity } from '@svadmin/core';
+  import { useAccess } from '@svadmin/core/access';
   import Breadcrumbs from '@svadmin/ui/components/Breadcrumbs.svelte';
   import NotificationHost from '@svadmin/ui/components/NotificationHost.svelte';
   import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
@@ -32,6 +33,8 @@
   import {
     buildConsoleCommandActions,
     buildConsoleQuickJumpItems,
+    filterAuthorizedConsoleActions,
+    isConsoleActionAuthorized,
     isNavigationEntryActive,
     navigationSections,
     resolveConsoleBreadcrumbs,
@@ -41,10 +44,15 @@
   import QuickJumpPalette from '#lib/components/QuickJumpPalette.svelte';
   import { searchConsoleEntities } from '#lib/quick-jump-search.js';
   import { initializeAdminAuthProvider, supaoauthAuthProvider } from '#lib/providers/auth.js';
+  import type { AdminAccessMap } from '#lib/providers/svadmin.js';
 
   const NAV_COLLAPSED_STORAGE_KEY = 'supaoauth.admin.nav-collapsed.v1';
 
-  let { children }: { children: Snippet } = $props();
+  let {
+    children,
+    accessMap = null,
+  }: { children: Snippet; accessMap?: AdminAccessMap | null } = $props();
+  const syncedAccess = useAccess();
   let loggingOut = $state(false);
   let logoutError = $state('');
   let mobileNavigationOpen = $state(false);
@@ -68,9 +76,10 @@
   });
   const quickJumpActions = $derived.by(() => {
     void localeState.current;
+    const effectiveAccess = accessMap === null ? null : syncedAccess;
     return [
       ...buildConsoleQuickJumpItems(base, t),
-      ...buildConsoleCommandActions(base, t),
+      ...filterAuthorizedConsoleActions(buildConsoleCommandActions(base, t), effectiveAccess),
     ];
   });
   const consoleShortcuts = $derived.by<KeyboardShortcutEntry[]>(() => {
@@ -244,6 +253,9 @@
 
   function handleQuickJumpExecute(actionId: string) {
     quickJumpOpen = false;
+    if (!isConsoleActionAuthorized(actionId, accessMap === null ? null : syncedAccess)) {
+      return;
+    }
     if (actionId === 'action:new-application') {
       void goto(resolveConsolePath('/applications?create=1', base));
       return;

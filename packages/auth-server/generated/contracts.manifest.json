@@ -11,6 +11,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "deleteByAppId",
+      "permission": "applications.manage",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#deleteByAppId",
       "parse": "none"
@@ -21,6 +22,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "deleteByAppIdBindingsByBindingId",
+      "permission": "applications.manage",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#deleteByAppIdBindingsByBindingId",
       "parse": "none"
@@ -31,6 +33,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "deleteByAppIdSecretsBySecretId",
+      "permission": "applications.manage",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#deleteByAppIdSecretsBySecretId",
       "parse": "none"
@@ -41,6 +44,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "deleteByAppIdSignInExperience",
+      "permission": "applications.manage",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#deleteByAppIdSignInExperience",
       "parse": "none"
@@ -51,6 +55,7 @@
       "module": "supauth-consent",
       "controller": "ConsentController",
       "handler": "deleteRoot",
+      "permission": "consents.manage",
       "requestSchemas": {},
       "evidence": "src/routes/consents.ts#deleteRoot",
       "parse": "none"
@@ -61,6 +66,7 @@
       "module": "supauth-enterprise-sso",
       "controller": "EnterpriseSSOController",
       "handler": "deleteById",
+      "permission": "connectors.manage",
       "requestSchemas": {},
       "evidence": "src/routes/enterprise-sso.ts#deleteById",
       "parse": "none"
@@ -71,6 +77,7 @@
       "module": "supauth-my-account",
       "controller": "MyAccountController",
       "handler": "deleteGrantsByClientId",
+      "permission": "account_center.manage",
       "requestSchemas": {},
       "evidence": "src/routes/my-account.ts#deleteGrantsByClientId",
       "parse": "none"
@@ -81,6 +88,7 @@
       "module": "supauth-my-account",
       "controller": "MyAccountController",
       "handler": "deleteIdentitiesByIdentityId",
+      "permission": "account_center.manage",
       "requestSchemas": {},
       "evidence": "src/routes/my-account.ts#deleteIdentitiesByIdentityId",
       "parse": "none"
@@ -91,6 +99,7 @@
       "module": "supauth-org-template",
       "controller": "OrgTemplateController",
       "handler": "deleteByTemplateId",
+      "permission": "organizations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/org-templates.ts#deleteByTemplateId",
       "parse": "none"
@@ -101,6 +110,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "deleteByOrgId",
+      "permission": "organizations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#deleteByOrgId",
       "parse": "none"
@@ -111,6 +121,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "deleteByOrgIdApplicationsByAppId",
+      "permission": "organizations.settings.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#deleteByOrgIdApplicationsByAppId",
       "parse": "none"
@@ -121,6 +132,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "deleteByOrgIdInvitationsByInvitationId",
+      "permission": "organizations.members.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#deleteByOrgIdInvitationsByInvitationId",
       "parse": "none"
@@ -131,6 +143,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "deleteByOrgIdMembersByUserId",
+      "permission": "organizations.members.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#deleteByOrgIdMembersByUserId",
       "parse": "none"
@@ -141,6 +154,7 @@
       "module": "supauth-passkey",
       "controller": "PasskeyController",
       "handler": "deleteByPasskeyId",
+      "permission": "account_center.manage",
       "requestSchemas": {},
       "evidence": "src/routes/passkeys.ts#deleteByPasskeyId",
       "parse": "none"
@@ -201,6 +215,7 @@
       "module": "supauth-resource",
       "controller": "ResourceController",
       "handler": "deleteByResourceId",
+      "permission": "api_resources.manage",
       "requestSchemas": {},
       "evidence": "src/routes/resources.ts#deleteByResourceId",
       "parse": "none"
@@ -211,6 +226,7 @@
       "module": "supauth-resource",
       "controller": "ResourceController",
       "handler": "deleteByResourceIdScopesByScopeId",
+      "permission": "api_resources.manage",
       "requestSchemas": {},
       "evidence": "src/routes/resources.ts#deleteByResourceIdScopesByScopeId",
       "parse": "none"
@@ -221,6 +237,7 @@
       "module": "supauth-role",
       "controller": "RoleController",
       "handler": "deleteByRoleId",
+      "permission": "roles.manage",
       "requestSchemas": {},
       "evidence": "src/routes/roles.ts#deleteByRoleId",
       "parse": "none"
@@ -231,6 +248,7 @@
       "module": "supauth-role",
       "controller": "RoleController",
       "handler": "deleteByRoleIdAssignByAssignmentId",
+      "permission": "roles.manage",
       "requestSchemas": {},
       "evidence": "src/routes/roles.ts#deleteByRoleIdAssignByAssignmentId",
       "parse": "none"
@@ -241,6 +259,7 @@
       "module": "supauth-role",
       "controller": "RoleController",
       "handler": "deleteByRoleIdPermissionsByPermissionId",
+      "permission": "roles.manage",
       "requestSchemas": {},
       "evidence": "src/routes/roles.ts#deleteByRoleIdPermissionsByPermissionId",
       "parse": "none"
@@ -251,6 +270,7 @@
       "module": "supauth-sie",
       "controller": "SieController",
       "handler": "deleteCustomUiAssets",
+      "permission": "security.manage",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#deleteCustomUiAssets",
       "parse": "none"
@@ -261,6 +281,7 @@
       "module": "supauth-storage",
       "controller": "StorageController",
       "handler": "deleteDeleteByBucketIdWildcard",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/storage/index.ts#deleteDeleteByBucketIdWildcard",
       "parse": "none"
@@ -271,6 +292,7 @@
       "module": "supauth-tenant-config",
       "controller": "TenantConfigController",
       "handler": "deleteByTypeByKey",
+      "permission": "tenant_config.manage",
       "requestSchemas": {},
       "evidence": "src/routes/tenant-config.ts#deleteByTypeByKey",
       "parse": "none"
@@ -281,6 +303,7 @@
       "module": "supauth-tenant",
       "controller": "TenantController",
       "handler": "deleteMembersByMemberId",
+      "permission": "tenant.members.manage",
       "requestSchemas": {},
       "evidence": "src/routes/tenant.ts#deleteMembersByMemberId",
       "parse": "none"
@@ -291,6 +314,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "deleteByUserId",
+      "permission": "users.manage",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#deleteByUserId",
       "parse": "none"
@@ -301,6 +325,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "deleteByUserIdGrantsByClientId",
+      "permission": "users.manage",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#deleteByUserIdGrantsByClientId",
       "parse": "none"
@@ -311,6 +336,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "deleteByUserIdIdentitiesByIdentityId",
+      "permission": "users.manage",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#deleteByUserIdIdentitiesByIdentityId",
       "parse": "none"
@@ -321,6 +347,7 @@
       "module": "supauth-webhook",
       "controller": "WebhookController",
       "handler": "deleteByWebhookId",
+      "permission": "webhooks.manage",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#deleteByWebhookId",
       "parse": "none"
@@ -581,6 +608,7 @@
       "module": "supauth-account-provisioning",
       "controller": "AccountProvisioningController",
       "handler": "getRecords",
+      "permission": "account_center.read",
       "requestSchemas": {},
       "evidence": "src/routes/account-provisioning.ts#getRecords",
       "parse": "none"
@@ -591,6 +619,7 @@
       "module": "supauth-account-provisioning",
       "controller": "AccountProvisioningController",
       "handler": "getSyncStatus",
+      "permission": "account_center.read",
       "requestSchemas": {},
       "evidence": "src/routes/account-provisioning.ts#getSyncStatus",
       "parse": "none"
@@ -601,6 +630,7 @@
       "module": "supauth-admin-tool",
       "controller": "AdminToolController",
       "handler": "getAuthorizationCompilerDemo",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/routes/admin-tools.ts#getAuthorizationCompilerDemo",
       "parse": "none"
@@ -611,6 +641,7 @@
       "module": "supauth-admin-tool",
       "controller": "AdminToolController",
       "handler": "getRlsMigrationDemo",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/routes/admin-tools.ts#getRlsMigrationDemo",
       "parse": "none"
@@ -621,6 +652,7 @@
       "module": "supauth-analytics",
       "controller": "AnalyticsController",
       "handler": "getIdentity",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/routes/analytics.ts#getIdentity",
       "parse": "none"
@@ -631,6 +663,7 @@
       "module": "supauth-api-version",
       "controller": "ApiVersionController",
       "handler": "getRoot",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/routes/api-versions.ts#getRoot",
       "parse": "none"
@@ -641,6 +674,7 @@
       "module": "supauth-api-version",
       "controller": "ApiVersionController",
       "handler": "getByVersion",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/routes/api-versions.ts#getByVersion",
       "parse": "none"
@@ -651,6 +685,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "getRoot",
+      "permission": "applications.read",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#getRoot",
       "parse": "none"
@@ -661,6 +696,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "getByAppId",
+      "permission": "applications.read",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#getByAppId",
       "parse": "none"
@@ -671,6 +707,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "getByAppIdAccessControl",
+      "permission": "applications.read",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#getByAppIdAccessControl",
       "parse": "none"
@@ -681,6 +718,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "getByAppIdBindings",
+      "permission": "applications.read",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#getByAppIdBindings",
       "parse": "none"
@@ -691,6 +729,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "getByAppIdConsent",
+      "permission": "applications.read",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#getByAppIdConsent",
       "parse": "none"
@@ -701,6 +740,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "getByAppIdLogs",
+      "permission": "applications.read",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#getByAppIdLogs",
       "parse": "none"
@@ -711,6 +751,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "getByAppIdOrganizations",
+      "permission": "applications.read",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#getByAppIdOrganizations",
       "parse": "none"
@@ -721,6 +762,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "getByAppIdRoles",
+      "permission": "applications.read",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#getByAppIdRoles",
       "parse": "none"
@@ -731,6 +773,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "getByAppIdScopes",
+      "permission": "applications.read",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#getByAppIdScopes",
       "parse": "none"
@@ -741,6 +784,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "getByAppIdSecrets",
+      "permission": "applications.read",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#getByAppIdSecrets",
       "parse": "none"
@@ -751,6 +795,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "getByAppIdSignInExperience",
+      "permission": "applications.read",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#getByAppIdSignInExperience",
       "parse": "none"
@@ -761,6 +806,7 @@
       "module": "supauth-audit",
       "controller": "AuditController",
       "handler": "getRoot",
+      "permission": "audit.read",
       "requestSchemas": {},
       "evidence": "src/routes/audit.ts#getRoot",
       "parse": "none"
@@ -771,6 +817,7 @@
       "module": "supauth-audit",
       "controller": "AuditController",
       "handler": "getByLogId",
+      "permission": "audit.read_sensitive",
       "requestSchemas": {},
       "evidence": "src/routes/audit.ts#getByLogId",
       "parse": "none"
@@ -781,6 +828,7 @@
       "module": "supauth-audit",
       "controller": "AuditController",
       "handler": "getExport",
+      "permission": "audit.export",
       "requestSchemas": {},
       "evidence": "src/routes/audit.ts#getExport",
       "parse": "none"
@@ -791,6 +839,7 @@
       "module": "supauth-audit",
       "controller": "AuditController",
       "handler": "getExportByExportId",
+      "permission": "audit.export",
       "requestSchemas": {},
       "evidence": "src/routes/audit.ts#getExportByExportId",
       "parse": "none"
@@ -801,6 +850,7 @@
       "module": "supauth-audit",
       "controller": "AuditController",
       "handler": "getExportByExportIdDownload",
+      "permission": "audit.export",
       "requestSchemas": {},
       "evidence": "src/routes/audit.ts#getExportByExportIdDownload",
       "parse": "none"
@@ -811,6 +861,7 @@
       "module": "supauth-audit",
       "controller": "AuditController",
       "handler": "getIntegrity",
+      "permission": "audit.read",
       "requestSchemas": {},
       "evidence": "src/routes/audit.ts#getIntegrity",
       "parse": "none"
@@ -821,6 +872,7 @@
       "module": "supauth-auth-config",
       "controller": "AuthConfigController",
       "handler": "getRoot",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#getRoot",
       "parse": "none"
@@ -831,6 +883,7 @@
       "module": "supauth-auth-config",
       "controller": "AuthConfigController",
       "handler": "getRuntimeConsistency",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#getRuntimeConsistency",
       "parse": "none"
@@ -841,6 +894,7 @@
       "module": "supauth-auth-hook-admin",
       "controller": "AuthHookAdminController",
       "handler": "getBeforeUserCreatedStatus",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/auth-hooks.ts#getBeforeUserCreatedStatus",
       "parse": "none"
@@ -851,6 +905,7 @@
       "module": "supauth-auth-hook-admin",
       "controller": "AuthHookAdminController",
       "handler": "getCustomAccessTokenConfig",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/auth-hooks.ts#getCustomAccessTokenConfig",
       "parse": "none"
@@ -861,6 +916,7 @@
       "module": "supauth-auth-hook-admin",
       "controller": "AuthHookAdminController",
       "handler": "getCustomAccessTokenPolicy",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/auth-hooks.ts#getCustomAccessTokenPolicy",
       "parse": "none"
@@ -871,6 +927,7 @@
       "module": "supauth-auth-hook-admin",
       "controller": "AuthHookAdminController",
       "handler": "getCustomAccessTokenStatus",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/auth-hooks.ts#getCustomAccessTokenStatus",
       "parse": "none"
@@ -881,6 +938,7 @@
       "module": "supauth-auth-hook-admin",
       "controller": "AuthHookAdminController",
       "handler": "getRegistrationGuide",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/auth-hooks.ts#getRegistrationGuide",
       "parse": "none"
@@ -911,6 +969,7 @@
       "module": "supauth-capability",
       "controller": "CapabilityController",
       "handler": "getCapabilities",
+      "permission": "tenant_config.read",
       "requestSchemas": {},
       "evidence": "src/routes/capabilities.ts#getCapabilities",
       "parse": "none"
@@ -921,6 +980,7 @@
       "module": "supauth-compatibility",
       "controller": "CompatibilityController",
       "handler": "getSupabase",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/routes/compatibility.ts#getSupabase",
       "parse": "none"
@@ -931,6 +991,7 @@
       "module": "supauth-connector",
       "controller": "ConnectorController",
       "handler": "getRoot",
+      "permission": "connectors.read",
       "requestSchemas": {},
       "evidence": "src/routes/connectors.ts#getRoot",
       "parse": "none"
@@ -941,6 +1002,7 @@
       "module": "supauth-connector",
       "controller": "ConnectorController",
       "handler": "getByConnectorId",
+      "permission": "connectors.read",
       "requestSchemas": {},
       "evidence": "src/routes/connectors.ts#getByConnectorId",
       "parse": "none"
@@ -951,6 +1013,7 @@
       "module": "supauth-connector",
       "controller": "ConnectorController",
       "handler": "getByConnectorIdAuthorizationUri",
+      "permission": "connectors.read",
       "requestSchemas": {},
       "evidence": "src/routes/connectors.ts#getByConnectorIdAuthorizationUri",
       "parse": "none"
@@ -961,6 +1024,7 @@
       "module": "supauth-connector",
       "controller": "ConnectorController",
       "handler": "getFactories",
+      "permission": "connectors.read",
       "requestSchemas": {},
       "evidence": "src/routes/connectors.ts#getFactories",
       "parse": "none"
@@ -971,6 +1035,7 @@
       "module": "supauth-consent",
       "controller": "ConsentController",
       "handler": "getRoot",
+      "permission": "consents.read",
       "requestSchemas": {},
       "evidence": "src/routes/consents.ts#getRoot",
       "parse": "none"
@@ -981,6 +1046,7 @@
       "module": "supauth-consent",
       "controller": "ConsentController",
       "handler": "getApplicationByApplicationId",
+      "permission": "consents.read",
       "requestSchemas": {},
       "evidence": "src/routes/consents.ts#getApplicationByApplicationId",
       "parse": "none"
@@ -991,6 +1057,7 @@
       "module": "supauth-consent",
       "controller": "ConsentController",
       "handler": "getCheck",
+      "permission": "consents.read",
       "requestSchemas": {},
       "evidence": "src/routes/consents.ts#getCheck",
       "parse": "none"
@@ -1001,6 +1068,7 @@
       "module": "supauth-consent",
       "controller": "ConsentController",
       "handler": "getUserByUserIdAll",
+      "permission": "consents.read",
       "requestSchemas": {},
       "evidence": "src/routes/consents.ts#getUserByUserIdAll",
       "parse": "none"
@@ -1011,6 +1079,7 @@
       "module": "supauth-enterprise-sso",
       "controller": "EnterpriseSSOController",
       "handler": "getRoot",
+      "permission": "connectors.read",
       "requestSchemas": {},
       "evidence": "src/routes/enterprise-sso.ts#getRoot",
       "parse": "none"
@@ -1021,6 +1090,7 @@
       "module": "supauth-enterprise-sso",
       "controller": "EnterpriseSSOController",
       "handler": "getById",
+      "permission": "connectors.read",
       "requestSchemas": {},
       "evidence": "src/routes/enterprise-sso.ts#getById",
       "parse": "none"
@@ -1031,6 +1101,7 @@
       "module": "supauth-enterprise-sso",
       "controller": "EnterpriseSSOController",
       "handler": "getDomainByDomain",
+      "permission": "connectors.read",
       "requestSchemas": {},
       "evidence": "src/routes/enterprise-sso.ts#getDomainByDomain",
       "parse": "none"
@@ -1051,6 +1122,7 @@
       "module": "supauth-my-account",
       "controller": "MyAccountController",
       "handler": "getGrants",
+      "permission": "account_center.read",
       "requestSchemas": {},
       "evidence": "src/routes/my-account.ts#getGrants",
       "parse": "none"
@@ -1061,6 +1133,7 @@
       "module": "supauth-my-account",
       "controller": "MyAccountController",
       "handler": "getProfile",
+      "permission": "account_center.read",
       "requestSchemas": {},
       "evidence": "src/routes/my-account.ts#getProfile",
       "parse": "none"
@@ -1071,6 +1144,7 @@
       "module": "supauth-my-account",
       "controller": "MyAccountController",
       "handler": "getSessions",
+      "permission": "account_center.read",
       "requestSchemas": {},
       "evidence": "src/routes/my-account.ts#getSessions",
       "parse": "none"
@@ -1081,6 +1155,7 @@
       "module": "supauth-org-template",
       "controller": "OrgTemplateController",
       "handler": "getRoot",
+      "permission": "organizations.read",
       "requestSchemas": {},
       "evidence": "src/routes/org-templates.ts#getRoot",
       "parse": "none"
@@ -1091,6 +1166,7 @@
       "module": "supauth-org-template",
       "controller": "OrgTemplateController",
       "handler": "getByTemplateId",
+      "permission": "organizations.read",
       "requestSchemas": {},
       "evidence": "src/routes/org-templates.ts#getByTemplateId",
       "parse": "none"
@@ -1101,6 +1177,7 @@
       "module": "supauth-org-template",
       "controller": "OrgTemplateController",
       "handler": "getDefault",
+      "permission": "organizations.read",
       "requestSchemas": {},
       "evidence": "src/routes/org-templates.ts#getDefault",
       "parse": "none"
@@ -1111,6 +1188,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "getRoot",
+      "permission": "organizations.read",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#getRoot",
       "parse": "none"
@@ -1121,6 +1199,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "getByOrgId",
+      "permission": "organizations.read",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#getByOrgId",
       "parse": "none"
@@ -1131,6 +1210,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "getByOrgIdApplications",
+      "permission": "organizations.read",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#getByOrgIdApplications",
       "parse": "none"
@@ -1141,6 +1221,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "getByOrgIdBranding",
+      "permission": "organizations.read",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#getByOrgIdBranding",
       "parse": "none"
@@ -1151,6 +1232,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "getByOrgIdInvitations",
+      "permission": "organizations.read",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#getByOrgIdInvitations",
       "parse": "none"
@@ -1161,6 +1243,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "getByOrgIdJit",
+      "permission": "organizations.read",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#getByOrgIdJit",
       "parse": "none"
@@ -1171,6 +1254,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "getByOrgIdMembers",
+      "permission": "organizations.read",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#getByOrgIdMembers",
       "parse": "none"
@@ -1181,6 +1265,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "getByOrgIdMfaPolicy",
+      "permission": "organizations.read",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#getByOrgIdMfaPolicy",
       "parse": "none"
@@ -1191,6 +1276,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "getByOrgIdRoles",
+      "permission": "organizations.read",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#getByOrgIdRoles",
       "parse": "none"
@@ -1201,6 +1287,7 @@
       "module": "supauth-passkey",
       "controller": "PasskeyController",
       "handler": "getByUserId",
+      "permission": "account_center.read",
       "requestSchemas": {},
       "evidence": "src/routes/passkeys.ts#getByUserId",
       "parse": "none"
@@ -1211,6 +1298,7 @@
       "module": "supauth-health",
       "controller": "HealthController",
       "handler": "getProject",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/routes/health.ts#getProject",
       "parse": "none"
@@ -1221,6 +1309,7 @@
       "module": "supauth-provisioning",
       "controller": "ProvisioningController",
       "handler": "getByProjectRef",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/routes/provisioning.ts#getByProjectRef",
       "parse": "none"
@@ -1391,6 +1480,7 @@
       "module": "supauth-rbac-bridge",
       "controller": "RbacBridgeController",
       "handler": "getCompatibilityHelper",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/routes/rbac-bridge.ts#getCompatibilityHelper",
       "parse": "none"
@@ -1401,6 +1491,7 @@
       "module": "supauth-rbac-bridge",
       "controller": "RbacBridgeController",
       "handler": "getDefaultPolicy",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/routes/rbac-bridge.ts#getDefaultPolicy",
       "parse": "none"
@@ -1411,6 +1502,7 @@
       "module": "supauth-resource",
       "controller": "ResourceController",
       "handler": "getRoot",
+      "permission": "api_resources.read",
       "requestSchemas": {},
       "evidence": "src/routes/resources.ts#getRoot",
       "parse": "none"
@@ -1421,6 +1513,7 @@
       "module": "supauth-resource",
       "controller": "ResourceController",
       "handler": "getByResourceId",
+      "permission": "api_resources.read",
       "requestSchemas": {},
       "evidence": "src/routes/resources.ts#getByResourceId",
       "parse": "none"
@@ -1431,6 +1524,7 @@
       "module": "supauth-resource",
       "controller": "ResourceController",
       "handler": "getByResourceIdApplications",
+      "permission": "api_resources.read",
       "requestSchemas": {},
       "evidence": "src/routes/resources.ts#getByResourceIdApplications",
       "parse": "none"
@@ -1441,6 +1535,7 @@
       "module": "supauth-role",
       "controller": "RoleController",
       "handler": "getRoot",
+      "permission": "roles.read",
       "requestSchemas": {},
       "evidence": "src/routes/roles.ts#getRoot",
       "parse": "none"
@@ -1451,6 +1546,7 @@
       "module": "supauth-role",
       "controller": "RoleController",
       "handler": "getByRoleId",
+      "permission": "roles.read",
       "requestSchemas": {},
       "evidence": "src/routes/roles.ts#getByRoleId",
       "parse": "none"
@@ -1461,6 +1557,7 @@
       "module": "supauth-role",
       "controller": "RoleController",
       "handler": "getByRoleIdAssign",
+      "permission": "roles.read",
       "requestSchemas": {},
       "evidence": "src/routes/roles.ts#getByRoleIdAssign",
       "parse": "none"
@@ -1471,6 +1568,7 @@
       "module": "supauth-role",
       "controller": "RoleController",
       "handler": "getByRoleIdPermissions",
+      "permission": "roles.read",
       "requestSchemas": {},
       "evidence": "src/routes/roles.ts#getByRoleIdPermissions",
       "parse": "none"
@@ -1481,6 +1579,7 @@
       "module": "supauth-route-gate",
       "controller": "RouteGateController",
       "handler": "getRoot",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/routes/route-gate.ts#getRoot",
       "parse": "none"
@@ -1491,6 +1590,7 @@
       "module": "supauth-route-gate",
       "controller": "RouteGateController",
       "handler": "getRoutes",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/routes/route-gate.ts#getRoutes",
       "parse": "none"
@@ -1541,6 +1641,7 @@
       "module": "supauth-security-config",
       "controller": "SecurityConfigController",
       "handler": "getRoot",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/security-config.ts#getRoot",
       "parse": "none"
@@ -1551,6 +1652,7 @@
       "module": "supauth-security-config",
       "controller": "SecurityConfigController",
       "handler": "getHeadersPolicy",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/security-config.ts#getHeadersPolicy",
       "parse": "none"
@@ -1561,6 +1663,7 @@
       "module": "supauth-security-config",
       "controller": "SecurityConfigController",
       "handler": "getStatus",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/security-config.ts#getStatus",
       "parse": "none"
@@ -1571,6 +1674,7 @@
       "module": "supauth-sie",
       "controller": "SieController",
       "handler": "getRoot",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#getRoot",
       "parse": "none"
@@ -1581,6 +1685,7 @@
       "module": "supauth-sie",
       "controller": "SieController",
       "handler": "getCustomUiAssets",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#getCustomUiAssets",
       "parse": "none"
@@ -1591,6 +1696,7 @@
       "module": "supauth-sie",
       "controller": "SieController",
       "handler": "getLegal",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#getLegal",
       "parse": "none"
@@ -1601,6 +1707,7 @@
       "module": "supauth-sie",
       "controller": "SieController",
       "handler": "getResolve",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#getResolve",
       "parse": "none"
@@ -1611,6 +1718,7 @@
       "module": "supauth-sie",
       "controller": "SieController",
       "handler": "getTheme",
+      "permission": "security.read",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#getTheme",
       "parse": "none"
@@ -1621,6 +1729,7 @@
       "module": "supauth-storage",
       "controller": "StorageController",
       "handler": "getBrandingByAssetType",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/storage/index.ts#getBrandingByAssetType",
       "parse": "none"
@@ -1631,6 +1740,7 @@
       "module": "supauth-storage",
       "controller": "StorageController",
       "handler": "getBuckets",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/storage/index.ts#getBuckets",
       "parse": "none"
@@ -1641,6 +1751,7 @@
       "module": "supauth-storage",
       "controller": "StorageController",
       "handler": "getSignUrlByBucketIdWildcard",
+      "permission": "operations.read",
       "requestSchemas": {},
       "evidence": "src/storage/index.ts#getSignUrlByBucketIdWildcard",
       "parse": "none"
@@ -1651,6 +1762,7 @@
       "module": "supauth-tenant-config",
       "controller": "TenantConfigController",
       "handler": "getRoot",
+      "permission": "tenant_config.read",
       "requestSchemas": {},
       "evidence": "src/routes/tenant-config.ts#getRoot",
       "parse": "none"
@@ -1661,6 +1773,7 @@
       "module": "supauth-tenant-config",
       "controller": "TenantConfigController",
       "handler": "getByTypeByKey",
+      "permission": "tenant_config.read",
       "requestSchemas": {},
       "evidence": "src/routes/tenant-config.ts#getByTypeByKey",
       "parse": "none"
@@ -1671,6 +1784,7 @@
       "module": "supauth-tenant",
       "controller": "TenantController",
       "handler": "getInvitations",
+      "permission": "tenant.members.read",
       "requestSchemas": {},
       "evidence": "src/routes/tenant.ts#getInvitations",
       "parse": "none"
@@ -1681,6 +1795,7 @@
       "module": "supauth-tenant",
       "controller": "TenantController",
       "handler": "getMembers",
+      "permission": "tenant.members.read",
       "requestSchemas": {},
       "evidence": "src/routes/tenant.ts#getMembers",
       "parse": "none"
@@ -1691,6 +1806,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "getRoot",
+      "permission": "users.read",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#getRoot",
       "parse": "none"
@@ -1701,6 +1817,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "getByUserId",
+      "permission": "users.read",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#getByUserId",
       "parse": "none"
@@ -1711,6 +1828,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "getByUserIdGrants",
+      "permission": "users.read",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#getByUserIdGrants",
       "parse": "none"
@@ -1721,6 +1839,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "getByUserIdLogs",
+      "permission": "users.read",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#getByUserIdLogs",
       "parse": "none"
@@ -1731,6 +1850,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "getByUserIdOrganizations",
+      "permission": "users.read",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#getByUserIdOrganizations",
       "parse": "none"
@@ -1741,6 +1861,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "getByUserIdPermissions",
+      "permission": "users.read",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#getByUserIdPermissions",
       "parse": "none"
@@ -1751,6 +1872,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "getByUserIdRoles",
+      "permission": "users.read",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#getByUserIdRoles",
       "parse": "none"
@@ -1761,6 +1883,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "getByUserIdSessions",
+      "permission": "users.read",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#getByUserIdSessions",
       "parse": "none"
@@ -1771,6 +1894,7 @@
       "module": "supauth-webhook",
       "controller": "WebhookController",
       "handler": "getRoot",
+      "permission": "webhooks.read",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#getRoot",
       "parse": "none"
@@ -1781,6 +1905,7 @@
       "module": "supauth-webhook",
       "controller": "WebhookController",
       "handler": "getByWebhookId",
+      "permission": "webhooks.read",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#getByWebhookId",
       "parse": "none"
@@ -1791,6 +1916,7 @@
       "module": "supauth-webhook",
       "controller": "WebhookController",
       "handler": "getByWebhookIdDeliveries",
+      "permission": "webhooks.read",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#getByWebhookIdDeliveries",
       "parse": "none"
@@ -1801,6 +1927,7 @@
       "module": "supauth-webhook",
       "controller": "WebhookController",
       "handler": "getByWebhookIdDeliveriesByDeliveryId",
+      "permission": "webhooks.read",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#getByWebhookIdDeliveriesByDeliveryId",
       "parse": "none"
@@ -1811,6 +1938,7 @@
       "module": "supauth-webhook",
       "controller": "WebhookController",
       "handler": "getByWebhookIdLogs",
+      "permission": "webhooks.read",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#getByWebhookIdLogs",
       "parse": "none"
@@ -1821,6 +1949,7 @@
       "module": "supauth-webhook",
       "controller": "WebhookController",
       "handler": "getByWebhookIdMetrics",
+      "permission": "webhooks.read",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#getByWebhookIdMetrics",
       "parse": "none"
@@ -1831,6 +1960,7 @@
       "module": "supauth-webhook",
       "controller": "WebhookController",
       "handler": "getEvents",
+      "permission": "webhooks.read",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#getEvents",
       "parse": "none"
@@ -1841,6 +1971,7 @@
       "module": "supauth-auth-config",
       "controller": "AuthConfigController",
       "handler": "patchRoot",
+      "permission": "security.manage",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#patchRoot",
       "parse": "none"
@@ -1851,6 +1982,7 @@
       "module": "supauth-auth-hook-admin",
       "controller": "AuthHookAdminController",
       "handler": "patchCustomAccessTokenConfig",
+      "permission": "security.manage",
       "requestSchemas": {},
       "evidence": "src/routes/auth-hooks.ts#patchCustomAccessTokenConfig",
       "parse": "none"
@@ -1861,6 +1993,7 @@
       "module": "supauth-connector",
       "controller": "ConnectorController",
       "handler": "patchByConnectorId",
+      "permission": "connectors.manage",
       "requestSchemas": {},
       "evidence": "src/routes/connectors.ts#patchByConnectorId",
       "parse": "none"
@@ -1871,6 +2004,7 @@
       "module": "supauth-my-account",
       "controller": "MyAccountController",
       "handler": "patchProfile",
+      "permission": "account_center.manage",
       "requestSchemas": {},
       "evidence": "src/routes/my-account.ts#patchProfile",
       "parse": "none"
@@ -1881,6 +2015,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "patchByOrgIdMembersByUserId",
+      "permission": "organizations.members.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#patchByOrgIdMembersByUserId",
       "parse": "none"
@@ -1921,6 +2056,7 @@
       "module": "supauth-tenant",
       "controller": "TenantController",
       "handler": "patchMembersByMemberId",
+      "permission": "tenant.members.manage",
       "requestSchemas": {},
       "evidence": "src/routes/tenant.ts#patchMembersByMemberId",
       "parse": "none"
@@ -1931,6 +2067,7 @@
       "module": "supauth-account-provisioning",
       "controller": "AccountProvisioningController",
       "handler": "postImport",
+      "permission": "account_center.manage",
       "requestSchemas": {},
       "evidence": "src/routes/account-provisioning.ts#postImport",
       "parse": "none"
@@ -1941,6 +2078,7 @@
       "module": "supauth-account-provisioning",
       "controller": "AccountProvisioningController",
       "handler": "postSync",
+      "permission": "account_center.manage",
       "requestSchemas": {},
       "evidence": "src/routes/account-provisioning.ts#postSync",
       "parse": "none"
@@ -1951,6 +2089,7 @@
       "module": "supauth-account-provisioning",
       "controller": "AccountProvisioningController",
       "handler": "postSyncReconcile",
+      "permission": "account_center.manage",
       "requestSchemas": {},
       "evidence": "src/routes/account-provisioning.ts#postSyncReconcile",
       "parse": "none"
@@ -1961,6 +2100,7 @@
       "module": "supauth-admin-tool",
       "controller": "AdminToolController",
       "handler": "postAuthorizationCompiler",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/admin-tools.ts#postAuthorizationCompiler",
       "parse": "none"
@@ -1971,6 +2111,7 @@
       "module": "supauth-admin-tool",
       "controller": "AdminToolController",
       "handler": "postRlsMigration",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/admin-tools.ts#postRlsMigration",
       "parse": "none"
@@ -1981,6 +2122,7 @@
       "module": "supauth-api-version",
       "controller": "ApiVersionController",
       "handler": "postRoot",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/api-versions.ts#postRoot",
       "parse": "none"
@@ -1991,6 +2133,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "postRoot",
+      "permission": "applications.manage",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#postRoot",
       "parse": "none"
@@ -2001,6 +2144,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "postByAppIdBindings",
+      "permission": "applications.manage",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#postByAppIdBindings",
       "parse": "none"
@@ -2011,6 +2155,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "postByAppIdRotateSecret",
+      "permission": "applications.manage",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#postByAppIdRotateSecret",
       "parse": "none"
@@ -2021,6 +2166,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "postByAppIdSecrets",
+      "permission": "applications.manage",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#postByAppIdSecrets",
       "parse": "none"
@@ -2031,6 +2177,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "postByAppIdSecretsBySecretIdDisable",
+      "permission": "applications.manage",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#postByAppIdSecretsBySecretIdDisable",
       "parse": "none"
@@ -2041,6 +2188,7 @@
       "module": "supauth-audit",
       "controller": "AuditController",
       "handler": "postExport",
+      "permission": "audit.export",
       "requestSchemas": {},
       "evidence": "src/routes/audit.ts#postExport",
       "parse": "none"
@@ -2061,6 +2209,7 @@
       "module": "supauth-auth-hook-admin",
       "controller": "AuthHookAdminController",
       "handler": "postBeforeUserCreatedVerify",
+      "permission": "security.manage",
       "requestSchemas": {},
       "evidence": "src/routes/auth-hooks.ts#postBeforeUserCreatedVerify",
       "parse": "none"
@@ -2081,6 +2230,7 @@
       "module": "supauth-auth-hook-admin",
       "controller": "AuthHookAdminController",
       "handler": "postCustomAccessTokenVerify",
+      "permission": "security.manage",
       "requestSchemas": {},
       "evidence": "src/routes/auth-hooks.ts#postCustomAccessTokenVerify",
       "parse": "none"
@@ -2111,6 +2261,7 @@
       "module": "supauth-connector",
       "controller": "ConnectorController",
       "handler": "postByConnectorIdTest",
+      "permission": "connectors.manage",
       "requestSchemas": {},
       "evidence": "src/routes/connectors.ts#postByConnectorIdTest",
       "parse": "none"
@@ -2121,6 +2272,7 @@
       "module": "supauth-connector",
       "controller": "ConnectorController",
       "handler": "postFromFactoryByFactoryId",
+      "permission": "connectors.manage",
       "requestSchemas": {},
       "evidence": "src/routes/connectors.ts#postFromFactoryByFactoryId",
       "parse": "none"
@@ -2131,6 +2283,7 @@
       "module": "supauth-consent",
       "controller": "ConsentController",
       "handler": "postDecision",
+      "permission": "consents.manage",
       "requestSchemas": {},
       "evidence": "src/routes/consents.ts#postDecision",
       "parse": "none"
@@ -2141,6 +2294,7 @@
       "module": "supauth-enterprise-sso",
       "controller": "EnterpriseSSOController",
       "handler": "postRoot",
+      "permission": "connectors.manage",
       "requestSchemas": {},
       "evidence": "src/routes/enterprise-sso.ts#postRoot",
       "parse": "none"
@@ -2151,6 +2305,7 @@
       "module": "supauth-my-account",
       "controller": "MyAccountController",
       "handler": "postSessionsBySessionIdRevoke",
+      "permission": "account_center.manage",
       "requestSchemas": {},
       "evidence": "src/routes/my-account.ts#postSessionsBySessionIdRevoke",
       "parse": "none"
@@ -2161,6 +2316,7 @@
       "module": "supauth-org-template",
       "controller": "OrgTemplateController",
       "handler": "postRoot",
+      "permission": "organizations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/org-templates.ts#postRoot",
       "parse": "none"
@@ -2171,6 +2327,7 @@
       "module": "supauth-org-template",
       "controller": "OrgTemplateController",
       "handler": "postByTemplateIdInstantiate",
+      "permission": "organizations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/org-templates.ts#postByTemplateIdInstantiate",
       "parse": "none"
@@ -2181,6 +2338,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "postRoot",
+      "permission": "organizations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#postRoot",
       "parse": "none"
@@ -2191,6 +2349,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "postByOrgIdInvitations",
+      "permission": "organizations.members.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#postByOrgIdInvitations",
       "parse": "none"
@@ -2201,6 +2360,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "postByOrgIdInvitationsByInvitationIdByAction",
+      "permission": "organizations.members.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#postByOrgIdInvitationsByInvitationIdByAction",
       "parse": "none"
@@ -2221,6 +2381,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "postByOrgIdMembers",
+      "permission": "organizations.members.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#postByOrgIdMembers",
       "parse": "none"
@@ -2231,6 +2392,7 @@
       "module": "supauth-provisioning",
       "controller": "ProvisioningController",
       "handler": "postByProjectRefReconcile",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/provisioning.ts#postByProjectRefReconcile",
       "parse": "none"
@@ -2241,6 +2403,7 @@
       "module": "supauth-provisioning",
       "controller": "ProvisioningController",
       "handler": "postByProjectRefRollback",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/provisioning.ts#postByProjectRefRollback",
       "parse": "none"
@@ -2331,6 +2494,7 @@
       "module": "supauth-rbac-bridge",
       "controller": "RbacBridgeController",
       "handler": "postDryRun",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/rbac-bridge.ts#postDryRun",
       "parse": "none"
@@ -2341,6 +2505,7 @@
       "module": "supauth-rbac-bridge",
       "controller": "RbacBridgeController",
       "handler": "postImport",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/rbac-bridge.ts#postImport",
       "parse": "none"
@@ -2351,6 +2516,7 @@
       "module": "supauth-resource",
       "controller": "ResourceController",
       "handler": "postRoot",
+      "permission": "api_resources.manage",
       "requestSchemas": {},
       "evidence": "src/routes/resources.ts#postRoot",
       "parse": "none"
@@ -2361,6 +2527,7 @@
       "module": "supauth-resource",
       "controller": "ResourceController",
       "handler": "postByResourceIdScopes",
+      "permission": "api_resources.manage",
       "requestSchemas": {},
       "evidence": "src/routes/resources.ts#postByResourceIdScopes",
       "parse": "none"
@@ -2371,6 +2538,7 @@
       "module": "supauth-role",
       "controller": "RoleController",
       "handler": "postRoot",
+      "permission": "roles.manage",
       "requestSchemas": {},
       "evidence": "src/routes/roles.ts#postRoot",
       "parse": "none"
@@ -2381,6 +2549,7 @@
       "module": "supauth-role",
       "controller": "RoleController",
       "handler": "postByRoleIdAssign",
+      "permission": "roles.manage",
       "requestSchemas": {},
       "evidence": "src/routes/roles.ts#postByRoleIdAssign",
       "parse": "none"
@@ -2391,6 +2560,7 @@
       "module": "supauth-role",
       "controller": "RoleController",
       "handler": "postByRoleIdPermissions",
+      "permission": "roles.manage",
       "requestSchemas": {},
       "evidence": "src/routes/roles.ts#postByRoleIdPermissions",
       "parse": "none"
@@ -2401,6 +2571,7 @@
       "module": "supauth-sie",
       "controller": "SieController",
       "handler": "postCustomUiAssets",
+      "permission": "security.manage",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#postCustomUiAssets",
       "parse": "none"
@@ -2411,6 +2582,7 @@
       "module": "supauth-storage",
       "controller": "StorageController",
       "handler": "postAvatarByUserId",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/storage/index.ts#postAvatarByUserId",
       "parse": "none"
@@ -2421,6 +2593,7 @@
       "module": "supauth-storage",
       "controller": "StorageController",
       "handler": "postBrandingByAssetType",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/storage/index.ts#postBrandingByAssetType",
       "parse": "none"
@@ -2431,6 +2604,7 @@
       "module": "supauth-storage",
       "controller": "StorageController",
       "handler": "postBucketsByBucketId",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/storage/index.ts#postBucketsByBucketId",
       "parse": "none"
@@ -2441,6 +2615,7 @@
       "module": "supauth-storage",
       "controller": "StorageController",
       "handler": "postUploadByBucketIdWildcard",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/storage/index.ts#postUploadByBucketIdWildcard",
       "parse": "none"
@@ -2451,6 +2626,7 @@
       "module": "supauth-sync",
       "controller": "SyncController",
       "handler": "postOrgByOrgId",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/sync.ts#postOrgByOrgId",
       "parse": "none"
@@ -2461,6 +2637,7 @@
       "module": "supauth-sync",
       "controller": "SyncController",
       "handler": "postUserByUserId",
+      "permission": "operations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/sync.ts#postUserByUserId",
       "parse": "none"
@@ -2471,6 +2648,7 @@
       "module": "supauth-tenant-config",
       "controller": "TenantConfigController",
       "handler": "postDomainByDomainCheck",
+      "permission": "tenant_config.manage",
       "requestSchemas": {},
       "evidence": "src/routes/tenant-config.ts#postDomainByDomainCheck",
       "parse": "none"
@@ -2481,6 +2659,7 @@
       "module": "supauth-tenant",
       "controller": "TenantController",
       "handler": "postInvitations",
+      "permission": "tenant.members.manage",
       "requestSchemas": {},
       "evidence": "src/routes/tenant.ts#postInvitations",
       "parse": "none"
@@ -2491,6 +2670,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "postRoot",
+      "permission": "users.manage",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#postRoot",
       "parse": "none"
@@ -2501,6 +2681,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "postByUserIdActionLink",
+      "permission": "users.manage",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#postByUserIdActionLink",
       "parse": "none"
@@ -2511,6 +2692,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "postByUserIdMfaByFactorIdReset",
+      "permission": "users.manage",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#postByUserIdMfaByFactorIdReset",
       "parse": "none"
@@ -2521,6 +2703,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "postByUserIdSessions",
+      "permission": "users.manage",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#postByUserIdSessions",
       "parse": "none"
@@ -2531,6 +2714,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "postByUserIdSessionsBySessionIdRevoke",
+      "permission": "users.manage",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#postByUserIdSessionsBySessionIdRevoke",
       "parse": "none"
@@ -2541,6 +2725,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "postByUserIdSuspend",
+      "permission": "users.manage",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#postByUserIdSuspend",
       "parse": "none"
@@ -2551,6 +2736,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "postByUserIdUnsuspend",
+      "permission": "users.manage",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#postByUserIdUnsuspend",
       "parse": "none"
@@ -2561,6 +2747,7 @@
       "module": "supauth-webhook",
       "controller": "WebhookController",
       "handler": "postRoot",
+      "permission": "webhooks.manage",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#postRoot",
       "parse": "none"
@@ -2571,6 +2758,7 @@
       "module": "supauth-webhook",
       "controller": "WebhookController",
       "handler": "postByWebhookIdDeliveriesByDeliveryIdReplay",
+      "permission": "webhooks.replay",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#postByWebhookIdDeliveriesByDeliveryIdReplay",
       "parse": "none"
@@ -2581,6 +2769,7 @@
       "module": "supauth-webhook",
       "controller": "WebhookController",
       "handler": "postByWebhookIdRotateSecret",
+      "permission": "webhooks.manage",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#postByWebhookIdRotateSecret",
       "parse": "none"
@@ -2591,6 +2780,7 @@
       "module": "supauth-webhook",
       "controller": "WebhookController",
       "handler": "postByWebhookIdTest",
+      "permission": "webhooks.manage",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#postByWebhookIdTest",
       "parse": "none"
@@ -2601,6 +2791,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "putByAppId",
+      "permission": "applications.manage",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#putByAppId",
       "parse": "none"
@@ -2611,6 +2802,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "putByAppIdAccessControl",
+      "permission": "applications.manage",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#putByAppIdAccessControl",
       "parse": "none"
@@ -2621,6 +2813,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "putByAppIdConsent",
+      "permission": "applications.manage",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#putByAppIdConsent",
       "parse": "none"
@@ -2631,6 +2824,7 @@
       "module": "supauth-application",
       "controller": "ApplicationController",
       "handler": "putByAppIdSignInExperience",
+      "permission": "applications.manage",
       "requestSchemas": {},
       "evidence": "src/routes/applications.ts#putByAppIdSignInExperience",
       "parse": "none"
@@ -2641,6 +2835,7 @@
       "module": "supauth-auth-hook-admin",
       "controller": "AuthHookAdminController",
       "handler": "putCustomAccessTokenPolicy",
+      "permission": "security.manage",
       "requestSchemas": {},
       "evidence": "src/routes/auth-hooks.ts#putCustomAccessTokenPolicy",
       "parse": "none"
@@ -2651,6 +2846,7 @@
       "module": "supauth-connector",
       "controller": "ConnectorController",
       "handler": "putFactoriesByFactoryId",
+      "permission": "connectors.manage",
       "requestSchemas": {},
       "evidence": "src/routes/connectors.ts#putFactoriesByFactoryId",
       "parse": "none"
@@ -2661,6 +2857,7 @@
       "module": "supauth-enterprise-sso",
       "controller": "EnterpriseSSOController",
       "handler": "putById",
+      "permission": "connectors.manage",
       "requestSchemas": {},
       "evidence": "src/routes/enterprise-sso.ts#putById",
       "parse": "none"
@@ -2671,6 +2868,7 @@
       "module": "supauth-org-template",
       "controller": "OrgTemplateController",
       "handler": "putByTemplateId",
+      "permission": "organizations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/org-templates.ts#putByTemplateId",
       "parse": "none"
@@ -2681,6 +2879,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "putByOrgId",
+      "permission": "organizations.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#putByOrgId",
       "parse": "none"
@@ -2691,6 +2890,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "putByOrgIdApplicationsByAppId",
+      "permission": "organizations.settings.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#putByOrgIdApplicationsByAppId",
       "parse": "none"
@@ -2701,6 +2901,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "putByOrgIdBranding",
+      "permission": "organizations.settings.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#putByOrgIdBranding",
       "parse": "none"
@@ -2711,6 +2912,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "putByOrgIdJit",
+      "permission": "organizations.settings.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#putByOrgIdJit",
       "parse": "none"
@@ -2721,6 +2923,7 @@
       "module": "supauth-organization",
       "controller": "OrganizationController",
       "handler": "putByOrgIdMfaPolicy",
+      "permission": "organizations.settings.manage",
       "requestSchemas": {},
       "evidence": "src/routes/organizations.ts#putByOrgIdMfaPolicy",
       "parse": "none"
@@ -2731,6 +2934,7 @@
       "module": "supauth-passkey",
       "controller": "PasskeyController",
       "handler": "putByPasskeyIdRename",
+      "permission": "account_center.manage",
       "requestSchemas": {},
       "evidence": "src/routes/passkeys.ts#putByPasskeyIdRename",
       "parse": "none"
@@ -2751,6 +2955,7 @@
       "module": "supauth-resource",
       "controller": "ResourceController",
       "handler": "putByResourceId",
+      "permission": "api_resources.manage",
       "requestSchemas": {},
       "evidence": "src/routes/resources.ts#putByResourceId",
       "parse": "none"
@@ -2761,6 +2966,7 @@
       "module": "supauth-resource",
       "controller": "ResourceController",
       "handler": "putByResourceIdScopesByScopeId",
+      "permission": "api_resources.manage",
       "requestSchemas": {},
       "evidence": "src/routes/resources.ts#putByResourceIdScopesByScopeId",
       "parse": "none"
@@ -2771,6 +2977,7 @@
       "module": "supauth-role",
       "controller": "RoleController",
       "handler": "putByRoleId",
+      "permission": "roles.manage",
       "requestSchemas": {},
       "evidence": "src/routes/roles.ts#putByRoleId",
       "parse": "none"
@@ -2781,6 +2988,7 @@
       "module": "supauth-security-config",
       "controller": "SecurityConfigController",
       "handler": "putRoot",
+      "permission": "security.manage",
       "requestSchemas": {},
       "evidence": "src/routes/security-config.ts#putRoot",
       "parse": "none"
@@ -2791,6 +2999,7 @@
       "module": "supauth-security-config",
       "controller": "SecurityConfigController",
       "handler": "putHeadersPolicy",
+      "permission": "security.manage",
       "requestSchemas": {},
       "evidence": "src/routes/security-config.ts#putHeadersPolicy",
       "parse": "none"
@@ -2801,6 +3010,7 @@
       "module": "supauth-sie",
       "controller": "SieController",
       "handler": "putRoot",
+      "permission": "security.manage",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#putRoot",
       "parse": "none"
@@ -2811,6 +3021,7 @@
       "module": "supauth-sie",
       "controller": "SieController",
       "handler": "putLegal",
+      "permission": "security.manage",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#putLegal",
       "parse": "none"
@@ -2821,6 +3032,7 @@
       "module": "supauth-sie",
       "controller": "SieController",
       "handler": "putTheme",
+      "permission": "security.manage",
       "requestSchemas": {},
       "evidence": "src/routes/sign-in-experience.ts#putTheme",
       "parse": "none"
@@ -2831,6 +3043,7 @@
       "module": "supauth-tenant-config",
       "controller": "TenantConfigController",
       "handler": "putByTypeByKey",
+      "permission": "tenant_config.manage",
       "requestSchemas": {},
       "evidence": "src/routes/tenant-config.ts#putByTypeByKey",
       "parse": "none"
@@ -2841,6 +3054,7 @@
       "module": "supauth-user",
       "controller": "UserController",
       "handler": "putByUserId",
+      "permission": "users.manage",
       "requestSchemas": {},
       "evidence": "src/routes/users.ts#putByUserId",
       "parse": "none"
@@ -2851,12 +3065,46 @@
       "module": "supauth-webhook",
       "controller": "WebhookController",
       "handler": "putByWebhookId",
+      "permission": "webhooks.manage",
       "requestSchemas": {},
       "evidence": "src/routes/webhooks.ts#putByWebhookId",
       "parse": "none"
     }
   ],
-  "permissions": [],
+  "permissions": [
+    "account_center.manage",
+    "account_center.read",
+    "api_resources.manage",
+    "api_resources.read",
+    "applications.manage",
+    "applications.read",
+    "audit.export",
+    "audit.read",
+    "audit.read_sensitive",
+    "connectors.manage",
+    "connectors.read",
+    "consents.manage",
+    "consents.read",
+    "operations.manage",
+    "operations.read",
+    "organizations.manage",
+    "organizations.members.manage",
+    "organizations.read",
+    "organizations.settings.manage",
+    "roles.manage",
+    "roles.read",
+    "security.manage",
+    "security.read",
+    "tenant.members.manage",
+    "tenant.members.read",
+    "tenant_config.manage",
+    "tenant_config.read",
+    "users.manage",
+    "users.read",
+    "webhooks.manage",
+    "webhooks.read",
+    "webhooks.replay"
+  ],
   "rpc": [],
   "events": [],
   "fixtures": [

@@ -9,6 +9,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Controller("/v1")
 export class CapabilityController {
   @Get("/capabilities", {
+    permission: "tenant_config.read",
     parse: 'none',
     effect: {
       required: true,

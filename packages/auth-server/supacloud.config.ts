@@ -23,6 +23,8 @@ export default defineSupacloudConfig({
   generateClient: false,
   generateOpenApi: false,
   generatePermissions: true,
+  // 历史管理端权限 token 使用点号形式，显式声明以保护已签发 Token 与 manifest digest。
+  permissions: { syntax: 'dot' },
   moduleBoundaryPreset: 'modular-monolith',
   typeSafety: {
     scanProductionSource: true,
