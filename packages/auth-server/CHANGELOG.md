@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.14.0](https://github.com/vibeunion/supauth/compare/auth-server-v0.13.0...auth-server-v0.14.0) (2026-12-10)
+
+
+### Features
+
+* **platform:** add identity analytics, B2B org loop, dark mode, MCP tooling, and security controls ([59149f9](https://github.com/vibeunion/supauth/commit/59149f990da4b0cdc4a8d6285caa05215f726cc0))
+
+
+### Miscellaneous Chores
+
+* **deps:** upgrade SupaCloud toolchain ([616d2fe](https://github.com/vibeunion/supauth/commit/616d2fed5eaa9e0495a41326e2b52828f84b3d31))
+* **deps:** upgrade SupaCloud toolchain to compiler 0.70 and elysia rc.6 ([583b5f5](https://github.com/vibeunion/supauth/commit/583b5f5d78aa21e255c9a6e74e1a3fbc3ad71e88))
+
 ## [0.13.0](https://github.com/vibeunion/supauth/compare/auth-server-v0.12.0...auth-server-v0.13.0) (2026-12-06)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/vibeunion/supauth/compare/shared-v0.11.0...shared-v0.12.0) (2026-12-10)
+
+
+### Features
+
+* **platform:** add identity analytics, B2B org loop, dark mode, MCP tooling, and security controls ([59149f9](https://github.com/vibeunion/supauth/commit/59149f990da4b0cdc4a8d6285caa05215f726cc0))
+
 ## [0.11.0](https://github.com/vibeunion/supauth/compare/shared-v0.10.0...shared-v0.11.0) (2026-12-06)
 
 

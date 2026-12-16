@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.14.0](https://github.com/vibeunion/supauth/compare/admin-console-v0.13.0...admin-console-v0.14.0) (2026-12-10)
+
+
+### Features
+
+* **platform:** add identity analytics, B2B org loop, dark mode, MCP tooling, and security controls ([59149f9](https://github.com/vibeunion/supauth/commit/59149f990da4b0cdc4a8d6285caa05215f726cc0))
+
+
+### Miscellaneous Chores
+
+* **admin:** upgrade SVAdmin to 0.142 with core 0.85 and adapt breaking changes ([8ff46e3](https://github.com/vibeunion/supauth/commit/8ff46e319bc0700d2a8f6ac58aaaa92ab38a33c1))
+* **deps:** upgrade SupaCloud toolchain ([616d2fe](https://github.com/vibeunion/supauth/commit/616d2fed5eaa9e0495a41326e2b52828f84b3d31))
+
 ## [0.13.0](https://github.com/vibeunion/supauth/compare/admin-console-v0.12.0...admin-console-v0.13.0) (2026-12-06)
 
 
