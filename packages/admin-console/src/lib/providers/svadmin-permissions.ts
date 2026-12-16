@@ -39,6 +39,7 @@ const ADMIN_PERMISSION_NAMES = Object.freeze([
 ]);
 
 const ADMIN_PERMISSION_NAME_SET = new Set(ADMIN_PERMISSION_NAMES);
+const KNOWN_GRANT_NAME_SET = new Set([...RAW_CATALOG_PERMISSION_NAMES, ...ADMIN_PERMISSION_NAMES]);
 
 export const ADMIN_PERMISSION_CATALOG: PermissionCatalog = Object.freeze({
   applicationId: ADMIN_PERMISSION_APPLICATION_ID,
@@ -94,7 +95,7 @@ export function buildAdminAccessMap(value: unknown): AdminAccessMap {
       : value['permissions'];
     for (const raw of rawGrants) {
       const trimmed = raw.trim();
-      if (trimmed && trimmed !== '*' && canonicalPermission(trimmed) !== null) {
+      if (trimmed && trimmed !== '*' && KNOWN_GRANT_NAME_SET.has(trimmed)) {
         record[trimmed] = true;
       }
     }

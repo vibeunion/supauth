@@ -125,8 +125,9 @@ describe('SVAdmin integration', () => {
       catalogVersion: ADMIN_PERMISSION_CATALOG_VERSION,
       permissions: ['roles:list', 'roles:show'],
     });
-    const accessMap = buildAdminAccessMap({ permissions: ['audit.read', 'roles:read'] });
+    const accessMap = buildAdminAccessMap({ permissions: ['audit.read', 'unknown:permission', 'roles:read'] });
     expect(accessMap['audit.read']).toBeUndefined();
+    expect(accessMap['unknown:permission']).toBeUndefined();
     expect(accessMap['audit:list']).toBeUndefined();
     expect(accessMap['roles:list']).toBe(true);
 
