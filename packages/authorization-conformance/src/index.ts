@@ -56,14 +56,19 @@ export interface PermissionCatalogConformanceInput {
 
 const PERMISSION_CATALOG_VERSION_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const PERMISSION_CATALOG_PERMISSION_PATTERN = /^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$/;
+const PERMISSION_CATALOG_APPLICATION_PATTERN = /^[^\s]{1,512}$/u;
 
 /** Validate an application-owned exact permission catalog before it reaches a resolver. */
 export function checkPermissionCatalog(
   catalog: PermissionCatalogConformanceInput,
 ): ConformanceReport {
   const violations: ConformanceViolation[] = [];
-  if (catalog.applicationId.trim() === '') {
-    violations.push({ rule: 'catalog_application', message: 'Permission catalog applicationId must be non-empty' });
+  if (typeof catalog.applicationId !== 'string'
+      || !PERMISSION_CATALOG_APPLICATION_PATTERN.test(catalog.applicationId)) {
+    violations.push({
+      rule: 'catalog_application',
+      message: 'Permission catalog applicationId must be a non-empty string without whitespace (max 512 characters)',
+    });
   }
   if (!PERMISSION_CATALOG_VERSION_PATTERN.test(catalog.version)) {
     violations.push({ rule: 'catalog_version', message: 'Permission catalog version must be a bounded identifier' });
@@ -83,6 +88,47 @@ export function checkPermissionCatalog(
       violations.push({ rule: 'catalog_permission_unique', message: `Duplicate catalog permission: ${permission}` });
     }
     seen.add(permission);
+  }
+  return report(violations);
+}
+
+async function permissionCatalogContentDigest(
+  catalog: PermissionCatalogConformanceInput,
+): Promise<string> {
+  const payload = JSON.stringify({
+    applicationId: catalog.applicationId,
+    version: catalog.version,
+    permissions: [...catalog.permissions].sort(),
+  });
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload));
+  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Validate catalog structure and verify that its declared SHA-256 digest matches
+ * its canonical contents (the same payload `permissionCatalogDigest` hashes in
+ * `@supauth/authorization-core`). Use this in CI when the catalog is bound to
+ * runtime context or UI projections; runtime resolution rejects mismatches as 503.
+ */
+export async function checkPermissionCatalogDigest(
+  catalog: PermissionCatalogConformanceInput,
+): Promise<ConformanceReport> {
+  const structure = checkPermissionCatalog(catalog);
+  if (!structure.passed) return structure;
+  const violations: ConformanceViolation[] = [];
+  if (catalog.digest === undefined) {
+    violations.push({
+      rule: 'catalog_digest_missing',
+      message: 'Permission catalog digest is required for digest consistency checks',
+    });
+    return report(violations);
+  }
+  const expected = await permissionCatalogContentDigest(catalog);
+  if (catalog.digest.toLowerCase() !== expected) {
+    violations.push({
+      rule: 'catalog_digest_mismatch',
+      message: 'Permission catalog digest does not match its contents',
+    });
   }
   return report(violations);
 }

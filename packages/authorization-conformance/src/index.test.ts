@@ -3,6 +3,7 @@ import {
   checkAuthorizationExplain,
   checkAuthorizationSql,
   checkPermissionCatalog,
+  checkPermissionCatalogDigest,
   REQUIRED_AUTHORIZATION_DENIAL_SCENARIOS,
   REQUIRED_AUTHORIZATION_SCENARIOS,
   runAuthorizationConformance,
@@ -103,6 +104,58 @@ describe('@supauth/authorization-conformance', () => {
       'catalog_application', 'catalog_version', 'catalog_permission_shape',
       'catalog_permission_shape', 'catalog_permission_unique',
     ]);
+  });
+
+  it('rejects malformed application IDs and verifies catalog digest contents', async () => {
+    const catalog = {
+      applicationId: 'xigu-fa',
+      version: '2026-09-18',
+      permissions: ['report:write', 'case:read'],
+    };
+    const malformed = checkPermissionCatalog({
+      ...catalog,
+      applicationId: 'xigu fa',
+    });
+    expect(malformed.violations.map(item => item.rule)).toEqual(['catalog_application']);
+    expect(checkPermissionCatalog({
+      ...catalog,
+      applicationId: 'a'.repeat(513),
+    }).violations.map(item => item.rule)).toEqual(['catalog_application']);
+
+    // Same canonical payload as permissionCatalogDigest('xigu-fa', '2026-09-18', sorted permissions).
+    const digest = 'ccebe80b1d246d049ddd522332789966b2527a3d37f81ae9d70d5a300ed0034b';
+    expect(await checkPermissionCatalogDigest({ ...catalog, digest })).toEqual({ passed: true, violations: [] });
+    expect(await checkPermissionCatalogDigest({
+      ...catalog,
+      digest: digest.toUpperCase(),
+    })).toEqual({ passed: true, violations: [] });
+    expect(await checkPermissionCatalogDigest({
+      ...catalog,
+      digest: '0'.repeat(64),
+    })).toEqual({
+      passed: false,
+      violations: [{
+        rule: 'catalog_digest_mismatch',
+        message: 'Permission catalog digest does not match its contents',
+      }],
+    });
+    expect(await checkPermissionCatalogDigest({
+      ...catalog,
+      digest: 'not-a-digest',
+    })).toEqual({
+      passed: false,
+      violations: [{
+        rule: 'catalog_digest',
+        message: 'Permission catalog digest must be a SHA-256 hex value',
+      }],
+    });
+    expect(await checkPermissionCatalogDigest(catalog)).toEqual({
+      passed: false,
+      violations: [{
+        rule: 'catalog_digest_missing',
+        message: 'Permission catalog digest is required for digest consistency checks',
+      }],
+    });
   });
 
   it('executes every required scenario through the supplied application harness', async () => {
