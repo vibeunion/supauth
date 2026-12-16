@@ -57,37 +57,63 @@ export interface PermissionCatalogConformanceInput {
 const PERMISSION_CATALOG_VERSION_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const PERMISSION_CATALOG_PERMISSION_PATTERN = /^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$/;
 const PERMISSION_CATALOG_APPLICATION_PATTERN = /^[^\s]{1,512}$/u;
+const PERMISSION_CATALOG_DIGEST_PATTERN = /^[a-f0-9]{64}$/i;
+const PERMISSION_MAX_LENGTH = 512;
 
 /** Validate an application-owned exact permission catalog before it reaches a resolver. */
 export function checkPermissionCatalog(
   catalog: PermissionCatalogConformanceInput,
 ): ConformanceReport {
   const violations: ConformanceViolation[] = [];
-  if (typeof catalog.applicationId !== 'string'
-      || !PERMISSION_CATALOG_APPLICATION_PATTERN.test(catalog.applicationId)) {
+  const candidate: unknown = catalog;
+  if (candidate === null || typeof candidate !== 'object' || Array.isArray(candidate)) {
+    violations.push({ rule: 'catalog_structure', message: 'Permission catalog must be an object' });
+    return report(violations);
+  }
+  const record = candidate as Record<string, unknown>;
+  const applicationId = record['applicationId'];
+  if (typeof applicationId !== 'string'
+      || !PERMISSION_CATALOG_APPLICATION_PATTERN.test(applicationId)) {
     violations.push({
       rule: 'catalog_application',
       message: 'Permission catalog applicationId must be a non-empty string without whitespace (max 512 characters)',
     });
   }
-  if (!PERMISSION_CATALOG_VERSION_PATTERN.test(catalog.version)) {
+  const version = record['version'];
+  if (typeof version !== 'string' || !PERMISSION_CATALOG_VERSION_PATTERN.test(version)) {
     violations.push({ rule: 'catalog_version', message: 'Permission catalog version must be a bounded identifier' });
   }
-  if (catalog.digest !== undefined && !/^[a-f0-9]{64}$/i.test(catalog.digest)) {
+  const digest = record['digest'];
+  if (digest !== undefined
+      && (typeof digest !== 'string' || !PERMISSION_CATALOG_DIGEST_PATTERN.test(digest))) {
     violations.push({ rule: 'catalog_digest', message: 'Permission catalog digest must be a SHA-256 hex value' });
   }
-  if (catalog.permissions.length === 0) {
+  const permissions = record['permissions'];
+  if (!Array.isArray(permissions)) {
+    violations.push({ rule: 'catalog_permissions', message: 'Permission catalog permissions must be an array' });
+    return report(violations);
+  }
+  if (permissions.length === 0) {
     violations.push({ rule: 'catalog_permissions', message: 'Permission catalog must contain at least one permission' });
   }
   const seen = new Set<string>();
-  for (const permission of catalog.permissions) {
-    if (!PERMISSION_CATALOG_PERMISSION_PATTERN.test(permission)) {
-      violations.push({ rule: 'catalog_permission_shape', message: `Invalid catalog permission: ${permission}` });
+  for (const value of permissions as readonly unknown[]) {
+    if (typeof value !== 'string'
+        || value.length > PERMISSION_MAX_LENGTH
+        || !PERMISSION_CATALOG_PERMISSION_PATTERN.test(value)) {
+      violations.push({
+        rule: 'catalog_permission_shape',
+        message: typeof value === 'string'
+          ? `Invalid catalog permission: ${value.length > PERMISSION_MAX_LENGTH ? `${value.slice(0, 64)}... (max 512 characters)` : value}`
+          : `Invalid catalog permission: ${String(value)}`,
+      });
     }
-    if (seen.has(permission)) {
-      violations.push({ rule: 'catalog_permission_unique', message: `Duplicate catalog permission: ${permission}` });
+    if (typeof value === 'string') {
+      if (seen.has(value)) {
+        violations.push({ rule: 'catalog_permission_unique', message: `Duplicate catalog permission: ${value}` });
+      }
+      seen.add(value);
     }
-    seen.add(permission);
   }
   return report(violations);
 }

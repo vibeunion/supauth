@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  createPermissionCatalog,
+  permissionCatalogDigest,
+} from '../../authorization-core/src/index.js';
+import {
   checkAuthorizationExplain,
   checkAuthorizationSql,
   checkPermissionCatalog,
@@ -121,6 +125,44 @@ describe('@supauth/authorization-conformance', () => {
       ...catalog,
       applicationId: 'a'.repeat(513),
     }).violations.map(item => item.rule)).toEqual(['catalog_application']);
+    expect(checkPermissionCatalog({
+      ...catalog,
+      applicationId: 'a'.repeat(512),
+    }).passed).toBe(true);
+    expect(checkPermissionCatalog({
+      ...catalog,
+      applicationId: 123 as unknown as string,
+    }).violations.map(item => item.rule)).toEqual(['catalog_application']);
+    expect(checkPermissionCatalog({
+      ...catalog,
+      version: 123 as unknown as string,
+    }).violations.map(item => item.rule)).toEqual(['catalog_version']);
+    expect(checkPermissionCatalog({
+      ...catalog,
+      digest: 123 as unknown as string,
+    }).violations.map(item => item.rule)).toEqual(['catalog_digest']);
+    expect(checkPermissionCatalog({
+      ...catalog,
+      permissions: 'case:read' as unknown as string[],
+    }).violations.map(item => item.rule)).toEqual(['catalog_permissions']);
+    expect(checkPermissionCatalog({
+      ...catalog,
+      permissions: ['case:read', 123 as unknown as string],
+    }).violations.map(item => item.rule)).toEqual(['catalog_permission_shape']);
+    const sparse = ['case:read'];
+    sparse.length = 2;
+    expect(checkPermissionCatalog({
+      ...catalog,
+      permissions: sparse,
+    }).violations.map(item => item.rule)).toEqual(['catalog_permission_shape']);
+    expect(checkPermissionCatalog({
+      ...catalog,
+      permissions: [`a:${'b'.repeat(510)}`],
+    }).passed).toBe(true);
+    expect(checkPermissionCatalog({
+      ...catalog,
+      permissions: [`a:${'b'.repeat(511)}`],
+    }).violations.map(item => item.rule)).toEqual(['catalog_permission_shape']);
 
     // Same canonical payload as permissionCatalogDigest('xigu-fa', '2026-09-18', sorted permissions).
     const digest = 'ccebe80b1d246d049ddd522332789966b2527a3d37f81ae9d70d5a300ed0034b';
@@ -156,6 +198,49 @@ describe('@supauth/authorization-conformance', () => {
         message: 'Permission catalog digest is required for digest consistency checks',
       }],
     });
+    for (const changed of [
+      { ...catalog, applicationId: 'other-app' },
+      { ...catalog, version: '2026-09-19' },
+      { ...catalog, permissions: ['case:read'] },
+    ]) {
+      expect(await checkPermissionCatalogDigest({ ...changed, digest })).toEqual({
+        passed: false,
+        violations: [{
+          rule: 'catalog_digest_mismatch',
+          message: 'Permission catalog digest does not match its contents',
+        }],
+      });
+    }
+  });
+
+  it('matches authorization-core canonical digest vectors across catalog field changes', async () => {
+    const catalog = {
+      applicationId: 'xigu-fa',
+      version: '2026-09-18',
+      permissions: ['report:write', 'case:read'],
+    };
+    const digest = 'ccebe80b1d246d049ddd522332789966b2527a3d37f81ae9d70d5a300ed0034b';
+    expect(await permissionCatalogDigest(catalog)).toBe(digest);
+    expect(await permissionCatalogDigest(createPermissionCatalog(catalog))).toBe(digest);
+    expect((await checkPermissionCatalogDigest({ ...catalog, digest })).passed).toBe(true);
+    for (const changed of [
+      { ...catalog, applicationId: 'other-app' },
+      { ...catalog, version: '2026-09-19' },
+      { ...catalog, permissions: ['case:read'] },
+    ]) {
+      expect(await permissionCatalogDigest(changed)).not.toBe(digest);
+      expect(await checkPermissionCatalogDigest({ ...changed, digest })).toEqual({
+        passed: false,
+        violations: [{
+          rule: 'catalog_digest_mismatch',
+          message: 'Permission catalog digest does not match its contents',
+        }],
+      });
+    }
+    const overlong = { ...catalog, permissions: [`a:${'b'.repeat(511)}`] };
+    expect(() => createPermissionCatalog(overlong)).toThrow('Invalid permission');
+    expect(checkPermissionCatalog(overlong).violations.map(item => item.rule))
+      .toEqual(['catalog_permission_shape']);
   });
 
   it('executes every required scenario through the supplied application harness', async () => {
