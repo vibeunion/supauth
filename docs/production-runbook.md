@@ -19,6 +19,16 @@ This runbook covers release, rollback, restore, and incident triage for SupaOAut
 - Durable retry, DLQ, and replay guarantees start only after the event has been accepted into the SupaCloud outbox. A failed post-mutation submission does not automatically roll back the already successful underlying mutation.
 - During an incident, read `/v1/webhooks/events` and use its `catalog[].guarantee` value to identify the boundary. For `post_mutation` failures, verify the underlying resource and the outbox independently before deciding whether to repeat the administrative action; do not assume replay can reconstruct an event that never entered the outbox.
 
+## Colon Permission Migration
+
+1. Deploy a release that includes hosted migration v20. It rewrites organization template `template_roles` and `template_scopes` to canonical `resource:action` names.
+2. Run the one-time RBAC and organization-template migration in dry-run mode first:
+   `SUPAOAUTH_BASE_URL=https://<auth-origin> SUPAOAUTH_ADMIN_TOKEN=<admin-token> bun run migrate:colon-permissions --dry-run`.
+   The report lists planned creates/deletes, conflicts, and unknown legacy names. Resolve unknown names explicitly before applying; `--allow-unknown` keeps them unchanged and migrates only known tokens.
+3. Apply the plan with the same environment and without `--dry-run`. The command is idempotent and exits non-zero without writes when blocking issues exist.
+4. To migrate a stored SupaCloud permission catalog as well, add `--catalog-application-id supaoauth-admin-console` and set `SUPACLOUD_API_URL`, `SUPACLOUD_API_TOKEN` (or `SUPACLOUD_MASTER_TOKEN`), and `SUPACLOUD_PROJECT_REF`.
+5. Previously issued JWTs are not rewritten. Wait for token refresh/expiry or revoke old sessions so clients use canonical colon claims; runtime authorization no longer accepts dotted aliases.
+
 ## Rollback
 
 1. Ask SupaCloud to roll the SupAuth Function bundle and Admin Pages artifact back to the previous manifest version.

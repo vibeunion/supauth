@@ -49,7 +49,7 @@ describe('Customize JWT preview validation', () => {
     const validation = validateExtensionDraft(draftForProject({
       roles: ['tenant_admin'],
       roles_count: 1,
-      permissions: ['users.read'],
+      permissions: ['users:read'],
       permissions_count: 1,
       current_org_id: 'org-one',
       current_org_role: 'owner',
@@ -71,7 +71,7 @@ describe('Customize JWT preview validation', () => {
       app_metadata: {
         supaoauth: {
           roles: ['tenant_admin'],
-          permissions: ['users.manage'],
+          permissions: ['users:manage'],
         },
       },
     });
@@ -98,7 +98,7 @@ describe('Customize JWT preview validation', () => {
         supaoauth: {
           schema_version: 2,
           projects: {
-            [projectRef]: { roles: ['admin'], permissions: ['users.read'] },
+            [projectRef]: { roles: ['admin'], permissions: ['users:read'] },
             'project-two': {
               roles: ['viewer'],
               applications: {

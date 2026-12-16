@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class SyncPostUserByUserIdAction {
   execute(context: Parameters<typeof syncRoutes.operations.postUserByUserId.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return syncRoutes.operations.postUserByUserId.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class SyncPostUserByUserIdAction {
 @Injectable()
 export class SyncPostOrgByOrgIdAction {
   execute(context: Parameters<typeof syncRoutes.operations.postOrgByOrgId.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return syncRoutes.operations.postOrgByOrgId.execute(context);
   }
 }
@@ -30,7 +30,7 @@ export class SyncController {
   ) {}
 
   @Post("/user/:userId", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -46,7 +46,7 @@ export class SyncController {
   }
 
   @Post("/org/:orgId", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,

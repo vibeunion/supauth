@@ -102,8 +102,8 @@ Applications 不显示 Attribute Mapping；Users 不显示 PAT；MFA 不显示�
 
 - 页面分别呈现 empty、403、404、unsupported 与 unavailable，不用失败
   `catch` 伪装空列表。
-- 菜单隐藏只改善体验，不能代替 BFF 的 `*.read`、`*.manage`、
-  `audit.export`、`webhooks.replay` 和 `tenant.members.*` 服务端校验。
+- 菜单隐藏只改善体验，不能代替 BFF 的 `*:read`、`*:manage`、
+  `audit:export`、`webhooks:replay` 和 `tenant.members:*` 服务端校验。
 - `GET /v1/capabilities` 的 `available`、`source`、`version`、
   `reason_code` 决定 capability 页面和动作是否可用。
 - Connector、CAPTCHA、Webhook 和 Auth Hook secret 只显示掩码状态，不进入

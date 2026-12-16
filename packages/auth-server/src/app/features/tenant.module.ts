@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class TenantPatchMembersByMemberIdAction {
   execute(context: Parameters<typeof tenantRoutes.operations.patchMembersByMemberId.execute>[0]) {
-    requireAdminAction('tenant.members.manage');
+    requireAdminAction('tenant.members:manage');
     return tenantRoutes.operations.patchMembersByMemberId.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class TenantPatchMembersByMemberIdAction {
 @Injectable()
 export class TenantDeleteMembersByMemberIdAction {
   execute(context: Parameters<typeof tenantRoutes.operations.deleteMembersByMemberId.execute>[0]) {
-    requireAdminAction('tenant.members.manage');
+    requireAdminAction('tenant.members:manage');
     return tenantRoutes.operations.deleteMembersByMemberId.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class TenantDeleteMembersByMemberIdAction {
 @Injectable()
 export class TenantPostInvitationsAction {
   execute(context: Parameters<typeof tenantRoutes.operations.postInvitations.execute>[0]) {
-    requireAdminAction('tenant.members.manage');
+    requireAdminAction('tenant.members:manage');
     return tenantRoutes.operations.postInvitations.execute(context);
   }
 }
@@ -39,7 +39,7 @@ export class TenantController {
   ) {}
 
   @Get("/members", {
-    permission: "tenant.members.read",
+    permission: "tenant.members:read",
     parse: 'none',
     effect: {
       required: true,
@@ -55,7 +55,7 @@ export class TenantController {
   }
 
   @Patch("/members/:memberId", {
-    permission: "tenant.members.manage",
+    permission: "tenant.members:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -71,7 +71,7 @@ export class TenantController {
   }
 
   @Delete("/members/:memberId", {
-    permission: "tenant.members.manage",
+    permission: "tenant.members:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -87,7 +87,7 @@ export class TenantController {
   }
 
   @Get("/invitations", {
-    permission: "tenant.members.read",
+    permission: "tenant.members:read",
     parse: 'none',
     effect: {
       required: true,
@@ -103,7 +103,7 @@ export class TenantController {
   }
 
   @Post("/invitations", {
-    permission: "tenant.members.manage",
+    permission: "tenant.members:manage",
     parse: 'none',
     effect: {
       required: true,

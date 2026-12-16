@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class MyAccountPatchProfileAction {
   execute(context: Parameters<typeof myAccountRoutes.operations.patchProfile.execute>[0]) {
-    requireAdminAction('account_center.manage');
+    requireAdminAction('account_center:manage');
     return myAccountRoutes.operations.patchProfile.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class MyAccountPatchProfileAction {
 @Injectable()
 export class MyAccountPostSessionsBySessionIdRevokeAction {
   execute(context: Parameters<typeof myAccountRoutes.operations.postSessionsBySessionIdRevoke.execute>[0]) {
-    requireAdminAction('account_center.manage');
+    requireAdminAction('account_center:manage');
     return myAccountRoutes.operations.postSessionsBySessionIdRevoke.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class MyAccountPostSessionsBySessionIdRevokeAction {
 @Injectable()
 export class MyAccountDeleteIdentitiesByIdentityIdAction {
   execute(context: Parameters<typeof myAccountRoutes.operations.deleteIdentitiesByIdentityId.execute>[0]) {
-    requireAdminAction('account_center.manage');
+    requireAdminAction('account_center:manage');
     return myAccountRoutes.operations.deleteIdentitiesByIdentityId.execute(context);
   }
 }
@@ -32,7 +32,7 @@ export class MyAccountDeleteIdentitiesByIdentityIdAction {
 @Injectable()
 export class MyAccountDeleteGrantsByClientIdAction {
   execute(context: Parameters<typeof myAccountRoutes.operations.deleteGrantsByClientId.execute>[0]) {
-    requireAdminAction('account_center.manage');
+    requireAdminAction('account_center:manage');
     return myAccountRoutes.operations.deleteGrantsByClientId.execute(context);
   }
 }
@@ -48,7 +48,7 @@ export class MyAccountController {
   ) {}
 
   @Get("/profile", {
-    permission: "account_center.read",
+    permission: "account_center:read",
     parse: 'none',
     effect: {
       required: true,
@@ -64,7 +64,7 @@ export class MyAccountController {
   }
 
   @Patch("/profile", {
-    permission: "account_center.manage",
+    permission: "account_center:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -80,7 +80,7 @@ export class MyAccountController {
   }
 
   @Get("/sessions", {
-    permission: "account_center.read",
+    permission: "account_center:read",
     parse: 'none',
     effect: {
       required: true,
@@ -96,7 +96,7 @@ export class MyAccountController {
   }
 
   @Post("/sessions/:sessionId/revoke", {
-    permission: "account_center.manage",
+    permission: "account_center:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -112,7 +112,7 @@ export class MyAccountController {
   }
 
   @Delete("/identities/:identityId", {
-    permission: "account_center.manage",
+    permission: "account_center:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -128,7 +128,7 @@ export class MyAccountController {
   }
 
   @Get("/grants", {
-    permission: "account_center.read",
+    permission: "account_center:read",
     parse: 'none',
     effect: {
       required: true,
@@ -144,7 +144,7 @@ export class MyAccountController {
   }
 
   @Delete("/grants/:clientId", {
-    permission: "account_center.manage",
+    permission: "account_center:manage",
     parse: 'none',
     effect: {
       required: true,

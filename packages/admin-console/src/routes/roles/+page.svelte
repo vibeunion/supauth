@@ -203,13 +203,13 @@
       descKey: "roles.templateAuditorDesc",
       riskLevel: "low",
       permissions: [
-        "users.read",
-        "applications.read",
-        "api_resources.read",
-        "webhooks.read",
-        "audit.read",
-        "security.read",
-        "operations.read",
+        "users:read",
+        "applications:read",
+        "api_resources:read",
+        "webhooks:read",
+        "audit:read",
+        "security:read",
+        "operations:read",
       ],
     },
     {
@@ -219,11 +219,11 @@
       descKey: "roles.templateOperatorDesc",
       riskLevel: "medium",
       permissions: [
-        "api_resources.read",
-        "api_resources.manage",
-        "users.read",
-        "applications.read",
-        "operations.read",
+        "api_resources:read",
+        "api_resources:manage",
+        "users:read",
+        "applications:read",
+        "operations:read",
       ],
     },
     {
@@ -232,7 +232,7 @@
       titleKey: "roles.templateServiceAccount",
       descKey: "roles.templateServiceAccountDesc",
       riskLevel: "low",
-      permissions: ["api_resources.read"],
+      permissions: ["api_resources:read"],
     },
   ];
 

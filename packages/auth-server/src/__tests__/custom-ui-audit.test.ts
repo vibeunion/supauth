@@ -23,7 +23,7 @@ function adminContext(id: string, requestId: string) {
       email: `${id}@example.test`,
       name: id,
       roles: ['admin'],
-      permissions: ['security.manage'],
+      permissions: ['security:manage'],
       authorization_source: 'rbac_projection' as const,
     },
   };

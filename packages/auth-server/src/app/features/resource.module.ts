@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class ResourcePostRootAction {
   execute(context: Parameters<typeof resourceRoutes.operations.postRoot.execute>[0]) {
-    requireAdminAction('api_resources.manage');
+    requireAdminAction('api_resources:manage');
     return resourceRoutes.operations.postRoot.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class ResourcePostRootAction {
 @Injectable()
 export class ResourcePutByResourceIdAction {
   execute(context: Parameters<typeof resourceRoutes.operations.putByResourceId.execute>[0]) {
-    requireAdminAction('api_resources.manage');
+    requireAdminAction('api_resources:manage');
     return resourceRoutes.operations.putByResourceId.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class ResourcePutByResourceIdAction {
 @Injectable()
 export class ResourceDeleteByResourceIdAction {
   execute(context: Parameters<typeof resourceRoutes.operations.deleteByResourceId.execute>[0]) {
-    requireAdminAction('api_resources.manage');
+    requireAdminAction('api_resources:manage');
     return resourceRoutes.operations.deleteByResourceId.execute(context);
   }
 }
@@ -32,7 +32,7 @@ export class ResourceDeleteByResourceIdAction {
 @Injectable()
 export class ResourcePostByResourceIdScopesAction {
   execute(context: Parameters<typeof resourceRoutes.operations.postByResourceIdScopes.execute>[0]) {
-    requireAdminAction('api_resources.manage');
+    requireAdminAction('api_resources:manage');
     return resourceRoutes.operations.postByResourceIdScopes.execute(context);
   }
 }
@@ -40,7 +40,7 @@ export class ResourcePostByResourceIdScopesAction {
 @Injectable()
 export class ResourcePutByResourceIdScopesByScopeIdAction {
   execute(context: Parameters<typeof resourceRoutes.operations.putByResourceIdScopesByScopeId.execute>[0]) {
-    requireAdminAction('api_resources.manage');
+    requireAdminAction('api_resources:manage');
     return resourceRoutes.operations.putByResourceIdScopesByScopeId.execute(context);
   }
 }
@@ -48,7 +48,7 @@ export class ResourcePutByResourceIdScopesByScopeIdAction {
 @Injectable()
 export class ResourceDeleteByResourceIdScopesByScopeIdAction {
   execute(context: Parameters<typeof resourceRoutes.operations.deleteByResourceIdScopesByScopeId.execute>[0]) {
-    requireAdminAction('api_resources.manage');
+    requireAdminAction('api_resources:manage');
     return resourceRoutes.operations.deleteByResourceIdScopesByScopeId.execute(context);
   }
 }
@@ -66,7 +66,7 @@ export class ResourceController {
   ) {}
 
   @Get("/", {
-    permission: "api_resources.read",
+    permission: "api_resources:read",
     parse: 'none',
     effect: {
       required: true,
@@ -82,7 +82,7 @@ export class ResourceController {
   }
 
   @Post("/", {
-    permission: "api_resources.manage",
+    permission: "api_resources:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -98,7 +98,7 @@ export class ResourceController {
   }
 
   @Get("/:resourceId", {
-    permission: "api_resources.read",
+    permission: "api_resources:read",
     parse: 'none',
     effect: {
       required: true,
@@ -114,7 +114,7 @@ export class ResourceController {
   }
 
   @Put("/:resourceId", {
-    permission: "api_resources.manage",
+    permission: "api_resources:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -130,7 +130,7 @@ export class ResourceController {
   }
 
   @Delete("/:resourceId", {
-    permission: "api_resources.manage",
+    permission: "api_resources:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -146,7 +146,7 @@ export class ResourceController {
   }
 
   @Post("/:resourceId/scopes", {
-    permission: "api_resources.manage",
+    permission: "api_resources:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -162,7 +162,7 @@ export class ResourceController {
   }
 
   @Put("/:resourceId/scopes/:scopeId", {
-    permission: "api_resources.manage",
+    permission: "api_resources:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -178,7 +178,7 @@ export class ResourceController {
   }
 
   @Delete("/:resourceId/scopes/:scopeId", {
-    permission: "api_resources.manage",
+    permission: "api_resources:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -194,7 +194,7 @@ export class ResourceController {
   }
 
   @Get("/:resourceId/applications", {
-    permission: "api_resources.read",
+    permission: "api_resources:read",
     parse: 'none',
     effect: {
       required: true,

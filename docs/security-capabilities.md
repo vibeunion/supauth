@@ -44,5 +44,5 @@ OAuth/OIDC、Grants、JWT/JWKS、Session、Refresh Token、MFA 和
   日志、审计、浏览器持久化或 SupaOAuth 数据库。
 - CAPTCHA、Connector、Webhook 和 Auth Hook secret 永不回显；审计数据递归
   脱敏。
-- 管理 UI 的可见性不是授权边界；BFF 必须校验对应的 `*.read`、`*.manage`
+- 管理 UI 的可见性不是授权边界；BFF 必须校验对应的 `*:read`、`*:manage`
   和高风险动作权限。

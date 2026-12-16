@@ -28,6 +28,7 @@ import {
   MIGRATION_V17_SQL,
   MIGRATION_V18_SQL,
   MIGRATION_V19_SQL,
+  MIGRATION_V20_SQL,
 } from '../db/migrate.js';
 
 const __dirname2 = dirname(fileURLToPath(import.meta.url));
@@ -298,6 +299,19 @@ describe('Hosted migration chain', () => {
     expect(MIGRATION_V19_SQL).not.toContain('templates.description =');
   });
 
+
+  it('migrates known organization template permissions to colon canonical syntax only', () => {
+    expect(MIGRATION_V20_SQL).toContain("('organization.manage', 'organizations:manage')");
+    expect(MIGRATION_V20_SQL).toContain("('organizations.members.manage', 'organizations.members:manage')");
+    expect(MIGRATION_V20_SQL).toContain("('resource.read', 'api_resources:read')");
+    expect(MIGRATION_V20_SQL).toContain("('resource.write', 'api_resources:manage')");
+    expect(MIGRATION_V20_SQL).toContain("('users.write', 'users:manage')");
+    expect(MIGRATION_V20_SQL).toContain('WHERE mapped_name.old_name = permission_item.value');
+    expect(MIGRATION_V20_SQL).toContain('THEN jsonb_set(role_item.value');
+    expect(MIGRATION_V20_SQL).not.toContain('regexp_replace');
+    expect(MIGRATION_V20_SQL).not.toContain('templates.is_default = true');
+  });
+
   it('retires empty legacy webhook tables and blocks non-empty tables without CASCADE', () => {
     expect(MIGRATION_V9_SQL).toContain("REVOKE ALL PRIVILEGES ON TABLE supaoauth.webhook_deliveries FROM PUBLIC");
     expect(MIGRATION_V9_SQL).toContain("REVOKE ALL PRIVILEGES ON TABLE supaoauth.webhooks FROM PUBLIC");
@@ -330,6 +344,7 @@ describe('Hosted migration chain', () => {
       { name: 'supauth-overlay-organization-template-default-v17', sql: MIGRATION_V17_SQL },
       { name: 'supauth-overlay-organization-template-idempotency-v18', sql: MIGRATION_V18_SQL },
       { name: 'supauth-overlay-organization-template-permissions-v19', sql: MIGRATION_V19_SQL },
+      { name: 'supauth-overlay-organization-template-permissions-v20', sql: MIGRATION_V20_SQL },
     ]);
     expect(migrateSrc).toContain('for (const migration of HOSTED_MIGRATIONS)');
     expect(migrateSrc).toContain('await sql.unsafe(migration.sql)');

@@ -14,7 +14,7 @@ export const enabledSsoConfig = {
 
 export const adminIdentityFixture = {
   id: 'admin-1', name: 'Admin', email: 'admin@example.test', avatar: null,
-  roles: ['auditor'], permissions: ['audit.read', 'audit.export'],
+  roles: ['auditor'], permissions: ['audit:read', 'audit:export'],
   authorization_source: 'rbac_projection',
 } satisfies AdminIdentity;
 

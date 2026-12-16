@@ -15,9 +15,9 @@ describe('console perspective recommendations and defaults', () => {
   });
 
   test('recommends security or developer focus for scoped collaborators without locking out views', () => {
-    expect(recommendedPerspective(['viewer'], ['audit.read', 'security.read'])).toBe('security');
-    expect(recommendedPerspective(['member'], ['applications.read'])).toBe('developer');
-    expect(recommendedPerspective(['viewer'], ['users.read'])).toBe('overview');
+    expect(recommendedPerspective(['viewer'], ['audit:read', 'security:read'])).toBe('security');
+    expect(recommendedPerspective(['member'], ['applications:read'])).toBe('developer');
+    expect(recommendedPerspective(['viewer'], ['users:read'])).toBe('overview');
   });
 
   test('computes progressive-disclosure defaults per perspective', () => {

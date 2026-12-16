@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class EnterpriseSSOPostRootAction {
   execute(context: Parameters<typeof enterpriseSSORoutes.operations.postRoot.execute>[0]) {
-    requireAdminAction('connectors.manage');
+    requireAdminAction('connectors:manage');
     return enterpriseSSORoutes.operations.postRoot.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class EnterpriseSSOPostRootAction {
 @Injectable()
 export class EnterpriseSSOPutByIdAction {
   execute(context: Parameters<typeof enterpriseSSORoutes.operations.putById.execute>[0]) {
-    requireAdminAction('connectors.manage');
+    requireAdminAction('connectors:manage');
     return enterpriseSSORoutes.operations.putById.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class EnterpriseSSOPutByIdAction {
 @Injectable()
 export class EnterpriseSSODeleteByIdAction {
   execute(context: Parameters<typeof enterpriseSSORoutes.operations.deleteById.execute>[0]) {
-    requireAdminAction('connectors.manage');
+    requireAdminAction('connectors:manage');
     return enterpriseSSORoutes.operations.deleteById.execute(context);
   }
 }
@@ -39,7 +39,7 @@ export class EnterpriseSSOController {
   ) {}
 
   @Get("/", {
-    permission: "connectors.read",
+    permission: "connectors:read",
     parse: 'none',
     effect: {
       required: true,
@@ -55,7 +55,7 @@ export class EnterpriseSSOController {
   }
 
   @Get("/domain/:domain", {
-    permission: "connectors.read",
+    permission: "connectors:read",
     parse: 'none',
     effect: {
       required: true,
@@ -71,7 +71,7 @@ export class EnterpriseSSOController {
   }
 
   @Get("/:id", {
-    permission: "connectors.read",
+    permission: "connectors:read",
     parse: 'none',
     effect: {
       required: true,
@@ -87,7 +87,7 @@ export class EnterpriseSSOController {
   }
 
   @Post("/", {
-    permission: "connectors.manage",
+    permission: "connectors:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -103,7 +103,7 @@ export class EnterpriseSSOController {
   }
 
   @Put("/:id", {
-    permission: "connectors.manage",
+    permission: "connectors:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -119,7 +119,7 @@ export class EnterpriseSSOController {
   }
 
   @Delete("/:id", {
-    permission: "connectors.manage",
+    permission: "connectors:manage",
     parse: 'none',
     effect: {
       required: true,

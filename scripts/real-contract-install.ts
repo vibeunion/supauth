@@ -92,8 +92,8 @@ function hash(value: string | Uint8Array): string {
 }
 function normalized(statement: string): string { return statement.replace(/\r\n?/g, '\n').trim(); }
 export function installMigrationPlan() {
-  if (HOSTED_MIGRATIONS.length !== 17) fail('INSTALL_MIGRATION_SOURCE_CHANGED');
-  const versions = ['1', ...Array.from({ length: 16 }, (_, index) => String(index + 4))];
+  if (HOSTED_MIGRATIONS.length !== 18) fail('INSTALL_MIGRATION_SOURCE_CHANGED');
+  const versions = ['1', ...Array.from({ length: 17 }, (_, index) => String(index + 4))];
   return HOSTED_MIGRATIONS.map((migration, index) => {
     const version = versions[index];
     if (!version || !migration.name.endsWith(`-v${version}`)) fail('INSTALL_MIGRATION_SOURCE_CHANGED');

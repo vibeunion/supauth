@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class OrgTemplatePostRootAction {
   execute(context: Parameters<typeof orgTemplateRoutes.operations.postRoot.execute>[0]) {
-    requireAdminAction('organizations.manage');
+    requireAdminAction('organizations:manage');
     return orgTemplateRoutes.operations.postRoot.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class OrgTemplatePostRootAction {
 @Injectable()
 export class OrgTemplatePutByTemplateIdAction {
   execute(context: Parameters<typeof orgTemplateRoutes.operations.putByTemplateId.execute>[0]) {
-    requireAdminAction('organizations.manage');
+    requireAdminAction('organizations:manage');
     return orgTemplateRoutes.operations.putByTemplateId.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class OrgTemplatePutByTemplateIdAction {
 @Injectable()
 export class OrgTemplateDeleteByTemplateIdAction {
   execute(context: Parameters<typeof orgTemplateRoutes.operations.deleteByTemplateId.execute>[0]) {
-    requireAdminAction('organizations.manage');
+    requireAdminAction('organizations:manage');
     return orgTemplateRoutes.operations.deleteByTemplateId.execute(context);
   }
 }
@@ -32,7 +32,7 @@ export class OrgTemplateDeleteByTemplateIdAction {
 @Injectable()
 export class OrgTemplatePostByTemplateIdInstantiateAction {
   execute(context: Parameters<typeof orgTemplateRoutes.operations.postByTemplateIdInstantiate.execute>[0]) {
-    requireAdminAction('organizations.manage');
+    requireAdminAction('organizations:manage');
     return orgTemplateRoutes.operations.postByTemplateIdInstantiate.execute(context);
   }
 }
@@ -48,7 +48,7 @@ export class OrgTemplateController {
   ) {}
 
   @Get("/", {
-    permission: "organizations.read",
+    permission: "organizations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -64,7 +64,7 @@ export class OrgTemplateController {
   }
 
   @Get("/default", {
-    permission: "organizations.read",
+    permission: "organizations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -80,7 +80,7 @@ export class OrgTemplateController {
   }
 
   @Get("/:templateId", {
-    permission: "organizations.read",
+    permission: "organizations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -96,7 +96,7 @@ export class OrgTemplateController {
   }
 
   @Post("/", {
-    permission: "organizations.manage",
+    permission: "organizations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -112,7 +112,7 @@ export class OrgTemplateController {
   }
 
   @Put("/:templateId", {
-    permission: "organizations.manage",
+    permission: "organizations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -128,7 +128,7 @@ export class OrgTemplateController {
   }
 
   @Delete("/:templateId", {
-    permission: "organizations.manage",
+    permission: "organizations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -144,7 +144,7 @@ export class OrgTemplateController {
   }
 
   @Post("/:templateId/instantiate", {
-    permission: "organizations.manage",
+    permission: "organizations:manage",
     parse: 'none',
     effect: {
       required: true,

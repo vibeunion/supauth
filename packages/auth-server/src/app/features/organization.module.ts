@@ -9,7 +9,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class OrganizationPostRootAction {
   execute(context: Parameters<typeof organizationRoutes.operations.postRoot.execute>[0]) {
-    requireAdminAction('organizations.manage');
+    requireAdminAction('organizations:manage');
     return organizationRoutes.operations.postRoot.execute(context);
   }
 }
@@ -17,7 +17,7 @@ export class OrganizationPostRootAction {
 @Injectable()
 export class OrganizationPutByOrgIdAction {
   execute(context: Parameters<typeof organizationRoutes.operations.putByOrgId.execute>[0]) {
-    requireAdminAction('organizations.manage');
+    requireAdminAction('organizations:manage');
     return organizationRoutes.operations.putByOrgId.execute(context);
   }
 }
@@ -25,7 +25,7 @@ export class OrganizationPutByOrgIdAction {
 @Injectable()
 export class OrganizationDeleteByOrgIdAction {
   execute(context: Parameters<typeof organizationRoutes.operations.deleteByOrgId.execute>[0]) {
-    requireAdminAction('organizations.manage');
+    requireAdminAction('organizations:manage');
     return organizationRoutes.operations.deleteByOrgId.execute(context);
   }
 }
@@ -33,7 +33,7 @@ export class OrganizationDeleteByOrgIdAction {
 @Injectable()
 export class OrganizationPostByOrgIdMembersAction {
   execute(context: Parameters<typeof organizationRoutes.operations.postByOrgIdMembers.execute>[0]) {
-    requireAdminAction('organizations.members.manage');
+    requireAdminAction('organizations.members:manage');
     return organizationRoutes.operations.postByOrgIdMembers.execute(context);
   }
 }
@@ -41,7 +41,7 @@ export class OrganizationPostByOrgIdMembersAction {
 @Injectable()
 export class OrganizationDeleteByOrgIdMembersByUserIdAction {
   execute(context: Parameters<typeof organizationRoutes.operations.deleteByOrgIdMembersByUserId.execute>[0]) {
-    requireAdminAction('organizations.members.manage');
+    requireAdminAction('organizations.members:manage');
     return organizationRoutes.operations.deleteByOrgIdMembersByUserId.execute(context);
   }
 }
@@ -49,7 +49,7 @@ export class OrganizationDeleteByOrgIdMembersByUserIdAction {
 @Injectable()
 export class OrganizationPatchByOrgIdMembersByUserIdAction {
   execute(context: Parameters<typeof organizationRoutes.operations.patchByOrgIdMembersByUserId.execute>[0]) {
-    requireAdminAction('organizations.members.manage');
+    requireAdminAction('organizations.members:manage');
     return organizationRoutes.operations.patchByOrgIdMembersByUserId.execute(context);
   }
 }
@@ -57,7 +57,7 @@ export class OrganizationPatchByOrgIdMembersByUserIdAction {
 @Injectable()
 export class OrganizationPostByOrgIdInvitationsAction {
   execute(context: Parameters<typeof organizationRoutes.operations.postByOrgIdInvitations.execute>[0]) {
-    requireAdminAction('organizations.members.manage');
+    requireAdminAction('organizations.members:manage');
     return organizationRoutes.operations.postByOrgIdInvitations.execute(context);
   }
 }
@@ -65,7 +65,7 @@ export class OrganizationPostByOrgIdInvitationsAction {
 @Injectable()
 export class OrganizationDeleteByOrgIdInvitationsByInvitationIdAction {
   execute(context: Parameters<typeof organizationRoutes.operations.deleteByOrgIdInvitationsByInvitationId.execute>[0]) {
-    requireAdminAction('organizations.members.manage');
+    requireAdminAction('organizations.members:manage');
     return organizationRoutes.operations.deleteByOrgIdInvitationsByInvitationId.execute(context);
   }
 }
@@ -73,7 +73,7 @@ export class OrganizationDeleteByOrgIdInvitationsByInvitationIdAction {
 @Injectable()
 export class OrganizationPostByOrgIdInvitationsByInvitationIdByActionAction {
   execute(context: Parameters<typeof organizationRoutes.operations.postByOrgIdInvitationsByInvitationIdByAction.execute>[0]) {
-    requireAdminAction('organizations.members.manage');
+    requireAdminAction('organizations.members:manage');
     return organizationRoutes.operations.postByOrgIdInvitationsByInvitationIdByAction.execute(context);
   }
 }
@@ -81,7 +81,7 @@ export class OrganizationPostByOrgIdInvitationsByInvitationIdByActionAction {
 @Injectable()
 export class OrganizationPutByOrgIdJitAction {
   execute(context: Parameters<typeof organizationRoutes.operations.putByOrgIdJit.execute>[0]) {
-    requireAdminAction('organizations.settings.manage');
+    requireAdminAction('organizations.settings:manage');
     return organizationRoutes.operations.putByOrgIdJit.execute(context);
   }
 }
@@ -89,7 +89,7 @@ export class OrganizationPutByOrgIdJitAction {
 @Injectable()
 export class OrganizationPutByOrgIdApplicationsByAppIdAction {
   execute(context: Parameters<typeof organizationRoutes.operations.putByOrgIdApplicationsByAppId.execute>[0]) {
-    requireAdminAction('organizations.settings.manage');
+    requireAdminAction('organizations.settings:manage');
     return organizationRoutes.operations.putByOrgIdApplicationsByAppId.execute(context);
   }
 }
@@ -97,7 +97,7 @@ export class OrganizationPutByOrgIdApplicationsByAppIdAction {
 @Injectable()
 export class OrganizationDeleteByOrgIdApplicationsByAppIdAction {
   execute(context: Parameters<typeof organizationRoutes.operations.deleteByOrgIdApplicationsByAppId.execute>[0]) {
-    requireAdminAction('organizations.settings.manage');
+    requireAdminAction('organizations.settings:manage');
     return organizationRoutes.operations.deleteByOrgIdApplicationsByAppId.execute(context);
   }
 }
@@ -105,7 +105,7 @@ export class OrganizationDeleteByOrgIdApplicationsByAppIdAction {
 @Injectable()
 export class OrganizationPutByOrgIdBrandingAction {
   execute(context: Parameters<typeof organizationRoutes.operations.putByOrgIdBranding.execute>[0]) {
-    requireAdminAction('organizations.settings.manage');
+    requireAdminAction('organizations.settings:manage');
     return organizationRoutes.operations.putByOrgIdBranding.execute(context);
   }
 }
@@ -113,7 +113,7 @@ export class OrganizationPutByOrgIdBrandingAction {
 @Injectable()
 export class OrganizationPutByOrgIdMfaPolicyAction {
   execute(context: Parameters<typeof organizationRoutes.operations.putByOrgIdMfaPolicy.execute>[0]) {
-    requireAdminAction('organizations.settings.manage');
+    requireAdminAction('organizations.settings:manage');
     return organizationRoutes.operations.putByOrgIdMfaPolicy.execute(context);
   }
 }
@@ -139,7 +139,7 @@ export class OrganizationController {
   ) {}
 
   @Get("/", {
-    permission: "organizations.read",
+    permission: "organizations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -155,7 +155,7 @@ export class OrganizationController {
   }
 
   @Post("/", {
-    permission: "organizations.manage",
+    permission: "organizations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -171,7 +171,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId", {
-    permission: "organizations.read",
+    permission: "organizations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -187,7 +187,7 @@ export class OrganizationController {
   }
 
   @Put("/:orgId", {
-    permission: "organizations.manage",
+    permission: "organizations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -203,7 +203,7 @@ export class OrganizationController {
   }
 
   @Delete("/:orgId", {
-    permission: "organizations.manage",
+    permission: "organizations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -219,7 +219,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/members", {
-    permission: "organizations.read",
+    permission: "organizations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -235,7 +235,7 @@ export class OrganizationController {
   }
 
   @Post("/:orgId/members", {
-    permission: "organizations.members.manage",
+    permission: "organizations.members:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -251,7 +251,7 @@ export class OrganizationController {
   }
 
   @Delete("/:orgId/members/:userId", {
-    permission: "organizations.members.manage",
+    permission: "organizations.members:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -267,7 +267,7 @@ export class OrganizationController {
   }
 
   @Patch("/:orgId/members/:userId", {
-    permission: "organizations.members.manage",
+    permission: "organizations.members:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -283,7 +283,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/roles", {
-    permission: "organizations.read",
+    permission: "organizations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -299,7 +299,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/invitations", {
-    permission: "organizations.read",
+    permission: "organizations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -315,7 +315,7 @@ export class OrganizationController {
   }
 
   @Post("/:orgId/invitations", {
-    permission: "organizations.members.manage",
+    permission: "organizations.members:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -331,7 +331,7 @@ export class OrganizationController {
   }
 
   @Delete("/:orgId/invitations/:invitationId", {
-    permission: "organizations.members.manage",
+    permission: "organizations.members:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -347,7 +347,7 @@ export class OrganizationController {
   }
 
   @Post("/:orgId/invitations/:invitationId/:action", {
-    permission: "organizations.members.manage",
+    permission: "organizations.members:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -363,7 +363,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/jit", {
-    permission: "organizations.read",
+    permission: "organizations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -379,7 +379,7 @@ export class OrganizationController {
   }
 
   @Put("/:orgId/jit", {
-    permission: "organizations.settings.manage",
+    permission: "organizations.settings:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -395,7 +395,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/applications", {
-    permission: "organizations.read",
+    permission: "organizations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -411,7 +411,7 @@ export class OrganizationController {
   }
 
   @Put("/:orgId/applications/:appId", {
-    permission: "organizations.settings.manage",
+    permission: "organizations.settings:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -427,7 +427,7 @@ export class OrganizationController {
   }
 
   @Delete("/:orgId/applications/:appId", {
-    permission: "organizations.settings.manage",
+    permission: "organizations.settings:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -443,7 +443,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/branding", {
-    permission: "organizations.read",
+    permission: "organizations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -459,7 +459,7 @@ export class OrganizationController {
   }
 
   @Put("/:orgId/branding", {
-    permission: "organizations.settings.manage",
+    permission: "organizations.settings:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -475,7 +475,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/mfa-policy", {
-    permission: "organizations.read",
+    permission: "organizations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -491,7 +491,7 @@ export class OrganizationController {
   }
 
   @Put("/:orgId/mfa-policy", {
-    permission: "organizations.settings.manage",
+    permission: "organizations.settings:manage",
     parse: 'none',
     effect: {
       required: true,

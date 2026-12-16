@@ -26,6 +26,7 @@
     "src/db/migrations-sql/0017_supauth-overlay-organization-template-default-v17.sql": "26946bcba446e98257231f679c1166b30d0279ffd148d63149b14f94cb99d464",
     "src/db/migrations-sql/0018_supauth-overlay-organization-template-idempotency-v18.sql": "109a7363218fbd46ce1ee487ad54e678263c9247245563448f48b4203b3ce6a2",
     "src/db/migrations-sql/0019_supauth-overlay-organization-template-permissions-v19.sql": "d58ef744b219bc952b6e7cd3393cb473520ef38c59456277061aee92ea4d33ad",
+    "src/db/migrations-sql/0020_supauth-overlay-organization-template-permissions-v20.sql": "ebebd1e2a9c96d7e0f9aa17a046fe4c70609f641f84074d0667219466c071a5f",
     "src/db/schema.ts": "25fec9735dd5e8edef4cf3d3793bec66a5b52b9e4c672a74e0149183a104d5f7"
   },
   "migrations": [
@@ -96,6 +97,10 @@
     {
       "path": "src/db/migrations-sql/0019_supauth-overlay-organization-template-permissions-v19.sql",
       "sha256": "d58ef744b219bc952b6e7cd3393cb473520ef38c59456277061aee92ea4d33ad"
+    },
+    {
+      "path": "src/db/migrations-sql/0020_supauth-overlay-organization-template-permissions-v20.sql",
+      "sha256": "ebebd1e2a9c96d7e0f9aa17a046fe4c70609f641f84074d0667219466c071a5f"
     }
   ],
   "outputs": {

@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class AuthHookAdminPatchCustomAccessTokenConfigAction {
   execute(context: Parameters<typeof authHookAdminRoutes.operations.patchCustomAccessTokenConfig.execute>[0]) {
-    requireAdminAction('security.manage');
+    requireAdminAction('security:manage');
     return authHookAdminRoutes.operations.patchCustomAccessTokenConfig.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class AuthHookAdminPatchCustomAccessTokenConfigAction {
 @Injectable()
 export class AuthHookAdminPostCustomAccessTokenVerifyAction {
   execute(context: Parameters<typeof authHookAdminRoutes.operations.postCustomAccessTokenVerify.execute>[0]) {
-    requireAdminAction('security.manage');
+    requireAdminAction('security:manage');
     return authHookAdminRoutes.operations.postCustomAccessTokenVerify.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class AuthHookAdminPostCustomAccessTokenVerifyAction {
 @Injectable()
 export class AuthHookAdminPostBeforeUserCreatedVerifyAction {
   execute(context: Parameters<typeof authHookAdminRoutes.operations.postBeforeUserCreatedVerify.execute>[0]) {
-    requireAdminAction('security.manage');
+    requireAdminAction('security:manage');
     return authHookAdminRoutes.operations.postBeforeUserCreatedVerify.execute(context);
   }
 }
@@ -32,7 +32,7 @@ export class AuthHookAdminPostBeforeUserCreatedVerifyAction {
 @Injectable()
 export class AuthHookAdminPutCustomAccessTokenPolicyAction {
   execute(context: Parameters<typeof authHookAdminRoutes.operations.putCustomAccessTokenPolicy.execute>[0]) {
-    requireAdminAction('security.manage');
+    requireAdminAction('security:manage');
     return authHookAdminRoutes.operations.putCustomAccessTokenPolicy.execute(context);
   }
 }
@@ -48,7 +48,7 @@ export class AuthHookAdminController {
   ) {}
 
   @Get("/registration-guide", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -64,7 +64,7 @@ export class AuthHookAdminController {
   }
 
   @Get("/custom-access-token/status", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -80,7 +80,7 @@ export class AuthHookAdminController {
   }
 
   @Get("/custom-access-token/config", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -96,7 +96,7 @@ export class AuthHookAdminController {
   }
 
   @Patch("/custom-access-token/config", {
-    permission: "security.manage",
+    permission: "security:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -112,7 +112,7 @@ export class AuthHookAdminController {
   }
 
   @Post("/custom-access-token/verify", {
-    permission: "security.manage",
+    permission: "security:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -128,7 +128,7 @@ export class AuthHookAdminController {
   }
 
   @Get("/before-user-created/status", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -144,7 +144,7 @@ export class AuthHookAdminController {
   }
 
   @Post("/before-user-created/verify", {
-    permission: "security.manage",
+    permission: "security:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -160,7 +160,7 @@ export class AuthHookAdminController {
   }
 
   @Get("/custom-access-token/policy", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -176,7 +176,7 @@ export class AuthHookAdminController {
   }
 
   @Put("/custom-access-token/policy", {
-    permission: "security.manage",
+    permission: "security:manage",
     parse: 'none',
     effect: {
       required: true,

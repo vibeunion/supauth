@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class ConnectorPutFactoriesByFactoryIdAction {
   execute(context: Parameters<typeof connectorRoutes.operations.putFactoriesByFactoryId.execute>[0]) {
-    requireAdminAction('connectors.manage');
+    requireAdminAction('connectors:manage');
     return connectorRoutes.operations.putFactoriesByFactoryId.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class ConnectorPutFactoriesByFactoryIdAction {
 @Injectable()
 export class ConnectorPostFromFactoryByFactoryIdAction {
   execute(context: Parameters<typeof connectorRoutes.operations.postFromFactoryByFactoryId.execute>[0]) {
-    requireAdminAction('connectors.manage');
+    requireAdminAction('connectors:manage');
     return connectorRoutes.operations.postFromFactoryByFactoryId.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class ConnectorPostFromFactoryByFactoryIdAction {
 @Injectable()
 export class ConnectorPatchByConnectorIdAction {
   execute(context: Parameters<typeof connectorRoutes.operations.patchByConnectorId.execute>[0]) {
-    requireAdminAction('connectors.manage');
+    requireAdminAction('connectors:manage');
     return connectorRoutes.operations.patchByConnectorId.execute(context);
   }
 }
@@ -32,7 +32,7 @@ export class ConnectorPatchByConnectorIdAction {
 @Injectable()
 export class ConnectorPostByConnectorIdTestAction {
   execute(context: Parameters<typeof connectorRoutes.operations.postByConnectorIdTest.execute>[0]) {
-    requireAdminAction('connectors.manage');
+    requireAdminAction('connectors:manage');
     return connectorRoutes.operations.postByConnectorIdTest.execute(context);
   }
 }
@@ -48,7 +48,7 @@ export class ConnectorController {
   ) {}
 
   @Get("/", {
-    permission: "connectors.read",
+    permission: "connectors:read",
     parse: 'none',
     effect: {
       required: true,
@@ -64,7 +64,7 @@ export class ConnectorController {
   }
 
   @Get("/factories", {
-    permission: "connectors.read",
+    permission: "connectors:read",
     parse: 'none',
     effect: {
       required: true,
@@ -80,7 +80,7 @@ export class ConnectorController {
   }
 
   @Put("/factories/:factoryId", {
-    permission: "connectors.manage",
+    permission: "connectors:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -96,7 +96,7 @@ export class ConnectorController {
   }
 
   @Post("/from-factory/:factoryId", {
-    permission: "connectors.manage",
+    permission: "connectors:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -112,7 +112,7 @@ export class ConnectorController {
   }
 
   @Get("/:connectorId", {
-    permission: "connectors.read",
+    permission: "connectors:read",
     parse: 'none',
     effect: {
       required: true,
@@ -128,7 +128,7 @@ export class ConnectorController {
   }
 
   @Get("/:connectorId/authorization-uri", {
-    permission: "connectors.read",
+    permission: "connectors:read",
     parse: 'none',
     effect: {
       required: true,
@@ -144,7 +144,7 @@ export class ConnectorController {
   }
 
   @Patch("/:connectorId", {
-    permission: "connectors.manage",
+    permission: "connectors:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -160,7 +160,7 @@ export class ConnectorController {
   }
 
   @Post("/:connectorId/test", {
-    permission: "connectors.manage",
+    permission: "connectors:manage",
     parse: 'none',
     effect: {
       required: true,

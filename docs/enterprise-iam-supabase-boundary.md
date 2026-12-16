@@ -50,7 +50,7 @@ Generic user-profile updates may pass through Supabase-compatible fields such as
 
 Use RBAC for coarse product access and add business-aware checks where RBAC is insufficient:
 
-- RBAC: user/group/role grants permission strings like `users.read` or `reports.export`.
+- RBAC: user/group/role grants permission strings like `users:read` or `reports:export`.
 - Organization scope: role assignments can be tenant, department, project, application, or organization scoped.
 - Ownership and ABAC: APIs still enforce rules such as "creator can edit draft", "reviewer cannot approve own submission", or "department users can only read department data".
 - RLS: keep `auth.uid()` owner policies, then add `supaoauth.has_permission(...)`, `supaoauth.authorize(...)`, or `supaoauth.has_org_permission(...)` where a table needs enterprise permissions.

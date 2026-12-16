@@ -107,15 +107,15 @@ describe('Auth module — project-scoped schema v2 claims', () => {
         supaoauth: {
           schema_version: 2,
           projects: {
-            'project-one': { roles: ['admin'], permissions: ['users.read'] },
-            'project-two': { roles: ['owner'], permissions: ['users.manage'] },
+            'project-one': { roles: ['admin'], permissions: ['users:read'] },
+            'project-two': { roles: ['owner'], permissions: ['users:manage'] },
           },
         },
       },
     };
 
     expect(projectedAdminClaimStrings(payload, 'roles')).toEqual(['admin']);
-    expect(projectedAdminClaimStrings(payload, 'permissions')).toEqual(['users.read']);
+    expect(projectedAdminClaimStrings(payload, 'permissions')).toEqual(['users:read']);
   });
 
   it('fails closed for root-level v1 claims and missing project entries', () => {
@@ -457,44 +457,44 @@ describe('Auth module — guard and route structure', () => {
   });
 
   it('returns the required action and request correlation in permission failures', async () => {
-    const response = adminPermissionFailureResponse('users.manage', 'permission-request');
+    const response = adminPermissionFailureResponse('users:manage', 'permission-request');
     const payload = strictDecodeSchema(StrictType.Object({ "error": StrictType.Object({ "code": StrictType.String(), "correlation_id": StrictType.String(), "details": StrictType.Object({ "required_action": StrictType.String() }) }) }), await response.json());
 
     expect(response.status).toBe(403);
     expect(payload.error.code).toBe('insufficient_permissions');
     expect(payload.error.correlation_id).toBe('permission-request');
-    expect(payload.error.details.required_action).toBe('users.manage');
+    expect(payload.error.details.required_action).toBe('users:manage');
   });
 });
 
 describe('Auth module — management action permissions', () => {
   it('maps sensitive actions to platform collaborator capability names', () => {
-    expect(requiredAdminAction('GET', '/v1/organizations')).toBe('organizations.read');
-    expect(requiredAdminAction('PATCH', '/v1/organizations/org-one')).toBe('organizations.manage');
-    expect(requiredAdminAction('POST', '/v1/audit/export')).toBe('audit.export');
-    expect(requiredAdminAction('GET', '/v1/audit/export/export-one/download')).toBe('audit.export');
-    expect(requiredAdminAction('GET', '/v1/audit/log-one')).toBe('audit.read_sensitive');
-    expect(requiredAdminAction('POST', '/v1/webhooks/wh-one/deliveries/del-one/replay')).toBe('webhooks.replay');
-    expect(requiredAdminAction('GET', '/v1/tenant/members')).toBe('tenant.members.read');
-    expect(requiredAdminAction('DELETE', '/v1/tenant/members/member-one')).toBe('tenant.members.manage');
-    expect(requiredAdminAction('POST', '/v1/organizations/org-one/invitations')).toBe('organizations.members.manage');
-    expect(requiredAdminAction('PATCH', '/v1/organizations/org-one/jit')).toBe('organizations.settings.manage');
-    expect(requiredAdminAction('GET', '/v1/enterprise-sso')).toBe('connectors.read');
-    expect(requiredAdminAction('PATCH', '/v1/auth-hooks/config')).toBe('security.manage');
-    expect(requiredAdminAction('GET', '/v1/tenant-config')).toBe('tenant_config.read');
-    expect(requiredAdminAction('POST', '/v1/unmapped-management-route')).toBe('operations.manage');
+    expect(requiredAdminAction('GET', '/v1/organizations')).toBe('organizations:read');
+    expect(requiredAdminAction('PATCH', '/v1/organizations/org-one')).toBe('organizations:manage');
+    expect(requiredAdminAction('POST', '/v1/audit/export')).toBe('audit:export');
+    expect(requiredAdminAction('GET', '/v1/audit/export/export-one/download')).toBe('audit:export');
+    expect(requiredAdminAction('GET', '/v1/audit/log-one')).toBe('audit:read_sensitive');
+    expect(requiredAdminAction('POST', '/v1/webhooks/wh-one/deliveries/del-one/replay')).toBe('webhooks:replay');
+    expect(requiredAdminAction('GET', '/v1/tenant/members')).toBe('tenant.members:read');
+    expect(requiredAdminAction('DELETE', '/v1/tenant/members/member-one')).toBe('tenant.members:manage');
+    expect(requiredAdminAction('POST', '/v1/organizations/org-one/invitations')).toBe('organizations.members:manage');
+    expect(requiredAdminAction('PATCH', '/v1/organizations/org-one/jit')).toBe('organizations.settings:manage');
+    expect(requiredAdminAction('GET', '/v1/enterprise-sso')).toBe('connectors:read');
+    expect(requiredAdminAction('PATCH', '/v1/auth-hooks/config')).toBe('security:manage');
+    expect(requiredAdminAction('GET', '/v1/tenant-config')).toBe('tenant_config:read');
+    expect(requiredAdminAction('POST', '/v1/unmapped-management-route')).toBe('operations:manage');
     expect(requiredAdminAction('GET', '/not-management')).toBeNull();
   });
 
-  it('does not let webhooks.manage implicitly grant exact replay permission', () => {
+  it('does not let webhooks:manage implicitly grant exact replay permission', () => {
     expect(principalHasAction({
       id: 'admin-one',
       email: 'admin@example.test',
       name: 'Admin',
       roles: ['admin'],
-      permissions: ['webhooks.manage'],
+      permissions: ['webhooks:manage'],
       authorization_source: 'rbac_projection',
-    }, 'webhooks.replay')).toBe(false);
+    }, 'webhooks:replay')).toBe(false);
   });
 
   it('keeps manage and read grants explicit while supporting namespace wildcards', () => {
@@ -506,10 +506,10 @@ describe('Auth module — management action permissions', () => {
       permissions,
       authorization_source: 'rbac_projection' as const,
     });
-    expect(principalHasAction(principal(['applications.manage']), 'applications.read')).toBe(false);
-    expect(principalHasAction(principal(['applications.read']), 'applications.manage')).toBe(false);
-    expect(principalHasAction(principal(['tenant.members:*']), 'tenant.members.read')).toBe(true);
-    expect(principalHasAction(principal(['organizations.*']), 'organizations.settings.manage')).toBe(true);
-    expect(principalHasAction(principal(['*']), 'operations.manage')).toBe(true);
+    expect(principalHasAction(principal(['applications:manage']), 'applications:read')).toBe(false);
+    expect(principalHasAction(principal(['applications:read']), 'applications:manage')).toBe(false);
+    expect(principalHasAction(principal(['tenant.members:*']), 'tenant.members:read')).toBe(true);
+    expect(principalHasAction(principal(['organizations.*']), 'organizations.settings:manage')).toBe(true);
+    expect(principalHasAction(principal(['*']), 'operations:manage')).toBe(true);
   });
 });

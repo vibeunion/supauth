@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class PasskeyPutByPasskeyIdRenameAction {
   execute(context: Parameters<typeof passkeyRoutes.operations.putByPasskeyIdRename.execute>[0]) {
-    requireAdminAction('account_center.manage');
+    requireAdminAction('account_center:manage');
     return passkeyRoutes.operations.putByPasskeyIdRename.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class PasskeyPutByPasskeyIdRenameAction {
 @Injectable()
 export class PasskeyDeleteByPasskeyIdAction {
   execute(context: Parameters<typeof passkeyRoutes.operations.deleteByPasskeyId.execute>[0]) {
-    requireAdminAction('account_center.manage');
+    requireAdminAction('account_center:manage');
     return passkeyRoutes.operations.deleteByPasskeyId.execute(context);
   }
 }
@@ -30,7 +30,7 @@ export class PasskeyController {
   ) {}
 
   @Get("/:userId", {
-    permission: "account_center.read",
+    permission: "account_center:read",
     parse: 'none',
     effect: {
       required: true,
@@ -46,7 +46,7 @@ export class PasskeyController {
   }
 
   @Put("/:passkeyId/rename", {
-    permission: "account_center.manage",
+    permission: "account_center:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -62,7 +62,7 @@ export class PasskeyController {
   }
 
   @Delete("/:passkeyId", {
-    permission: "account_center.manage",
+    permission: "account_center:manage",
     parse: 'none',
     effect: {
       required: true,

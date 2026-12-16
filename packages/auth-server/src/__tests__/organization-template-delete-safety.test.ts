@@ -118,8 +118,8 @@ describe('organization template deletion safety', () => {
   });
 
   it('forwards validated create and update payloads', async () => {
-    const templateRoles = [{ name: 'owner', permissions: ['organizations.manage'] }];
-    const templateScopes = [{ name: 'resource.read', description: 'Read resources' }];
+    const templateRoles = [{ name: 'owner', permissions: ['organizations:manage'] }];
+    const templateScopes = [{ name: 'api_resources:read', description: 'Read resources' }];
     const createResponse = await app.handle(templateMutationRequest('POST', {
       name: 'Standard organization',
       description: 'Standard roles',

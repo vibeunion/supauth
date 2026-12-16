@@ -24,7 +24,7 @@ export class HealthController {
   }
 
   @Get("/project", {
-    permission: "operations.read",
+    permission: "operations:read",
     parse: 'none',
     effect: {
       required: true,

@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class StoragePostBucketsByBucketIdAction {
   execute(context: Parameters<typeof storageRoutes.operations.postBucketsByBucketId.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return storageRoutes.operations.postBucketsByBucketId.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class StoragePostBucketsByBucketIdAction {
 @Injectable()
 export class StoragePostUploadByBucketIdWildcardAction {
   execute(context: Parameters<typeof storageRoutes.operations.postUploadByBucketIdWildcard.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return storageRoutes.operations.postUploadByBucketIdWildcard.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class StoragePostUploadByBucketIdWildcardAction {
 @Injectable()
 export class StorageDeleteDeleteByBucketIdWildcardAction {
   execute(context: Parameters<typeof storageRoutes.operations.deleteDeleteByBucketIdWildcard.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return storageRoutes.operations.deleteDeleteByBucketIdWildcard.execute(context);
   }
 }
@@ -32,7 +32,7 @@ export class StorageDeleteDeleteByBucketIdWildcardAction {
 @Injectable()
 export class StoragePostAvatarByUserIdAction {
   execute(context: Parameters<typeof storageRoutes.operations.postAvatarByUserId.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return storageRoutes.operations.postAvatarByUserId.execute(context);
   }
 }
@@ -40,7 +40,7 @@ export class StoragePostAvatarByUserIdAction {
 @Injectable()
 export class StoragePostBrandingByAssetTypeAction {
   execute(context: Parameters<typeof storageRoutes.operations.postBrandingByAssetType.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return storageRoutes.operations.postBrandingByAssetType.execute(context);
   }
 }
@@ -57,7 +57,7 @@ export class StorageController {
   ) {}
 
   @Get("/buckets", {
-    permission: "operations.read",
+    permission: "operations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -73,7 +73,7 @@ export class StorageController {
   }
 
   @Post("/buckets/:bucketId", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -89,7 +89,7 @@ export class StorageController {
   }
 
   @Post("/upload/:bucketId/*", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -105,7 +105,7 @@ export class StorageController {
   }
 
   @Get("/sign-url/:bucketId/*", {
-    permission: "operations.read",
+    permission: "operations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -121,7 +121,7 @@ export class StorageController {
   }
 
   @Delete("/delete/:bucketId/*", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -137,7 +137,7 @@ export class StorageController {
   }
 
   @Post("/avatar/:userId", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -153,7 +153,7 @@ export class StorageController {
   }
 
   @Get("/branding/:assetType", {
-    permission: "operations.read",
+    permission: "operations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -169,7 +169,7 @@ export class StorageController {
   }
 
   @Post("/branding/:assetType", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,

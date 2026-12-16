@@ -7,7 +7,7 @@
 //
 // Migration pattern:
 //   Existing:  USING (owner_id = auth.uid())
-//   Wrapper:   USING (owner_id = auth.uid() OR supaoauth.authorize('resource.read'))
+//   Wrapper:   USING (owner_id = auth.uid() OR supaoauth.authorize('resource:read'))
 
 import { SQL } from 'bun';
 import { Type, decodeSchema } from '../../../shared/src/schema.js';

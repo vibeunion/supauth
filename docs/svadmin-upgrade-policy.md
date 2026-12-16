@@ -35,10 +35,10 @@ peer 版本后，才能提交 UI/SSO 的升级。
 
 1. **异步 `AccessControlProvider`**：`registerAdminAccessControl` 通过
    `createPermissionAccessControlProvider`（`@svadmin/core`）将 SupaOAuth 的点分权限
-   （含 `roles.read` / `roles.manage` 等 35 项管理台目录权限）投影为 SVAdmin `resource:action`
+   （含 `roles:read` / `roles:manage` 等 35 项管理台目录权限）投影为 SVAdmin `resource:action`
    目录快照，支撑 `<CanAccess>` 与 `useCan`。
 2. **同步声明式 `provideAccess` / `useAccess`**：根布局调用 `provideAccess(() => adminAccessMap ?? {})`
-   （`@svadmin/core/access`），同时注入 `resource:action` 与原始 `resource.action` 键；
+   （`@svadmin/core/access`），仅接受并注入 canonical `resource:action` 键；
    `AdminLayout.svelte` 通过 `useAccess()` 对快捷跳转命令面板中的创建类动作
    （`action:new-application`、`action:new-user`、`action:new-role`）执行前端最小权限过滤。
 3. **`QueryClientProvider`**：根布局为已认证会话包裹 `@tanstack/svelte-query` 的

@@ -46,16 +46,7 @@ export const ADMIN_PERMISSION_CATALOG: PermissionCatalog = Object.freeze({
 function canonicalPermission(value: string): string {
   const trimmed = value.trim();
   if (/^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$/.test(trimmed)) return trimmed;
-  const separator = trimmed.lastIndexOf('.');
-  if (separator <= 0 || separator === trimmed.length - 1) {
-    throw new TypeError(`Invalid admin permission: ${value}`);
-  }
-  const resource = trimmed.slice(0, separator);
-  const action = trimmed.slice(separator + 1);
-  if (!/^[a-z][a-z0-9._-]*$/.test(resource) || !/^[a-z][a-z0-9._-]*$/.test(action)) {
-    throw new TypeError(`Invalid admin permission: ${value}`);
-  }
-  return `${resource}:${action}`;
+  throw new TypeError(`Invalid admin permission: ${value}`);
 }
 
 function isStringArray(value: unknown): value is string[] {

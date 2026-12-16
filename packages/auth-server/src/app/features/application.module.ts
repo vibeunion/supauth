@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class ApplicationPostRootAction {
   execute(context: Parameters<typeof applicationRoutes.operations.postRoot.execute>[0]) {
-    requireAdminAction('applications.manage');
+    requireAdminAction('applications:manage');
     return applicationRoutes.operations.postRoot.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class ApplicationPostRootAction {
 @Injectable()
 export class ApplicationPutByAppIdAction {
   execute(context: Parameters<typeof applicationRoutes.operations.putByAppId.execute>[0]) {
-    requireAdminAction('applications.manage');
+    requireAdminAction('applications:manage');
     return applicationRoutes.operations.putByAppId.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class ApplicationPutByAppIdAction {
 @Injectable()
 export class ApplicationDeleteByAppIdAction {
   execute(context: Parameters<typeof applicationRoutes.operations.deleteByAppId.execute>[0]) {
-    requireAdminAction('applications.manage');
+    requireAdminAction('applications:manage');
     return applicationRoutes.operations.deleteByAppId.execute(context);
   }
 }
@@ -32,7 +32,7 @@ export class ApplicationDeleteByAppIdAction {
 @Injectable()
 export class ApplicationPostByAppIdRotateSecretAction {
   execute(context: Parameters<typeof applicationRoutes.operations.postByAppIdRotateSecret.execute>[0]) {
-    requireAdminAction('applications.manage');
+    requireAdminAction('applications:manage');
     return applicationRoutes.operations.postByAppIdRotateSecret.execute(context);
   }
 }
@@ -40,7 +40,7 @@ export class ApplicationPostByAppIdRotateSecretAction {
 @Injectable()
 export class ApplicationPostByAppIdSecretsAction {
   execute(context: Parameters<typeof applicationRoutes.operations.postByAppIdSecrets.execute>[0]) {
-    requireAdminAction('applications.manage');
+    requireAdminAction('applications:manage');
     return applicationRoutes.operations.postByAppIdSecrets.execute(context);
   }
 }
@@ -48,7 +48,7 @@ export class ApplicationPostByAppIdSecretsAction {
 @Injectable()
 export class ApplicationPostByAppIdSecretsBySecretIdDisableAction {
   execute(context: Parameters<typeof applicationRoutes.operations.postByAppIdSecretsBySecretIdDisable.execute>[0]) {
-    requireAdminAction('applications.manage');
+    requireAdminAction('applications:manage');
     return applicationRoutes.operations.postByAppIdSecretsBySecretIdDisable.execute(context);
   }
 }
@@ -56,7 +56,7 @@ export class ApplicationPostByAppIdSecretsBySecretIdDisableAction {
 @Injectable()
 export class ApplicationDeleteByAppIdSecretsBySecretIdAction {
   execute(context: Parameters<typeof applicationRoutes.operations.deleteByAppIdSecretsBySecretId.execute>[0]) {
-    requireAdminAction('applications.manage');
+    requireAdminAction('applications:manage');
     return applicationRoutes.operations.deleteByAppIdSecretsBySecretId.execute(context);
   }
 }
@@ -64,7 +64,7 @@ export class ApplicationDeleteByAppIdSecretsBySecretIdAction {
 @Injectable()
 export class ApplicationPutByAppIdConsentAction {
   execute(context: Parameters<typeof applicationRoutes.operations.putByAppIdConsent.execute>[0]) {
-    requireAdminAction('applications.manage');
+    requireAdminAction('applications:manage');
     return applicationRoutes.operations.putByAppIdConsent.execute(context);
   }
 }
@@ -72,7 +72,7 @@ export class ApplicationPutByAppIdConsentAction {
 @Injectable()
 export class ApplicationPutByAppIdAccessControlAction {
   execute(context: Parameters<typeof applicationRoutes.operations.putByAppIdAccessControl.execute>[0]) {
-    requireAdminAction('applications.manage');
+    requireAdminAction('applications:manage');
     return applicationRoutes.operations.putByAppIdAccessControl.execute(context);
   }
 }
@@ -80,7 +80,7 @@ export class ApplicationPutByAppIdAccessControlAction {
 @Injectable()
 export class ApplicationPutByAppIdSignInExperienceAction {
   execute(context: Parameters<typeof applicationRoutes.operations.putByAppIdSignInExperience.execute>[0]) {
-    requireAdminAction('applications.manage');
+    requireAdminAction('applications:manage');
     return applicationRoutes.operations.putByAppIdSignInExperience.execute(context);
   }
 }
@@ -88,7 +88,7 @@ export class ApplicationPutByAppIdSignInExperienceAction {
 @Injectable()
 export class ApplicationDeleteByAppIdSignInExperienceAction {
   execute(context: Parameters<typeof applicationRoutes.operations.deleteByAppIdSignInExperience.execute>[0]) {
-    requireAdminAction('applications.manage');
+    requireAdminAction('applications:manage');
     return applicationRoutes.operations.deleteByAppIdSignInExperience.execute(context);
   }
 }
@@ -96,7 +96,7 @@ export class ApplicationDeleteByAppIdSignInExperienceAction {
 @Injectable()
 export class ApplicationPostByAppIdBindingsAction {
   execute(context: Parameters<typeof applicationRoutes.operations.postByAppIdBindings.execute>[0]) {
-    requireAdminAction('applications.manage');
+    requireAdminAction('applications:manage');
     return applicationRoutes.operations.postByAppIdBindings.execute(context);
   }
 }
@@ -104,7 +104,7 @@ export class ApplicationPostByAppIdBindingsAction {
 @Injectable()
 export class ApplicationDeleteByAppIdBindingsByBindingIdAction {
   execute(context: Parameters<typeof applicationRoutes.operations.deleteByAppIdBindingsByBindingId.execute>[0]) {
-    requireAdminAction('applications.manage');
+    requireAdminAction('applications:manage');
     return applicationRoutes.operations.deleteByAppIdBindingsByBindingId.execute(context);
   }
 }
@@ -129,7 +129,7 @@ export class ApplicationController {
   ) {}
 
   @Get("/", {
-    permission: "applications.read",
+    permission: "applications:read",
     parse: 'none',
     effect: {
       required: true,
@@ -145,7 +145,7 @@ export class ApplicationController {
   }
 
   @Post("/", {
-    permission: "applications.manage",
+    permission: "applications:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -161,7 +161,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId", {
-    permission: "applications.read",
+    permission: "applications:read",
     parse: 'none',
     effect: {
       required: true,
@@ -177,7 +177,7 @@ export class ApplicationController {
   }
 
   @Put("/:appId", {
-    permission: "applications.manage",
+    permission: "applications:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -193,7 +193,7 @@ export class ApplicationController {
   }
 
   @Delete("/:appId", {
-    permission: "applications.manage",
+    permission: "applications:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -209,7 +209,7 @@ export class ApplicationController {
   }
 
   @Post("/:appId/rotate-secret", {
-    permission: "applications.manage",
+    permission: "applications:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -225,7 +225,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/secrets", {
-    permission: "applications.read",
+    permission: "applications:read",
     parse: 'none',
     effect: {
       required: true,
@@ -241,7 +241,7 @@ export class ApplicationController {
   }
 
   @Post("/:appId/secrets", {
-    permission: "applications.manage",
+    permission: "applications:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -257,7 +257,7 @@ export class ApplicationController {
   }
 
   @Post("/:appId/secrets/:secretId/disable", {
-    permission: "applications.manage",
+    permission: "applications:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -273,7 +273,7 @@ export class ApplicationController {
   }
 
   @Delete("/:appId/secrets/:secretId", {
-    permission: "applications.manage",
+    permission: "applications:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -289,7 +289,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/consent", {
-    permission: "applications.read",
+    permission: "applications:read",
     parse: 'none',
     effect: {
       required: true,
@@ -305,7 +305,7 @@ export class ApplicationController {
   }
 
   @Put("/:appId/consent", {
-    permission: "applications.manage",
+    permission: "applications:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -321,7 +321,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/access-control", {
-    permission: "applications.read",
+    permission: "applications:read",
     parse: 'none',
     effect: {
       required: true,
@@ -337,7 +337,7 @@ export class ApplicationController {
   }
 
   @Put("/:appId/access-control", {
-    permission: "applications.manage",
+    permission: "applications:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -353,7 +353,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/sign-in-experience", {
-    permission: "applications.read",
+    permission: "applications:read",
     parse: 'none',
     effect: {
       required: true,
@@ -369,7 +369,7 @@ export class ApplicationController {
   }
 
   @Put("/:appId/sign-in-experience", {
-    permission: "applications.manage",
+    permission: "applications:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -385,7 +385,7 @@ export class ApplicationController {
   }
 
   @Delete("/:appId/sign-in-experience", {
-    permission: "applications.manage",
+    permission: "applications:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -401,7 +401,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/bindings", {
-    permission: "applications.read",
+    permission: "applications:read",
     parse: 'none',
     effect: {
       required: true,
@@ -417,7 +417,7 @@ export class ApplicationController {
   }
 
   @Post("/:appId/bindings", {
-    permission: "applications.manage",
+    permission: "applications:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -433,7 +433,7 @@ export class ApplicationController {
   }
 
   @Delete("/:appId/bindings/:bindingId", {
-    permission: "applications.manage",
+    permission: "applications:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -449,7 +449,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/scopes", {
-    permission: "applications.read",
+    permission: "applications:read",
     parse: 'none',
     effect: {
       required: true,
@@ -465,7 +465,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/roles", {
-    permission: "applications.read",
+    permission: "applications:read",
     parse: 'none',
     effect: {
       required: true,
@@ -481,7 +481,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/logs", {
-    permission: "applications.read",
+    permission: "applications:read",
     parse: 'none',
     effect: {
       required: true,
@@ -497,7 +497,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/organizations", {
-    permission: "applications.read",
+    permission: "applications:read",
     parse: 'none',
     effect: {
       required: true,

@@ -505,7 +505,7 @@
           <input
             bind:value={newPermission.name}
             aria-label={t("Name")}
-            placeholder="users.read"
+            placeholder="users:read"
           /><input
             bind:value={newPermission.description}
             aria-label={t("Description")}

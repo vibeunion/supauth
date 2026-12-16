@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class RolePostRootAction {
   execute(context: Parameters<typeof roleRoutes.operations.postRoot.execute>[0]) {
-    requireAdminAction('roles.manage');
+    requireAdminAction('roles:manage');
     return roleRoutes.operations.postRoot.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class RolePostRootAction {
 @Injectable()
 export class RolePutByRoleIdAction {
   execute(context: Parameters<typeof roleRoutes.operations.putByRoleId.execute>[0]) {
-    requireAdminAction('roles.manage');
+    requireAdminAction('roles:manage');
     return roleRoutes.operations.putByRoleId.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class RolePutByRoleIdAction {
 @Injectable()
 export class RoleDeleteByRoleIdAction {
   execute(context: Parameters<typeof roleRoutes.operations.deleteByRoleId.execute>[0]) {
-    requireAdminAction('roles.manage');
+    requireAdminAction('roles:manage');
     return roleRoutes.operations.deleteByRoleId.execute(context);
   }
 }
@@ -32,7 +32,7 @@ export class RoleDeleteByRoleIdAction {
 @Injectable()
 export class RolePostByRoleIdPermissionsAction {
   execute(context: Parameters<typeof roleRoutes.operations.postByRoleIdPermissions.execute>[0]) {
-    requireAdminAction('roles.manage');
+    requireAdminAction('roles:manage');
     return roleRoutes.operations.postByRoleIdPermissions.execute(context);
   }
 }
@@ -40,7 +40,7 @@ export class RolePostByRoleIdPermissionsAction {
 @Injectable()
 export class RoleDeleteByRoleIdPermissionsByPermissionIdAction {
   execute(context: Parameters<typeof roleRoutes.operations.deleteByRoleIdPermissionsByPermissionId.execute>[0]) {
-    requireAdminAction('roles.manage');
+    requireAdminAction('roles:manage');
     return roleRoutes.operations.deleteByRoleIdPermissionsByPermissionId.execute(context);
   }
 }
@@ -48,7 +48,7 @@ export class RoleDeleteByRoleIdPermissionsByPermissionIdAction {
 @Injectable()
 export class RolePostByRoleIdAssignAction {
   execute(context: Parameters<typeof roleRoutes.operations.postByRoleIdAssign.execute>[0]) {
-    requireAdminAction('roles.manage');
+    requireAdminAction('roles:manage');
     return roleRoutes.operations.postByRoleIdAssign.execute(context);
   }
 }
@@ -56,7 +56,7 @@ export class RolePostByRoleIdAssignAction {
 @Injectable()
 export class RoleDeleteByRoleIdAssignByAssignmentIdAction {
   execute(context: Parameters<typeof roleRoutes.operations.deleteByRoleIdAssignByAssignmentId.execute>[0]) {
-    requireAdminAction('roles.manage');
+    requireAdminAction('roles:manage');
     return roleRoutes.operations.deleteByRoleIdAssignByAssignmentId.execute(context);
   }
 }
@@ -75,7 +75,7 @@ export class RoleController {
   ) {}
 
   @Get("/", {
-    permission: "roles.read",
+    permission: "roles:read",
     parse: 'none',
     effect: {
       required: true,
@@ -91,7 +91,7 @@ export class RoleController {
   }
 
   @Post("/", {
-    permission: "roles.manage",
+    permission: "roles:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -107,7 +107,7 @@ export class RoleController {
   }
 
   @Get("/:roleId", {
-    permission: "roles.read",
+    permission: "roles:read",
     parse: 'none',
     effect: {
       required: true,
@@ -123,7 +123,7 @@ export class RoleController {
   }
 
   @Put("/:roleId", {
-    permission: "roles.manage",
+    permission: "roles:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -139,7 +139,7 @@ export class RoleController {
   }
 
   @Delete("/:roleId", {
-    permission: "roles.manage",
+    permission: "roles:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -155,7 +155,7 @@ export class RoleController {
   }
 
   @Post("/:roleId/permissions", {
-    permission: "roles.manage",
+    permission: "roles:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -171,7 +171,7 @@ export class RoleController {
   }
 
   @Delete("/:roleId/permissions/:permissionId", {
-    permission: "roles.manage",
+    permission: "roles:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -187,7 +187,7 @@ export class RoleController {
   }
 
   @Get("/:roleId/permissions", {
-    permission: "roles.read",
+    permission: "roles:read",
     parse: 'none',
     effect: {
       required: true,
@@ -203,7 +203,7 @@ export class RoleController {
   }
 
   @Get("/:roleId/assign", {
-    permission: "roles.read",
+    permission: "roles:read",
     parse: 'none',
     effect: {
       required: true,
@@ -219,7 +219,7 @@ export class RoleController {
   }
 
   @Post("/:roleId/assign", {
-    permission: "roles.manage",
+    permission: "roles:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -235,7 +235,7 @@ export class RoleController {
   }
 
   @Delete("/:roleId/assign/:assignmentId", {
-    permission: "roles.manage",
+    permission: "roles:manage",
     parse: 'none',
     effect: {
       required: true,

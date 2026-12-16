@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class ConsentPostDecisionAction {
   execute(context: Parameters<typeof consentRoutes.operations.postDecision.execute>[0]) {
-    requireAdminAction('consents.manage');
+    requireAdminAction('consents:manage');
     return consentRoutes.operations.postDecision.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class ConsentPostDecisionAction {
 @Injectable()
 export class ConsentDeleteRootAction {
   execute(context: Parameters<typeof consentRoutes.operations.deleteRoot.execute>[0]) {
-    requireAdminAction('consents.manage');
+    requireAdminAction('consents:manage');
     return consentRoutes.operations.deleteRoot.execute(context);
   }
 }
@@ -30,7 +30,7 @@ export class ConsentController {
   ) {}
 
   @Get("/", {
-    permission: "consents.read",
+    permission: "consents:read",
     parse: 'none',
     effect: {
       required: true,
@@ -46,7 +46,7 @@ export class ConsentController {
   }
 
   @Get("/check", {
-    permission: "consents.read",
+    permission: "consents:read",
     parse: 'none',
     effect: {
       required: true,
@@ -62,7 +62,7 @@ export class ConsentController {
   }
 
   @Post("/decision", {
-    permission: "consents.manage",
+    permission: "consents:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -78,7 +78,7 @@ export class ConsentController {
   }
 
   @Delete("/", {
-    permission: "consents.manage",
+    permission: "consents:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -94,7 +94,7 @@ export class ConsentController {
   }
 
   @Get("/application/:applicationId", {
-    permission: "consents.read",
+    permission: "consents:read",
     parse: 'none',
     effect: {
       required: true,
@@ -110,7 +110,7 @@ export class ConsentController {
   }
 
   @Get("/user/:userId/all", {
-    permission: "consents.read",
+    permission: "consents:read",
     parse: 'none',
     effect: {
       required: true,

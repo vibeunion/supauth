@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class TenantConfigPutByTypeByKeyAction {
   execute(context: Parameters<typeof tenantConfigRoutes.operations.putByTypeByKey.execute>[0]) {
-    requireAdminAction('tenant_config.manage');
+    requireAdminAction('tenant_config:manage');
     return tenantConfigRoutes.operations.putByTypeByKey.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class TenantConfigPutByTypeByKeyAction {
 @Injectable()
 export class TenantConfigDeleteByTypeByKeyAction {
   execute(context: Parameters<typeof tenantConfigRoutes.operations.deleteByTypeByKey.execute>[0]) {
-    requireAdminAction('tenant_config.manage');
+    requireAdminAction('tenant_config:manage');
     return tenantConfigRoutes.operations.deleteByTypeByKey.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class TenantConfigDeleteByTypeByKeyAction {
 @Injectable()
 export class TenantConfigPostDomainByDomainCheckAction {
   execute(context: Parameters<typeof tenantConfigRoutes.operations.postDomainByDomainCheck.execute>[0]) {
-    requireAdminAction('tenant_config.manage');
+    requireAdminAction('tenant_config:manage');
     return tenantConfigRoutes.operations.postDomainByDomainCheck.execute(context);
   }
 }
@@ -39,7 +39,7 @@ export class TenantConfigController {
   ) {}
 
   @Get("/", {
-    permission: "tenant_config.read",
+    permission: "tenant_config:read",
     parse: 'none',
     effect: {
       required: true,
@@ -55,7 +55,7 @@ export class TenantConfigController {
   }
 
   @Get("/:type/:key", {
-    permission: "tenant_config.read",
+    permission: "tenant_config:read",
     parse: 'none',
     effect: {
       required: true,
@@ -71,7 +71,7 @@ export class TenantConfigController {
   }
 
   @Put("/:type/:key", {
-    permission: "tenant_config.manage",
+    permission: "tenant_config:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -87,7 +87,7 @@ export class TenantConfigController {
   }
 
   @Delete("/:type/:key", {
-    permission: "tenant_config.manage",
+    permission: "tenant_config:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -103,7 +103,7 @@ export class TenantConfigController {
   }
 
   @Post("/domain/:domain/check", {
-    permission: "tenant_config.manage",
+    permission: "tenant_config:manage",
     parse: 'none',
     effect: {
       required: true,

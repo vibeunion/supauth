@@ -294,7 +294,7 @@
       if (!projectRef) throw new Error(t("common.notAvailable"));
       extensionDraft = buildJwtExtensionExample(projectRef, {
         roles: ["tenant_admin"],
-        permissions: ["users.read"],
+        permissions: ["users:read"],
         current_org_id: "org_demo",
         current_org_role: "member",
       });

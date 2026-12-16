@@ -9,7 +9,7 @@ const time = '2026-09-08T00:00:00Z';
 const member = {
   id: 'member-one', project_ref: 'project-one', principal_id: 'principal-one',
   email: 'admin@example.test', role: 'admin', status: 'active', scope: 'project',
-  capabilities: ['tenant.members.read'], created_at: time, updated_at: time,
+  capabilities: ['tenant.members:read'], created_at: time, updated_at: time,
 };
 const invitation = {
   id: 'invite-one', project_ref: 'project-one', email: 'admin@example.test',

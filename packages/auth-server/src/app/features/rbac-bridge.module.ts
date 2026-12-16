@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class RbacBridgePostDryRunAction {
   execute(context: Parameters<typeof rbacBridgeRoutes.operations.postDryRun.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return rbacBridgeRoutes.operations.postDryRun.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class RbacBridgePostDryRunAction {
 @Injectable()
 export class RbacBridgePostImportAction {
   execute(context: Parameters<typeof rbacBridgeRoutes.operations.postImport.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return rbacBridgeRoutes.operations.postImport.execute(context);
   }
 }
@@ -30,7 +30,7 @@ export class RbacBridgeController {
   ) {}
 
   @Get("/default-policy", {
-    permission: "operations.read",
+    permission: "operations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -46,7 +46,7 @@ export class RbacBridgeController {
   }
 
   @Post("/dry-run", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -62,7 +62,7 @@ export class RbacBridgeController {
   }
 
   @Post("/import", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -78,7 +78,7 @@ export class RbacBridgeController {
   }
 
   @Get("/compatibility-helper", {
-    permission: "operations.read",
+    permission: "operations:read",
     parse: 'none',
     effect: {
       required: true,

@@ -97,7 +97,7 @@ describe('admin SSO runtime config', () => {
         return Response.json({
           ...adminIdentityFixture,
           roles: ['auditor'],
-          permissions: ['audit.read', 'audit.export'],
+          permissions: ['audit:read', 'audit:export'],
           authorization_source: 'rbac_projection',
         });
       }
@@ -108,7 +108,7 @@ describe('admin SSO runtime config', () => {
     const provider = await initializeAdminAuthProvider();
     await expect(provider.getPermissions?.()).resolves.toEqual({
       roles: ['auditor'],
-      permissions: ['audit.read', 'audit.export'],
+      permissions: ['audit:read', 'audit:export'],
       authorization_source: 'rbac_projection',
     });
   });

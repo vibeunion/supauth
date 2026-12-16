@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class SecurityConfigPutRootAction {
   execute(context: Parameters<typeof securityConfigRoutes.operations.putRoot.execute>[0]) {
-    requireAdminAction('security.manage');
+    requireAdminAction('security:manage');
     return securityConfigRoutes.operations.putRoot.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class SecurityConfigPutRootAction {
 @Injectable()
 export class SecurityConfigPutHeadersPolicyAction {
   execute(context: Parameters<typeof securityConfigRoutes.operations.putHeadersPolicy.execute>[0]) {
-    requireAdminAction('security.manage');
+    requireAdminAction('security:manage');
     return securityConfigRoutes.operations.putHeadersPolicy.execute(context);
   }
 }
@@ -30,7 +30,7 @@ export class SecurityConfigController {
   ) {}
 
   @Get("/", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -46,7 +46,7 @@ export class SecurityConfigController {
   }
 
   @Put("/", {
-    permission: "security.manage",
+    permission: "security:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -62,7 +62,7 @@ export class SecurityConfigController {
   }
 
   @Get("/status", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -78,7 +78,7 @@ export class SecurityConfigController {
   }
 
   @Get("/headers-policy", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -94,7 +94,7 @@ export class SecurityConfigController {
   }
 
   @Put("/headers-policy", {
-    permission: "security.manage",
+    permission: "security:manage",
     parse: 'none',
     effect: {
       required: true,

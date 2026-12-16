@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class SiePutRootAction {
   execute(context: Parameters<typeof sieRoutes.operations.putRoot.execute>[0]) {
-    requireAdminAction('security.manage');
+    requireAdminAction('security:manage');
     return sieRoutes.operations.putRoot.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class SiePutRootAction {
 @Injectable()
 export class SiePostCustomUiAssetsAction {
   execute(context: Parameters<typeof sieRoutes.operations.postCustomUiAssets.execute>[0]) {
-    requireAdminAction('security.manage');
+    requireAdminAction('security:manage');
     return sieRoutes.operations.postCustomUiAssets.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class SiePostCustomUiAssetsAction {
 @Injectable()
 export class SieDeleteCustomUiAssetsAction {
   execute(context: Parameters<typeof sieRoutes.operations.deleteCustomUiAssets.execute>[0]) {
-    requireAdminAction('security.manage');
+    requireAdminAction('security:manage');
     return sieRoutes.operations.deleteCustomUiAssets.execute(context);
   }
 }
@@ -32,7 +32,7 @@ export class SieDeleteCustomUiAssetsAction {
 @Injectable()
 export class SiePutLegalAction {
   execute(context: Parameters<typeof sieRoutes.operations.putLegal.execute>[0]) {
-    requireAdminAction('security.manage');
+    requireAdminAction('security:manage');
     return sieRoutes.operations.putLegal.execute(context);
   }
 }
@@ -40,7 +40,7 @@ export class SiePutLegalAction {
 @Injectable()
 export class SiePutThemeAction {
   execute(context: Parameters<typeof sieRoutes.operations.putTheme.execute>[0]) {
-    requireAdminAction('security.manage');
+    requireAdminAction('security:manage');
     return sieRoutes.operations.putTheme.execute(context);
   }
 }
@@ -57,7 +57,7 @@ export class SieController {
   ) {}
 
   @Get("/", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -73,7 +73,7 @@ export class SieController {
   }
 
   @Get("/resolve", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -89,7 +89,7 @@ export class SieController {
   }
 
   @Put("/", {
-    permission: "security.manage",
+    permission: "security:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -105,7 +105,7 @@ export class SieController {
   }
 
   @Get("/legal", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -121,7 +121,7 @@ export class SieController {
   }
 
   @Put("/legal", {
-    permission: "security.manage",
+    permission: "security:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -137,7 +137,7 @@ export class SieController {
   }
 
   @Get("/theme", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -153,7 +153,7 @@ export class SieController {
   }
 
   @Put("/theme", {
-    permission: "security.manage",
+    permission: "security:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -169,7 +169,7 @@ export class SieController {
   }
 
   @Get("/custom-ui-assets", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -185,7 +185,7 @@ export class SieController {
   }
 
   @Post("/custom-ui-assets", {
-    permission: "security.manage",
+    permission: "security:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -201,7 +201,7 @@ export class SieController {
   }
 
   @Delete("/custom-ui-assets", {
-    permission: "security.manage",
+    permission: "security:manage",
     parse: 'none',
     effect: {
       required: true,

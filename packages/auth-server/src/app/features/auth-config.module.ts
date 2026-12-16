@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class AuthConfigPatchRootAction {
   execute(context: Parameters<typeof authConfigRoutes.operations.patchRoot.execute>[0]) {
-    requireAdminAction('security.manage');
+    requireAdminAction('security:manage');
     return authConfigRoutes.operations.patchRoot.execute(context);
   }
 }
@@ -21,7 +21,7 @@ export class AuthConfigController {
   ) {}
 
   @Get("/", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -37,7 +37,7 @@ export class AuthConfigController {
   }
 
   @Get("/runtime-consistency", {
-    permission: "security.read",
+    permission: "security:read",
     parse: 'none',
     effect: {
       required: true,
@@ -53,7 +53,7 @@ export class AuthConfigController {
   }
 
   @Patch("/", {
-    permission: "security.manage",
+    permission: "security:manage",
     parse: 'none',
     effect: {
       required: true,

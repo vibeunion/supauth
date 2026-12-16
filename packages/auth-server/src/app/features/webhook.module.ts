@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class WebhookPostRootAction {
   execute(context: Parameters<typeof webhookRoutes.operations.postRoot.execute>[0]) {
-    requireAdminAction('webhooks.manage');
+    requireAdminAction('webhooks:manage');
     return webhookRoutes.operations.postRoot.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class WebhookPostRootAction {
 @Injectable()
 export class WebhookPutByWebhookIdAction {
   execute(context: Parameters<typeof webhookRoutes.operations.putByWebhookId.execute>[0]) {
-    requireAdminAction('webhooks.manage');
+    requireAdminAction('webhooks:manage');
     return webhookRoutes.operations.putByWebhookId.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class WebhookPutByWebhookIdAction {
 @Injectable()
 export class WebhookDeleteByWebhookIdAction {
   execute(context: Parameters<typeof webhookRoutes.operations.deleteByWebhookId.execute>[0]) {
-    requireAdminAction('webhooks.manage');
+    requireAdminAction('webhooks:manage');
     return webhookRoutes.operations.deleteByWebhookId.execute(context);
   }
 }
@@ -32,7 +32,7 @@ export class WebhookDeleteByWebhookIdAction {
 @Injectable()
 export class WebhookPostByWebhookIdRotateSecretAction {
   execute(context: Parameters<typeof webhookRoutes.operations.postByWebhookIdRotateSecret.execute>[0]) {
-    requireAdminAction('webhooks.manage');
+    requireAdminAction('webhooks:manage');
     return webhookRoutes.operations.postByWebhookIdRotateSecret.execute(context);
   }
 }
@@ -40,7 +40,7 @@ export class WebhookPostByWebhookIdRotateSecretAction {
 @Injectable()
 export class WebhookPostByWebhookIdTestAction {
   execute(context: Parameters<typeof webhookRoutes.operations.postByWebhookIdTest.execute>[0]) {
-    requireAdminAction('webhooks.manage');
+    requireAdminAction('webhooks:manage');
     return webhookRoutes.operations.postByWebhookIdTest.execute(context);
   }
 }
@@ -48,7 +48,7 @@ export class WebhookPostByWebhookIdTestAction {
 @Injectable()
 export class WebhookPostByWebhookIdDeliveriesByDeliveryIdReplayAction {
   execute(context: Parameters<typeof webhookRoutes.operations.postByWebhookIdDeliveriesByDeliveryIdReplay.execute>[0]) {
-    requireAdminAction('webhooks.replay');
+    requireAdminAction('webhooks:replay');
     return webhookRoutes.operations.postByWebhookIdDeliveriesByDeliveryIdReplay.execute(context);
   }
 }
@@ -66,7 +66,7 @@ export class WebhookController {
   ) {}
 
   @Get("/", {
-    permission: "webhooks.read",
+    permission: "webhooks:read",
     parse: 'none',
     effect: {
       required: true,
@@ -82,7 +82,7 @@ export class WebhookController {
   }
 
   @Post("/", {
-    permission: "webhooks.manage",
+    permission: "webhooks:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -98,7 +98,7 @@ export class WebhookController {
   }
 
   @Get("/events", {
-    permission: "webhooks.read",
+    permission: "webhooks:read",
     parse: 'none',
     effect: {
       required: true,
@@ -114,7 +114,7 @@ export class WebhookController {
   }
 
   @Get("/:webhookId", {
-    permission: "webhooks.read",
+    permission: "webhooks:read",
     parse: 'none',
     effect: {
       required: true,
@@ -130,7 +130,7 @@ export class WebhookController {
   }
 
   @Get("/:webhookId/logs", {
-    permission: "webhooks.read",
+    permission: "webhooks:read",
     parse: 'none',
     effect: {
       required: true,
@@ -146,7 +146,7 @@ export class WebhookController {
   }
 
   @Get("/:webhookId/metrics", {
-    permission: "webhooks.read",
+    permission: "webhooks:read",
     parse: 'none',
     effect: {
       required: true,
@@ -162,7 +162,7 @@ export class WebhookController {
   }
 
   @Put("/:webhookId", {
-    permission: "webhooks.manage",
+    permission: "webhooks:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -178,7 +178,7 @@ export class WebhookController {
   }
 
   @Delete("/:webhookId", {
-    permission: "webhooks.manage",
+    permission: "webhooks:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -194,7 +194,7 @@ export class WebhookController {
   }
 
   @Post("/:webhookId/rotate-secret", {
-    permission: "webhooks.manage",
+    permission: "webhooks:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -210,7 +210,7 @@ export class WebhookController {
   }
 
   @Post("/:webhookId/test", {
-    permission: "webhooks.manage",
+    permission: "webhooks:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -226,7 +226,7 @@ export class WebhookController {
   }
 
   @Get("/:webhookId/deliveries", {
-    permission: "webhooks.read",
+    permission: "webhooks:read",
     parse: 'none',
     effect: {
       required: true,
@@ -242,7 +242,7 @@ export class WebhookController {
   }
 
   @Get("/:webhookId/deliveries/:deliveryId", {
-    permission: "webhooks.read",
+    permission: "webhooks:read",
     parse: 'none',
     effect: {
       required: true,
@@ -258,7 +258,7 @@ export class WebhookController {
   }
 
   @Post("/:webhookId/deliveries/:deliveryId/replay", {
-    permission: "webhooks.replay",
+    permission: "webhooks:replay",
     parse: 'none',
     effect: {
       required: true,

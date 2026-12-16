@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class UserPostRootAction {
   execute(context: Parameters<typeof userRoutes.operations.postRoot.execute>[0]) {
-    requireAdminAction('users.manage');
+    requireAdminAction('users:manage');
     return userRoutes.operations.postRoot.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class UserPostRootAction {
 @Injectable()
 export class UserPutByUserIdAction {
   execute(context: Parameters<typeof userRoutes.operations.putByUserId.execute>[0]) {
-    requireAdminAction('users.manage');
+    requireAdminAction('users:manage');
     return userRoutes.operations.putByUserId.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class UserPutByUserIdAction {
 @Injectable()
 export class UserPostByUserIdSuspendAction {
   execute(context: Parameters<typeof userRoutes.operations.postByUserIdSuspend.execute>[0]) {
-    requireAdminAction('users.manage');
+    requireAdminAction('users:manage');
     return userRoutes.operations.postByUserIdSuspend.execute(context);
   }
 }
@@ -32,7 +32,7 @@ export class UserPostByUserIdSuspendAction {
 @Injectable()
 export class UserPostByUserIdUnsuspendAction {
   execute(context: Parameters<typeof userRoutes.operations.postByUserIdUnsuspend.execute>[0]) {
-    requireAdminAction('users.manage');
+    requireAdminAction('users:manage');
     return userRoutes.operations.postByUserIdUnsuspend.execute(context);
   }
 }
@@ -40,7 +40,7 @@ export class UserPostByUserIdUnsuspendAction {
 @Injectable()
 export class UserDeleteByUserIdAction {
   execute(context: Parameters<typeof userRoutes.operations.deleteByUserId.execute>[0]) {
-    requireAdminAction('users.manage');
+    requireAdminAction('users:manage');
     return userRoutes.operations.deleteByUserId.execute(context);
   }
 }
@@ -48,7 +48,7 @@ export class UserDeleteByUserIdAction {
 @Injectable()
 export class UserPostByUserIdSessionsAction {
   execute(context: Parameters<typeof userRoutes.operations.postByUserIdSessions.execute>[0]) {
-    requireAdminAction('users.manage');
+    requireAdminAction('users:manage');
     return userRoutes.operations.postByUserIdSessions.execute(context);
   }
 }
@@ -56,7 +56,7 @@ export class UserPostByUserIdSessionsAction {
 @Injectable()
 export class UserPostByUserIdSessionsBySessionIdRevokeAction {
   execute(context: Parameters<typeof userRoutes.operations.postByUserIdSessionsBySessionIdRevoke.execute>[0]) {
-    requireAdminAction('users.manage');
+    requireAdminAction('users:manage');
     return userRoutes.operations.postByUserIdSessionsBySessionIdRevoke.execute(context);
   }
 }
@@ -64,7 +64,7 @@ export class UserPostByUserIdSessionsBySessionIdRevokeAction {
 @Injectable()
 export class UserDeleteByUserIdIdentitiesByIdentityIdAction {
   execute(context: Parameters<typeof userRoutes.operations.deleteByUserIdIdentitiesByIdentityId.execute>[0]) {
-    requireAdminAction('users.manage');
+    requireAdminAction('users:manage');
     return userRoutes.operations.deleteByUserIdIdentitiesByIdentityId.execute(context);
   }
 }
@@ -72,7 +72,7 @@ export class UserDeleteByUserIdIdentitiesByIdentityIdAction {
 @Injectable()
 export class UserPostByUserIdMfaByFactorIdResetAction {
   execute(context: Parameters<typeof userRoutes.operations.postByUserIdMfaByFactorIdReset.execute>[0]) {
-    requireAdminAction('users.manage');
+    requireAdminAction('users:manage');
     return userRoutes.operations.postByUserIdMfaByFactorIdReset.execute(context);
   }
 }
@@ -80,7 +80,7 @@ export class UserPostByUserIdMfaByFactorIdResetAction {
 @Injectable()
 export class UserDeleteByUserIdGrantsByClientIdAction {
   execute(context: Parameters<typeof userRoutes.operations.deleteByUserIdGrantsByClientId.execute>[0]) {
-    requireAdminAction('users.manage');
+    requireAdminAction('users:manage');
     return userRoutes.operations.deleteByUserIdGrantsByClientId.execute(context);
   }
 }
@@ -88,7 +88,7 @@ export class UserDeleteByUserIdGrantsByClientIdAction {
 @Injectable()
 export class UserPostByUserIdActionLinkAction {
   execute(context: Parameters<typeof userRoutes.operations.postByUserIdActionLink.execute>[0]) {
-    requireAdminAction('users.manage');
+    requireAdminAction('users:manage');
     return userRoutes.operations.postByUserIdActionLink.execute(context);
   }
 }
@@ -111,7 +111,7 @@ export class UserController {
   ) {}
 
   @Get("/", {
-    permission: "users.read",
+    permission: "users:read",
     parse: 'none',
     effect: {
       required: true,
@@ -127,7 +127,7 @@ export class UserController {
   }
 
   @Post("/", {
-    permission: "users.manage",
+    permission: "users:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -143,7 +143,7 @@ export class UserController {
   }
 
   @Get("/:userId", {
-    permission: "users.read",
+    permission: "users:read",
     parse: 'none',
     effect: {
       required: true,
@@ -159,7 +159,7 @@ export class UserController {
   }
 
   @Put("/:userId", {
-    permission: "users.manage",
+    permission: "users:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -175,7 +175,7 @@ export class UserController {
   }
 
   @Post("/:userId/suspend", {
-    permission: "users.manage",
+    permission: "users:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -191,7 +191,7 @@ export class UserController {
   }
 
   @Post("/:userId/unsuspend", {
-    permission: "users.manage",
+    permission: "users:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -207,7 +207,7 @@ export class UserController {
   }
 
   @Delete("/:userId", {
-    permission: "users.manage",
+    permission: "users:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -223,7 +223,7 @@ export class UserController {
   }
 
   @Get("/:userId/sessions", {
-    permission: "users.read",
+    permission: "users:read",
     parse: 'none',
     effect: {
       required: true,
@@ -239,7 +239,7 @@ export class UserController {
   }
 
   @Post("/:userId/sessions", {
-    permission: "users.manage",
+    permission: "users:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -255,7 +255,7 @@ export class UserController {
   }
 
   @Post("/:userId/sessions/:sessionId/revoke", {
-    permission: "users.manage",
+    permission: "users:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -271,7 +271,7 @@ export class UserController {
   }
 
   @Delete("/:userId/identities/:identityId", {
-    permission: "users.manage",
+    permission: "users:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -287,7 +287,7 @@ export class UserController {
   }
 
   @Post("/:userId/mfa/:factorId/reset", {
-    permission: "users.manage",
+    permission: "users:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -303,7 +303,7 @@ export class UserController {
   }
 
   @Get("/:userId/permissions", {
-    permission: "users.read",
+    permission: "users:read",
     parse: 'none',
     effect: {
       required: true,
@@ -319,7 +319,7 @@ export class UserController {
   }
 
   @Get("/:userId/roles", {
-    permission: "users.read",
+    permission: "users:read",
     parse: 'none',
     effect: {
       required: true,
@@ -335,7 +335,7 @@ export class UserController {
   }
 
   @Get("/:userId/logs", {
-    permission: "users.read",
+    permission: "users:read",
     parse: 'none',
     effect: {
       required: true,
@@ -351,7 +351,7 @@ export class UserController {
   }
 
   @Get("/:userId/organizations", {
-    permission: "users.read",
+    permission: "users:read",
     parse: 'none',
     effect: {
       required: true,
@@ -367,7 +367,7 @@ export class UserController {
   }
 
   @Get("/:userId/grants", {
-    permission: "users.read",
+    permission: "users:read",
     parse: 'none',
     effect: {
       required: true,
@@ -383,7 +383,7 @@ export class UserController {
   }
 
   @Delete("/:userId/grants/:clientId", {
-    permission: "users.manage",
+    permission: "users:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -399,7 +399,7 @@ export class UserController {
   }
 
   @Post("/:userId/action-link", {
-    permission: "users.manage",
+    permission: "users:manage",
     parse: 'none',
     effect: {
       required: true,

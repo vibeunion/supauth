@@ -3,7 +3,7 @@
   "semantic": {
     "version": 1,
     "policyVersion": "semantic-governance-v1",
-    "hash": "46caad0267cb3c419d009170e023264f50ea9270970ce112ff22922b61aee221",
+    "hash": "43dd3c68a6f69064c0da235cf696287258d3a82dd28fa8d8cab866cee5ffce11",
     "nodeCount": 1045
   },
   "modules": [
@@ -160,7 +160,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.manage",
+              "permission": "account_center:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -199,7 +199,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.read",
+              "permission": "account_center:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -238,7 +238,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.manage",
+              "permission": "account_center:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -277,7 +277,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.manage",
+              "permission": "account_center:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -316,7 +316,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.read",
+              "permission": "account_center:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -425,7 +425,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -464,7 +464,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -503,7 +503,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -542,7 +542,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -609,7 +609,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -699,7 +699,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -741,7 +741,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -780,7 +780,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1098,7 +1098,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.read",
+              "permission": "applications:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1137,7 +1137,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.manage",
+              "permission": "applications:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1179,7 +1179,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.read",
+              "permission": "applications:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1221,7 +1221,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.manage",
+              "permission": "applications:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1263,7 +1263,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.manage",
+              "permission": "applications:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1305,7 +1305,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.manage",
+              "permission": "applications:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1347,7 +1347,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.read",
+              "permission": "applications:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1389,7 +1389,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.manage",
+              "permission": "applications:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1432,7 +1432,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.manage",
+              "permission": "applications:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1475,7 +1475,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.manage",
+              "permission": "applications:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1517,7 +1517,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.read",
+              "permission": "applications:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1559,7 +1559,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.manage",
+              "permission": "applications:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1601,7 +1601,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.read",
+              "permission": "applications:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1643,7 +1643,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.manage",
+              "permission": "applications:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1685,7 +1685,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.read",
+              "permission": "applications:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1727,7 +1727,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.manage",
+              "permission": "applications:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1769,7 +1769,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.manage",
+              "permission": "applications:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1811,7 +1811,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.read",
+              "permission": "applications:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1853,7 +1853,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.manage",
+              "permission": "applications:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1896,7 +1896,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.manage",
+              "permission": "applications:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1938,7 +1938,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.read",
+              "permission": "applications:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -1980,7 +1980,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.read",
+              "permission": "applications:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2022,7 +2022,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.read",
+              "permission": "applications:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2064,7 +2064,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "applications.read",
+              "permission": "applications:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2154,7 +2154,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "audit.read",
+              "permission": "audit:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2193,7 +2193,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "audit.export",
+              "permission": "audit:export",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2232,7 +2232,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "audit.export",
+              "permission": "audit:export",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2274,7 +2274,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "audit.export",
+              "permission": "audit:export",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2316,7 +2316,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "audit.export",
+              "permission": "audit:export",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2355,7 +2355,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "audit.read",
+              "permission": "audit:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2397,7 +2397,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "audit.read_sensitive",
+              "permission": "audit:read_sensitive",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2487,7 +2487,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2526,7 +2526,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2565,7 +2565,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.manage",
+              "permission": "security:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2712,7 +2712,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2751,7 +2751,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2790,7 +2790,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2829,7 +2829,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.manage",
+              "permission": "security:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2868,7 +2868,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.manage",
+              "permission": "security:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2907,7 +2907,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2946,7 +2946,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.manage",
+              "permission": "security:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -2985,7 +2985,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -3024,7 +3024,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.manage",
+              "permission": "security:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -3327,7 +3327,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "tenant_config.read",
+              "permission": "tenant_config:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -3394,7 +3394,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -3541,7 +3541,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.read",
+              "permission": "connectors:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -3580,7 +3580,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.read",
+              "permission": "connectors:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -3622,7 +3622,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.manage",
+              "permission": "connectors:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -3664,7 +3664,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.manage",
+              "permission": "connectors:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -3706,7 +3706,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.read",
+              "permission": "connectors:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -3748,7 +3748,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.read",
+              "permission": "connectors:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -3790,7 +3790,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.manage",
+              "permission": "connectors:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -3832,7 +3832,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.manage",
+              "permission": "connectors:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -3941,7 +3941,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "consents.read",
+              "permission": "consents:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -3980,7 +3980,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "consents.read",
+              "permission": "consents:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -4019,7 +4019,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "consents.manage",
+              "permission": "consents:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -4058,7 +4058,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "consents.manage",
+              "permission": "consents:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -4100,7 +4100,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "consents.read",
+              "permission": "consents:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -4142,7 +4142,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "consents.read",
+              "permission": "consents:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -4270,7 +4270,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.read",
+              "permission": "connectors:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -4312,7 +4312,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.read",
+              "permission": "connectors:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -4354,7 +4354,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.read",
+              "permission": "connectors:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -4393,7 +4393,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.manage",
+              "permission": "connectors:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -4435,7 +4435,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.manage",
+              "permission": "connectors:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -4477,7 +4477,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "connectors.manage",
+              "permission": "connectors:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -4582,7 +4582,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -5524,7 +5524,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.read",
+              "permission": "account_center:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -5563,7 +5563,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.manage",
+              "permission": "account_center:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -5602,7 +5602,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.read",
+              "permission": "account_center:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -5644,7 +5644,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.manage",
+              "permission": "account_center:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -5686,7 +5686,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.manage",
+              "permission": "account_center:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -5725,7 +5725,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.read",
+              "permission": "account_center:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -5767,7 +5767,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.manage",
+              "permission": "account_center:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -5972,7 +5972,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.read",
+              "permission": "organizations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6011,7 +6011,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.read",
+              "permission": "organizations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6053,7 +6053,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.read",
+              "permission": "organizations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6092,7 +6092,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.manage",
+              "permission": "organizations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6134,7 +6134,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.manage",
+              "permission": "organizations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6176,7 +6176,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.manage",
+              "permission": "organizations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6218,7 +6218,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.manage",
+              "permission": "organizations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6599,7 +6599,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.read",
+              "permission": "organizations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6638,7 +6638,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.manage",
+              "permission": "organizations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6680,7 +6680,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.read",
+              "permission": "organizations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6722,7 +6722,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.manage",
+              "permission": "organizations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6764,7 +6764,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.manage",
+              "permission": "organizations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6806,7 +6806,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.read",
+              "permission": "organizations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6848,7 +6848,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.members.manage",
+              "permission": "organizations.members:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6891,7 +6891,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.members.manage",
+              "permission": "organizations.members:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6934,7 +6934,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.members.manage",
+              "permission": "organizations.members:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -6976,7 +6976,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.read",
+              "permission": "organizations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7018,7 +7018,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.read",
+              "permission": "organizations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7060,7 +7060,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.members.manage",
+              "permission": "organizations.members:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7103,7 +7103,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.members.manage",
+              "permission": "organizations.members:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7147,7 +7147,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.members.manage",
+              "permission": "organizations.members:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7189,7 +7189,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.read",
+              "permission": "organizations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7231,7 +7231,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.settings.manage",
+              "permission": "organizations.settings:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7273,7 +7273,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.read",
+              "permission": "organizations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7316,7 +7316,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.settings.manage",
+              "permission": "organizations.settings:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7359,7 +7359,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.settings.manage",
+              "permission": "organizations.settings:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7401,7 +7401,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.read",
+              "permission": "organizations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7443,7 +7443,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.settings.manage",
+              "permission": "organizations.settings:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7485,7 +7485,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.read",
+              "permission": "organizations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7527,7 +7527,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "organizations.settings.manage",
+              "permission": "organizations.settings:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7639,7 +7639,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.read",
+              "permission": "account_center:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7681,7 +7681,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.manage",
+              "permission": "account_center:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7723,7 +7723,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "account_center.manage",
+              "permission": "account_center:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7835,7 +7835,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7877,7 +7877,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -7919,7 +7919,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -9276,7 +9276,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -9315,7 +9315,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -9354,7 +9354,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -9393,7 +9393,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -9578,7 +9578,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "api_resources.read",
+              "permission": "api_resources:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -9617,7 +9617,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "api_resources.manage",
+              "permission": "api_resources:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -9659,7 +9659,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "api_resources.read",
+              "permission": "api_resources:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -9701,7 +9701,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "api_resources.manage",
+              "permission": "api_resources:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -9743,7 +9743,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "api_resources.manage",
+              "permission": "api_resources:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -9785,7 +9785,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "api_resources.manage",
+              "permission": "api_resources:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -9828,7 +9828,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "api_resources.manage",
+              "permission": "api_resources:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -9871,7 +9871,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "api_resources.manage",
+              "permission": "api_resources:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -9913,7 +9913,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "api_resources.read",
+              "permission": "api_resources:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10117,7 +10117,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "roles.read",
+              "permission": "roles:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10156,7 +10156,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "roles.manage",
+              "permission": "roles:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10198,7 +10198,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "roles.read",
+              "permission": "roles:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10240,7 +10240,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "roles.manage",
+              "permission": "roles:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10282,7 +10282,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "roles.manage",
+              "permission": "roles:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10324,7 +10324,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "roles.manage",
+              "permission": "roles:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10367,7 +10367,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "roles.manage",
+              "permission": "roles:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10409,7 +10409,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "roles.read",
+              "permission": "roles:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10451,7 +10451,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "roles.read",
+              "permission": "roles:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10493,7 +10493,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "roles.manage",
+              "permission": "roles:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10536,7 +10536,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "roles.manage",
+              "permission": "roles:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10603,7 +10603,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10642,7 +10642,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10931,7 +10931,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -10970,7 +10970,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.manage",
+              "permission": "security:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11009,7 +11009,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11048,7 +11048,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11087,7 +11087,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.manage",
+              "permission": "security:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11253,7 +11253,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11292,7 +11292,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11331,7 +11331,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.manage",
+              "permission": "security:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11370,7 +11370,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11409,7 +11409,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.manage",
+              "permission": "security:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11448,7 +11448,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11487,7 +11487,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.manage",
+              "permission": "security:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11526,7 +11526,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.read",
+              "permission": "security:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11565,7 +11565,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.manage",
+              "permission": "security:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11604,7 +11604,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "security.manage",
+              "permission": "security:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11770,7 +11770,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11812,7 +11812,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11855,7 +11855,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11898,7 +11898,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11941,7 +11941,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -11983,7 +11983,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12025,7 +12025,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.read",
+              "permission": "operations:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12067,7 +12067,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12179,7 +12179,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12221,7 +12221,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "operations.manage",
+              "permission": "operations:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12349,7 +12349,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "tenant_config.read",
+              "permission": "tenant_config:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12392,7 +12392,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "tenant_config.read",
+              "permission": "tenant_config:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12435,7 +12435,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "tenant_config.manage",
+              "permission": "tenant_config:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12478,7 +12478,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "tenant_config.manage",
+              "permission": "tenant_config:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12520,7 +12520,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "tenant_config.manage",
+              "permission": "tenant_config:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12648,7 +12648,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "tenant.members.read",
+              "permission": "tenant.members:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12690,7 +12690,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "tenant.members.manage",
+              "permission": "tenant.members:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12732,7 +12732,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "tenant.members.manage",
+              "permission": "tenant.members:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12771,7 +12771,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "tenant.members.read",
+              "permission": "tenant.members:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -12810,7 +12810,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "tenant.members.manage",
+              "permission": "tenant.members:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13090,7 +13090,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.read",
+              "permission": "users:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13129,7 +13129,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.manage",
+              "permission": "users:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13171,7 +13171,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.read",
+              "permission": "users:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13213,7 +13213,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.manage",
+              "permission": "users:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13255,7 +13255,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.manage",
+              "permission": "users:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13297,7 +13297,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.manage",
+              "permission": "users:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13339,7 +13339,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.manage",
+              "permission": "users:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13381,7 +13381,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.read",
+              "permission": "users:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13423,7 +13423,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.manage",
+              "permission": "users:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13466,7 +13466,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.manage",
+              "permission": "users:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13509,7 +13509,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.manage",
+              "permission": "users:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13552,7 +13552,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.manage",
+              "permission": "users:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13594,7 +13594,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.read",
+              "permission": "users:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13636,7 +13636,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.read",
+              "permission": "users:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13678,7 +13678,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.read",
+              "permission": "users:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13720,7 +13720,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.read",
+              "permission": "users:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13762,7 +13762,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.read",
+              "permission": "users:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13805,7 +13805,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.manage",
+              "permission": "users:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -13847,7 +13847,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "users.manage",
+              "permission": "users:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14032,7 +14032,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "webhooks.read",
+              "permission": "webhooks:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14071,7 +14071,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "webhooks.manage",
+              "permission": "webhooks:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14110,7 +14110,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "webhooks.read",
+              "permission": "webhooks:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14152,7 +14152,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "webhooks.read",
+              "permission": "webhooks:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14194,7 +14194,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "webhooks.read",
+              "permission": "webhooks:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14236,7 +14236,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "webhooks.read",
+              "permission": "webhooks:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14278,7 +14278,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "webhooks.manage",
+              "permission": "webhooks:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14320,7 +14320,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "webhooks.manage",
+              "permission": "webhooks:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14362,7 +14362,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "webhooks.manage",
+              "permission": "webhooks:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14404,7 +14404,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "webhooks.manage",
+              "permission": "webhooks:manage",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14446,7 +14446,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "webhooks.read",
+              "permission": "webhooks:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14489,7 +14489,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "webhooks.read",
+              "permission": "webhooks:read",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14532,7 +14532,7 @@
                   "kind": "context"
                 }
               ],
-              "permission": "webhooks.replay",
+              "permission": "webhooks:replay",
               "parse": "none",
               "contract": {
                 "body": "domain",
@@ -14578,7 +14578,7 @@
     "semantic": {
       "version": 1,
       "policyVersion": "semantic-governance-v1",
-      "hash": "46caad0267cb3c419d009170e023264f50ea9270970ce112ff22922b61aee221",
+      "hash": "43dd3c68a6f69064c0da235cf696287258d3a82dd28fa8d8cab866cee5ffce11",
       "nodeCount": 1045
     },
     "host": {
@@ -17921,7 +17921,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -17966,7 +17966,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -18011,7 +18011,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -18056,7 +18056,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -18101,7 +18101,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -18146,7 +18146,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -18191,7 +18191,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -18236,7 +18236,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -18365,7 +18365,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -18804,7 +18804,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -18849,7 +18849,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -18894,7 +18894,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -18939,7 +18939,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.manage",
+            "permission": "security:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -18984,7 +18984,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.manage",
+            "permission": "security:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -19029,7 +19029,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -19074,7 +19074,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.manage",
+            "permission": "security:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -19119,7 +19119,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -19164,7 +19164,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.manage",
+            "permission": "security:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -19249,7 +19249,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "tenant_config.read",
+            "permission": "tenant_config:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -19334,7 +19334,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -19720,7 +19720,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.read",
+            "permission": "applications:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -19765,7 +19765,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.manage",
+            "permission": "applications:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -19810,7 +19810,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.read",
+            "permission": "applications:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -19855,7 +19855,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.manage",
+            "permission": "applications:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -19900,7 +19900,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.manage",
+            "permission": "applications:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -19945,7 +19945,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.manage",
+            "permission": "applications:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -19990,7 +19990,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.read",
+            "permission": "applications:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20035,7 +20035,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.manage",
+            "permission": "applications:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20080,7 +20080,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.manage",
+            "permission": "applications:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20125,7 +20125,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.manage",
+            "permission": "applications:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20170,7 +20170,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.read",
+            "permission": "applications:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20215,7 +20215,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.manage",
+            "permission": "applications:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20260,7 +20260,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.read",
+            "permission": "applications:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20305,7 +20305,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.manage",
+            "permission": "applications:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20350,7 +20350,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.read",
+            "permission": "applications:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20395,7 +20395,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.manage",
+            "permission": "applications:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20440,7 +20440,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.manage",
+            "permission": "applications:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20485,7 +20485,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.read",
+            "permission": "applications:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20530,7 +20530,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.manage",
+            "permission": "applications:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20575,7 +20575,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.manage",
+            "permission": "applications:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20620,7 +20620,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.read",
+            "permission": "applications:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20665,7 +20665,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.read",
+            "permission": "applications:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20710,7 +20710,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.read",
+            "permission": "applications:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20755,7 +20755,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "applications.read",
+            "permission": "applications:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20934,7 +20934,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.read",
+            "permission": "connectors:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -20979,7 +20979,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.read",
+            "permission": "connectors:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21024,7 +21024,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.manage",
+            "permission": "connectors:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21069,7 +21069,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.manage",
+            "permission": "connectors:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21114,7 +21114,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.read",
+            "permission": "connectors:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21159,7 +21159,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.read",
+            "permission": "connectors:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21204,7 +21204,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.manage",
+            "permission": "connectors:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21249,7 +21249,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.manage",
+            "permission": "connectors:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21474,7 +21474,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "api_resources.read",
+            "permission": "api_resources:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21519,7 +21519,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "api_resources.manage",
+            "permission": "api_resources:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21564,7 +21564,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "api_resources.read",
+            "permission": "api_resources:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21609,7 +21609,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "api_resources.manage",
+            "permission": "api_resources:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21654,7 +21654,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "api_resources.manage",
+            "permission": "api_resources:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21699,7 +21699,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "api_resources.manage",
+            "permission": "api_resources:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21744,7 +21744,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "api_resources.manage",
+            "permission": "api_resources:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21789,7 +21789,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "api_resources.manage",
+            "permission": "api_resources:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -21834,7 +21834,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "api_resources.read",
+            "permission": "api_resources:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22174,7 +22174,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.read",
+            "permission": "users:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22219,7 +22219,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.manage",
+            "permission": "users:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22264,7 +22264,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.read",
+            "permission": "users:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22309,7 +22309,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.manage",
+            "permission": "users:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22354,7 +22354,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.manage",
+            "permission": "users:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22399,7 +22399,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.manage",
+            "permission": "users:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22444,7 +22444,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.manage",
+            "permission": "users:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22489,7 +22489,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.read",
+            "permission": "users:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22534,7 +22534,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.manage",
+            "permission": "users:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22579,7 +22579,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.manage",
+            "permission": "users:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22624,7 +22624,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.manage",
+            "permission": "users:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22669,7 +22669,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.manage",
+            "permission": "users:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22714,7 +22714,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.read",
+            "permission": "users:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22759,7 +22759,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.read",
+            "permission": "users:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22804,7 +22804,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.read",
+            "permission": "users:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22849,7 +22849,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.read",
+            "permission": "users:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22894,7 +22894,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.read",
+            "permission": "users:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22939,7 +22939,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.manage",
+            "permission": "users:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -22984,7 +22984,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "users.manage",
+            "permission": "users:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -23435,7 +23435,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.read",
+            "permission": "organizations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -23480,7 +23480,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.manage",
+            "permission": "organizations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -23525,7 +23525,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.read",
+            "permission": "organizations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -23570,7 +23570,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.manage",
+            "permission": "organizations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -23615,7 +23615,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.manage",
+            "permission": "organizations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -23660,7 +23660,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.read",
+            "permission": "organizations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -23705,7 +23705,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.members.manage",
+            "permission": "organizations.members:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -23750,7 +23750,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.members.manage",
+            "permission": "organizations.members:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -23795,7 +23795,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.members.manage",
+            "permission": "organizations.members:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -23840,7 +23840,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.read",
+            "permission": "organizations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -23885,7 +23885,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.read",
+            "permission": "organizations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -23930,7 +23930,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.members.manage",
+            "permission": "organizations.members:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -23975,7 +23975,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.members.manage",
+            "permission": "organizations.members:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24020,7 +24020,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.members.manage",
+            "permission": "organizations.members:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24065,7 +24065,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.read",
+            "permission": "organizations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24110,7 +24110,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.settings.manage",
+            "permission": "organizations.settings:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24155,7 +24155,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.read",
+            "permission": "organizations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24200,7 +24200,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.settings.manage",
+            "permission": "organizations.settings:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24245,7 +24245,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.settings.manage",
+            "permission": "organizations.settings:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24290,7 +24290,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.read",
+            "permission": "organizations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24335,7 +24335,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.settings.manage",
+            "permission": "organizations.settings:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24380,7 +24380,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.read",
+            "permission": "organizations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24425,7 +24425,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.settings.manage",
+            "permission": "organizations.settings:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24673,7 +24673,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "roles.read",
+            "permission": "roles:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24718,7 +24718,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "roles.manage",
+            "permission": "roles:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24763,7 +24763,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "roles.read",
+            "permission": "roles:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24808,7 +24808,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "roles.manage",
+            "permission": "roles:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24853,7 +24853,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "roles.manage",
+            "permission": "roles:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24898,7 +24898,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "roles.manage",
+            "permission": "roles:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24943,7 +24943,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "roles.manage",
+            "permission": "roles:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -24988,7 +24988,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "roles.read",
+            "permission": "roles:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25033,7 +25033,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "roles.read",
+            "permission": "roles:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25078,7 +25078,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "roles.manage",
+            "permission": "roles:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25123,7 +25123,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "roles.manage",
+            "permission": "roles:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25325,7 +25325,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25370,7 +25370,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25415,7 +25415,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.manage",
+            "permission": "security:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25460,7 +25460,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25505,7 +25505,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.manage",
+            "permission": "security:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25550,7 +25550,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25595,7 +25595,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.manage",
+            "permission": "security:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25640,7 +25640,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25685,7 +25685,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.manage",
+            "permission": "security:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25730,7 +25730,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.manage",
+            "permission": "security:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25840,7 +25840,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25885,7 +25885,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -25930,7 +25930,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.manage",
+            "permission": "security:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26155,7 +26155,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "webhooks.read",
+            "permission": "webhooks:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26200,7 +26200,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "webhooks.manage",
+            "permission": "webhooks:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26245,7 +26245,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "webhooks.read",
+            "permission": "webhooks:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26290,7 +26290,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "webhooks.read",
+            "permission": "webhooks:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26335,7 +26335,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "webhooks.read",
+            "permission": "webhooks:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26380,7 +26380,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "webhooks.read",
+            "permission": "webhooks:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26425,7 +26425,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "webhooks.manage",
+            "permission": "webhooks:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26470,7 +26470,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "webhooks.manage",
+            "permission": "webhooks:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26515,7 +26515,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "webhooks.manage",
+            "permission": "webhooks:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26560,7 +26560,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "webhooks.manage",
+            "permission": "webhooks:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26605,7 +26605,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "webhooks.read",
+            "permission": "webhooks:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26650,7 +26650,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "webhooks.read",
+            "permission": "webhooks:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26695,7 +26695,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "webhooks.replay",
+            "permission": "webhooks:replay",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26805,7 +26805,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "audit.read",
+            "permission": "audit:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26850,7 +26850,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "audit.export",
+            "permission": "audit:export",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26895,7 +26895,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "audit.export",
+            "permission": "audit:export",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26940,7 +26940,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "audit.export",
+            "permission": "audit:export",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -26985,7 +26985,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "audit.export",
+            "permission": "audit:export",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27030,7 +27030,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "audit.read",
+            "permission": "audit:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27075,7 +27075,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "audit.read_sensitive",
+            "permission": "audit:read_sensitive",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27160,7 +27160,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27293,7 +27293,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27338,7 +27338,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27471,7 +27471,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27516,7 +27516,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27561,7 +27561,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27606,7 +27606,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27739,7 +27739,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "consents.read",
+            "permission": "consents:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27784,7 +27784,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "consents.read",
+            "permission": "consents:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27829,7 +27829,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "consents.manage",
+            "permission": "consents:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27874,7 +27874,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "consents.manage",
+            "permission": "consents:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27919,7 +27919,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "consents.read",
+            "permission": "consents:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -27964,7 +27964,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "consents.read",
+            "permission": "consents:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28143,7 +28143,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.read",
+            "permission": "organizations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28188,7 +28188,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.read",
+            "permission": "organizations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28233,7 +28233,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.read",
+            "permission": "organizations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28278,7 +28278,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.manage",
+            "permission": "organizations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28323,7 +28323,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.manage",
+            "permission": "organizations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28368,7 +28368,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.manage",
+            "permission": "organizations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28413,7 +28413,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "organizations.manage",
+            "permission": "organizations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28546,7 +28546,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28591,7 +28591,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.manage",
+            "permission": "security:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28636,7 +28636,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28681,7 +28681,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.read",
+            "permission": "security:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28726,7 +28726,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "security.manage",
+            "permission": "security:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28859,7 +28859,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28904,7 +28904,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -28949,7 +28949,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29105,7 +29105,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.read",
+            "permission": "connectors:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29150,7 +29150,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.read",
+            "permission": "connectors:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29195,7 +29195,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.read",
+            "permission": "connectors:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29240,7 +29240,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.manage",
+            "permission": "connectors:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29285,7 +29285,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.manage",
+            "permission": "connectors:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29330,7 +29330,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "connectors.manage",
+            "permission": "connectors:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29463,7 +29463,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.read",
+            "permission": "account_center:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29508,7 +29508,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.manage",
+            "permission": "account_center:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29553,7 +29553,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.manage",
+            "permission": "account_center:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29663,7 +29663,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29708,7 +29708,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29753,7 +29753,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29909,7 +29909,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "tenant_config.read",
+            "permission": "tenant_config:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29954,7 +29954,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "tenant_config.read",
+            "permission": "tenant_config:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -29999,7 +29999,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "tenant_config.manage",
+            "permission": "tenant_config:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30044,7 +30044,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "tenant_config.manage",
+            "permission": "tenant_config:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30089,7 +30089,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "tenant_config.manage",
+            "permission": "tenant_config:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30245,7 +30245,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "tenant.members.read",
+            "permission": "tenant.members:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30290,7 +30290,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "tenant.members.manage",
+            "permission": "tenant.members:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30335,7 +30335,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "tenant.members.manage",
+            "permission": "tenant.members:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30380,7 +30380,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "tenant.members.read",
+            "permission": "tenant.members:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30425,7 +30425,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "tenant.members.manage",
+            "permission": "tenant.members:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30604,7 +30604,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.read",
+            "permission": "account_center:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30649,7 +30649,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.manage",
+            "permission": "account_center:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30694,7 +30694,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.read",
+            "permission": "account_center:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30739,7 +30739,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.manage",
+            "permission": "account_center:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30784,7 +30784,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.manage",
+            "permission": "account_center:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30829,7 +30829,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.read",
+            "permission": "account_center:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -30874,7 +30874,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.manage",
+            "permission": "account_center:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -31007,7 +31007,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -31052,7 +31052,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -31097,7 +31097,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.manage",
+            "permission": "operations:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -31142,7 +31142,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -31227,7 +31227,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -31272,7 +31272,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "operations.read",
+            "permission": "operations:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -31428,7 +31428,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.manage",
+            "permission": "account_center:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -31473,7 +31473,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.read",
+            "permission": "account_center:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -31518,7 +31518,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.manage",
+            "permission": "account_center:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -31563,7 +31563,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.manage",
+            "permission": "account_center:manage",
             "auth": "permission",
             "guards": [],
             "canMatch": [],
@@ -31608,7 +31608,7 @@
               "route.aspect[0]:adminHttpAspect",
               "handler"
             ],
-            "permission": "account_center.read",
+            "permission": "account_center:read",
             "auth": "permission",
             "guards": [],
             "canMatch": [],

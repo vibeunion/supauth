@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class AdminToolPostAuthorizationCompilerAction {
   execute(context: Parameters<typeof adminToolRoutes.operations.postAuthorizationCompiler.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return adminToolRoutes.operations.postAuthorizationCompiler.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class AdminToolPostAuthorizationCompilerAction {
 @Injectable()
 export class AdminToolPostRlsMigrationAction {
   execute(context: Parameters<typeof adminToolRoutes.operations.postRlsMigration.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return adminToolRoutes.operations.postRlsMigration.execute(context);
   }
 }
@@ -30,7 +30,7 @@ export class AdminToolController {
   ) {}
 
   @Post("/authorization-compiler", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -46,7 +46,7 @@ export class AdminToolController {
   }
 
   @Get("/authorization-compiler/demo", {
-    permission: "operations.read",
+    permission: "operations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -62,7 +62,7 @@ export class AdminToolController {
   }
 
   @Post("/rls-migration", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -78,7 +78,7 @@ export class AdminToolController {
   }
 
   @Get("/rls-migration/demo", {
-    permission: "operations.read",
+    permission: "operations:read",
     parse: 'none',
     effect: {
       required: true,

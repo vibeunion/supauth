@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class AuditPostExportAction {
   execute(context: Parameters<typeof auditRoutes.operations.postExport.execute>[0]) {
-    requireAdminAction('audit.export');
+    requireAdminAction('audit:export');
     return auditRoutes.operations.postExport.execute(context);
   }
 }
@@ -21,7 +21,7 @@ export class AuditController {
   ) {}
 
   @Get("/", {
-    permission: "audit.read",
+    permission: "audit:read",
     parse: 'none',
     effect: {
       required: true,
@@ -37,7 +37,7 @@ export class AuditController {
   }
 
   @Post("/export", {
-    permission: "audit.export",
+    permission: "audit:export",
     parse: 'none',
     effect: {
       required: true,
@@ -53,7 +53,7 @@ export class AuditController {
   }
 
   @Get("/export", {
-    permission: "audit.export",
+    permission: "audit:export",
     parse: 'none',
     effect: {
       required: true,
@@ -69,7 +69,7 @@ export class AuditController {
   }
 
   @Get("/export/:exportId/download", {
-    permission: "audit.export",
+    permission: "audit:export",
     parse: 'none',
     effect: {
       required: true,
@@ -85,7 +85,7 @@ export class AuditController {
   }
 
   @Get("/export/:exportId", {
-    permission: "audit.export",
+    permission: "audit:export",
     parse: 'none',
     effect: {
       required: true,
@@ -101,7 +101,7 @@ export class AuditController {
   }
 
   @Get("/integrity", {
-    permission: "audit.read",
+    permission: "audit:read",
     parse: 'none',
     effect: {
       required: true,
@@ -117,7 +117,7 @@ export class AuditController {
   }
 
   @Get("/:logId", {
-    permission: "audit.read_sensitive",
+    permission: "audit:read_sensitive",
     parse: 'none',
     effect: {
       required: true,

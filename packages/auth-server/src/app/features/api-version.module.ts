@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class ApiVersionPostRootAction {
   execute(context: Parameters<typeof apiVersionRoutes.operations.postRoot.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return apiVersionRoutes.operations.postRoot.execute(context);
   }
 }
@@ -21,7 +21,7 @@ export class ApiVersionController {
   ) {}
 
   @Get("/", {
-    permission: "operations.read",
+    permission: "operations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -37,7 +37,7 @@ export class ApiVersionController {
   }
 
   @Get("/:version", {
-    permission: "operations.read",
+    permission: "operations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -53,7 +53,7 @@ export class ApiVersionController {
   }
 
   @Post("/", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,

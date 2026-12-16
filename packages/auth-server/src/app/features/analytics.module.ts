@@ -9,7 +9,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Controller('/v1/analytics')
 export class AnalyticsController {
   @Get('/identity', {
-    permission: "operations.read",
+    permission: "operations:read",
     parse: 'none',
     effect: {
       required: true,

@@ -215,7 +215,7 @@ describe('SupAuth compiled application migration', () => {
       try {
         assert.throws(() => action.execute({}), error => error.status === 401);
         withAdminRequestContext({
-          requestId: 'action-permission-test', principal: { permissions: ['applications.read'] },
+          requestId: 'action-permission-test', principal: { permissions: ['applications:read'] },
         }, () => assert.throws(() => action.execute({}), error => error.status === 403));
         assert.equal(privilegedCalls, 0);
       } finally {
@@ -230,7 +230,7 @@ describe('SupAuth compiled application migration', () => {
       const { token } = await login.json();
       const access = await verifyAdminBearer({ authorization: 'Bearer ' + token });
       assert.equal(access.status, 'authenticated');
-      access.session.permissions = ['audit.read'];
+      access.session.permissions = ['audit:read'];
       let remoteCalls = 0;
       globalThis.fetch = async () => { remoteCalls++; throw new Error('Unexpected audit operation'); };
       for (const path of ['/v1/audit/export', '/v1/audit/export/job/download', '/v1/audit/event-id']) {

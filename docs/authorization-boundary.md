@@ -24,7 +24,7 @@ database or a centralized ReBAC/PDP service.
 ## Runtime Rules
 
 - RBAC handles coarse product access with exact permission identifiers such as
-  `users.read` or `reports.export`.
+  `users:read` or `reports:export`.
 - ReBAC decisions use the application's current local facts for object,
   project, assignment, ownership, and reviewer-separation checks.
 - `@supauth/authorization-core` is a request-boundary contract, not a remote

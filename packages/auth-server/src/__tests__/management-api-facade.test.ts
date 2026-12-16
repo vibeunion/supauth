@@ -586,7 +586,7 @@ describe('SupaCloud Management API facade routes', () => {
     ]);
     const app = new Elysia().use(observabilityMiddleware).use(operationTestPlugin(roleRoutes));
     const invalidPermissions: unknown[] = [
-      'users.read',
+      'users:read',
       [42],
       [''],
       ['   '],
@@ -625,7 +625,7 @@ describe('SupaCloud Management API facade routes', () => {
         if (permissionWrites === 2) {
           return Promise.resolve(new Response(JSON.stringify({ code: 'permission_conflict' }), { status: 409 }));
         }
-        return Promise.resolve(Response.json({ id: 'permission-one', name: 'users.read' }));
+        return Promise.resolve(Response.json({ id: 'permission-one', name: 'users:read' }));
       }
       return Promise.resolve(Response.json({ deleted: true }));
     }));
@@ -638,7 +638,7 @@ describe('SupaCloud Management API facade routes', () => {
     const response = await app.handle(new Request('http://supauth.local/v1/roles', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: 'Reader', permissions: ['users.read', 'users.write'] }),
+      body: JSON.stringify({ name: 'Reader', permissions: ['users:read', 'users:write'] }),
     }));
     const payload = strictDecodeSchema(StrictType.Object({ "error": StrictType.Object({ "code": StrictType.String() }) }), await response.json());
 
@@ -660,7 +660,7 @@ describe('SupaCloud Management API facade routes', () => {
         return Promise.resolve(Response.json({ id: 'role-one', name: 'Reader', permissions: [] }));
       }
       if (method === 'POST' && pathname.endsWith('/permissions')) {
-        return Promise.resolve(Response.json({ id: 'permission-one', name: 'users.read' }));
+        return Promise.resolve(Response.json({ id: 'permission-one', name: 'users:read' }));
       }
       if (method === 'GET') {
         return Promise.resolve(Response.json({ id: 'role-one', name: 'Reader', permissions: [] }));
@@ -685,7 +685,7 @@ describe('SupaCloud Management API facade routes', () => {
       const response = await app.handle(new Request('http://supauth.local/v1/roles', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: 'Reader', permissions: ['users.read'] }),
+        body: JSON.stringify({ name: 'Reader', permissions: ['users:read'] }),
       }));
       const payload = strictDecodeSchema(StrictType.Object({ "error": StrictType.Object({ "code": StrictType.String() }) }), await response.json());
 

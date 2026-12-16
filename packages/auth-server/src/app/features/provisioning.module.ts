@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class ProvisioningPostByProjectRefReconcileAction {
   execute(context: Parameters<typeof provisioningRoutes.operations.postByProjectRefReconcile.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return provisioningRoutes.operations.postByProjectRefReconcile.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class ProvisioningPostByProjectRefReconcileAction {
 @Injectable()
 export class ProvisioningPostByProjectRefRollbackAction {
   execute(context: Parameters<typeof provisioningRoutes.operations.postByProjectRefRollback.execute>[0]) {
-    requireAdminAction('operations.manage');
+    requireAdminAction('operations:manage');
     return provisioningRoutes.operations.postByProjectRefRollback.execute(context);
   }
 }
@@ -30,7 +30,7 @@ export class ProvisioningController {
   ) {}
 
   @Get("/:projectRef", {
-    permission: "operations.read",
+    permission: "operations:read",
     parse: 'none',
     effect: {
       required: true,
@@ -46,7 +46,7 @@ export class ProvisioningController {
   }
 
   @Post("/:projectRef/reconcile", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -62,7 +62,7 @@ export class ProvisioningController {
   }
 
   @Post("/:projectRef/rollback", {
-    permission: "operations.manage",
+    permission: "operations:manage",
     parse: 'none',
     effect: {
       required: true,

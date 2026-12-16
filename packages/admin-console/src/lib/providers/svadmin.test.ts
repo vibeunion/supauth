@@ -58,8 +58,8 @@ const {
 afterEach(() => resetAccessControlProvider());
 
 describe('SVAdmin integration', () => {
-  test('projects dot-separated SupaOAuth grants into SVAdmin permissions including roles.read and roles.manage', () => {
-    expect(createAdminPermissionSnapshot({ permissions: ['audit.read', 'roles.manage', 'tenant.members.manage'] })).toEqual({
+  test('projects colon-separated SupaOAuth grants into SVAdmin permissions including roles:read and roles:manage', () => {
+    expect(createAdminPermissionSnapshot({ permissions: ['audit:read', 'roles:manage', 'tenant.members:manage'] })).toEqual({
       applicationId: ADMIN_PERMISSION_APPLICATION_ID,
       catalogVersion: ADMIN_PERMISSION_CATALOG_VERSION,
       permissions: [
@@ -81,15 +81,15 @@ describe('SVAdmin integration', () => {
 
   test('maps UI actions to the least-privilege SupaOAuth grants and returns a synchronous AccessMap', async () => {
     const accessMap = await registerAdminAccessControl({
-      getPermissions: async () => ({ permissions: ['applications.manage', 'roles.read'] }),
+      getPermissions: async () => ({ permissions: ['applications:manage', 'roles:read'] }),
     });
     expect(accessMap).toMatchObject({
       'applications:create': true,
       'applications:delete': true,
-      'applications.manage': true,
+      'applications:manage': true,
       'roles:list': true,
       'roles:show': true,
-      'roles.read': true,
+      'roles:read': true,
     });
     expect(accessMap?.['roles:create']).toBeUndefined();
     const provider = getAccessControlProvider();
@@ -109,12 +109,18 @@ describe('SVAdmin integration', () => {
 
   test('keeps sensitive fields and exports explicit', async () => {
     await registerAdminAccessControl({
-      getPermissions: async () => ({ permissions: ['audit.read', 'audit.read_sensitive', 'audit.export'] }),
+      getPermissions: async () => ({ permissions: ['audit:read', 'audit:read_sensitive', 'audit:export'] }),
     });
     const provider = getAccessControlProvider();
     await expect(provider?.can({ resource: 'audit', action: 'show' })).resolves.toEqual({ can: true });
     await expect(provider?.can({ resource: 'audit', action: 'field' })).resolves.toEqual({ can: true });
     await expect(provider?.can({ resource: 'audit', action: 'export' })).resolves.toEqual({ can: true });
+  });
+
+  test('rejects legacy dot-separated permission names instead of dual-reading them', () => {
+    expect(() => createAdminPermissionSnapshot({ permissions: ['audit.read'] })).toThrow(
+      'Invalid admin permission: audit.read',
+    );
   });
 
   test('expands the backend wildcard into the known admin catalog and AccessMap without leaking wildcard key', () => {
@@ -127,7 +133,7 @@ describe('SVAdmin integration', () => {
     const accessMap = buildAdminAccessMap({ permissions: ['*'] });
     expect(accessMap['applications:create']).toBe(true);
     expect(accessMap['roles:create']).toBe(true);
-    expect(accessMap['roles.manage']).toBe(true);
+    expect(accessMap['roles:manage']).toBe(true);
     expect(accessMap['*']).toBeUndefined();
   });
 
@@ -142,7 +148,7 @@ describe('SVAdmin integration', () => {
   });
 
   test('registers the permission projection without replacing backend authorization and clears on null snapshot', async () => {
-    await registerAdminAccessControl({ getPermissions: async () => ({ permissions: ['audit.read'] }) });
+    await registerAdminAccessControl({ getPermissions: async () => ({ permissions: ['audit:read'] }) });
     const provider = getAccessControlProvider();
     expect(provider?.options?.buttons).toEqual({ enableAccessControl: true, hideIfUnauthorized: false });
     await expect(provider?.can({ resource: 'audit', action: 'show' })).resolves.toEqual({ can: true });

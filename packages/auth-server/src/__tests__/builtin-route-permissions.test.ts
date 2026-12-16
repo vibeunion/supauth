@@ -36,6 +36,15 @@ describe('SupaCloud built-in declarative route permissions', () => {
     const catalogNames = PERMISSION_CATALOG.map((entry) => entry.name).sort();
     expect(new Set(catalogNames).size).toBe(catalogNames.length);
     expect(catalogNames).toEqual(generatedPermissions);
+    const colonPattern = /^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$/;
+    expect(generatedPermissions.every((permission) => colonPattern.test(permission))).toBe(true);
+    const declaredPermissions = RoutePermissions
+      .map((entry) => entry.permission)
+      .filter((permission): permission is string => typeof permission === 'string');
+    expect(declaredPermissions.length).toBeGreaterThan(0);
+    expect(declaredPermissions.every((permission) => colonPattern.test(permission))).toBe(true);
+    const configSource = readFileSync(new URL('../../supacloud.config.ts', import.meta.url), 'utf8');
+    expect(configSource).toContain("permissions: { syntax: 'colon' }");
   });
 
   test('every protected /v1/* admin route binds an explicit built-in permission in RoutePermissions and matches runtime resolution', () => {
@@ -80,8 +89,8 @@ describe('SupaCloud built-in declarative route permissions', () => {
   });
 
   test('readDeclaredRoutePermission extracts clean string permissions and ignores malformed metadata', () => {
-    expect(readDeclaredRoutePermission({ permission: 'roles.manage' })).toBe('roles.manage');
-    expect(readDeclaredRoutePermission({ permission: '  audit.export  ' })).toBe('audit.export');
+    expect(readDeclaredRoutePermission({ permission: 'roles:manage' })).toBe('roles:manage');
+    expect(readDeclaredRoutePermission({ permission: '  audit:export  ' })).toBe('audit:export');
     expect(readDeclaredRoutePermission({ permission: '' })).toBeUndefined();
     expect(readDeclaredRoutePermission({})).toBeUndefined();
     expect(readDeclaredRoutePermission(null)).toBeUndefined();

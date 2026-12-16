@@ -8,7 +8,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Injectable()
 export class AccountProvisioningPostImportAction {
   execute(context: Parameters<typeof accountProvisioningRoutes.operations.postImport.execute>[0]) {
-    requireAdminAction('account_center.manage');
+    requireAdminAction('account_center:manage');
     return accountProvisioningRoutes.operations.postImport.execute(context);
   }
 }
@@ -16,7 +16,7 @@ export class AccountProvisioningPostImportAction {
 @Injectable()
 export class AccountProvisioningPostSyncAction {
   execute(context: Parameters<typeof accountProvisioningRoutes.operations.postSync.execute>[0]) {
-    requireAdminAction('account_center.manage');
+    requireAdminAction('account_center:manage');
     return accountProvisioningRoutes.operations.postSync.execute(context);
   }
 }
@@ -24,7 +24,7 @@ export class AccountProvisioningPostSyncAction {
 @Injectable()
 export class AccountProvisioningPostSyncReconcileAction {
   execute(context: Parameters<typeof accountProvisioningRoutes.operations.postSyncReconcile.execute>[0]) {
-    requireAdminAction('account_center.manage');
+    requireAdminAction('account_center:manage');
     return accountProvisioningRoutes.operations.postSyncReconcile.execute(context);
   }
 }
@@ -39,7 +39,7 @@ export class AccountProvisioningController {
   ) {}
 
   @Post("/import", {
-    permission: "account_center.manage",
+    permission: "account_center:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -55,7 +55,7 @@ export class AccountProvisioningController {
   }
 
   @Get("/records", {
-    permission: "account_center.read",
+    permission: "account_center:read",
     parse: 'none',
     effect: {
       required: true,
@@ -71,7 +71,7 @@ export class AccountProvisioningController {
   }
 
   @Post("/sync", {
-    permission: "account_center.manage",
+    permission: "account_center:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -87,7 +87,7 @@ export class AccountProvisioningController {
   }
 
   @Post("/sync/reconcile", {
-    permission: "account_center.manage",
+    permission: "account_center:manage",
     parse: 'none',
     effect: {
       required: true,
@@ -103,7 +103,7 @@ export class AccountProvisioningController {
   }
 
   @Get("/sync/status", {
-    permission: "account_center.read",
+    permission: "account_center:read",
     parse: 'none',
     effect: {
       required: true,
