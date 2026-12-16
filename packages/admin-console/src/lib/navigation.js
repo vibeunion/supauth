@@ -219,3 +219,32 @@ export function buildConsoleCommandActions(basePath, translate) {
     },
   ];
 }
+
+/** @type {Readonly<Record<string, string>>} */
+export const CONSOLE_ACTION_REQUIRED_ACCESS = Object.freeze({
+  "action:new-application": "applications:create",
+  "action:new-user": "users:create",
+  "action:new-role": "roles:create",
+});
+
+/**
+ * @param {string} actionId
+ * @param {Readonly<Record<string, boolean | ((params?: Record<string, unknown>) => boolean)>> | null | undefined} accessMap
+ */
+export function isConsoleActionAuthorized(actionId, accessMap) {
+  const required = CONSOLE_ACTION_REQUIRED_ACCESS[actionId];
+  if (!required || accessMap === null || accessMap === undefined) return true;
+  const rule = accessMap[required];
+  return typeof rule === "function" ? Boolean(rule()) : Boolean(rule);
+}
+
+/**
+ * @template {{ id: string }} T
+ * @param {readonly T[]} actions
+ * @param {Readonly<Record<string, boolean | ((params?: Record<string, unknown>) => boolean)>> | null | undefined} accessMap
+ * @returns {T[]}
+ */
+export function filterAuthorizedConsoleActions(actions, accessMap) {
+  if (accessMap === null || accessMap === undefined) return [...actions];
+  return actions.filter((action) => isConsoleActionAuthorized(action.id, accessMap));
+}

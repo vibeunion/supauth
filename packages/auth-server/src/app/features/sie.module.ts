@@ -57,6 +57,7 @@ export class SieController {
   ) {}
 
   @Get("/", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -72,6 +73,7 @@ export class SieController {
   }
 
   @Get("/resolve", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -87,6 +89,7 @@ export class SieController {
   }
 
   @Put("/", {
+    permission: "security.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -102,6 +105,7 @@ export class SieController {
   }
 
   @Get("/legal", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -117,6 +121,7 @@ export class SieController {
   }
 
   @Put("/legal", {
+    permission: "security.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -132,6 +137,7 @@ export class SieController {
   }
 
   @Get("/theme", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -147,6 +153,7 @@ export class SieController {
   }
 
   @Put("/theme", {
+    permission: "security.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -162,6 +169,7 @@ export class SieController {
   }
 
   @Get("/custom-ui-assets", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -177,6 +185,7 @@ export class SieController {
   }
 
   @Post("/custom-ui-assets", {
+    permission: "security.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -192,6 +201,7 @@ export class SieController {
   }
 
   @Delete("/custom-ui-assets", {
+    permission: "security.manage",
     parse: 'none',
     effect: {
       required: true,

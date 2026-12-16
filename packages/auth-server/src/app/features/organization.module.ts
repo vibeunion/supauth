@@ -139,6 +139,7 @@ export class OrganizationController {
   ) {}
 
   @Get("/", {
+    permission: "organizations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -154,6 +155,7 @@ export class OrganizationController {
   }
 
   @Post("/", {
+    permission: "organizations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -169,6 +171,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId", {
+    permission: "organizations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -184,6 +187,7 @@ export class OrganizationController {
   }
 
   @Put("/:orgId", {
+    permission: "organizations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -199,6 +203,7 @@ export class OrganizationController {
   }
 
   @Delete("/:orgId", {
+    permission: "organizations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -214,6 +219,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/members", {
+    permission: "organizations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -229,6 +235,7 @@ export class OrganizationController {
   }
 
   @Post("/:orgId/members", {
+    permission: "organizations.members.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -244,6 +251,7 @@ export class OrganizationController {
   }
 
   @Delete("/:orgId/members/:userId", {
+    permission: "organizations.members.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -259,6 +267,7 @@ export class OrganizationController {
   }
 
   @Patch("/:orgId/members/:userId", {
+    permission: "organizations.members.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -274,6 +283,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/roles", {
+    permission: "organizations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -289,6 +299,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/invitations", {
+    permission: "organizations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -304,6 +315,7 @@ export class OrganizationController {
   }
 
   @Post("/:orgId/invitations", {
+    permission: "organizations.members.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -319,6 +331,7 @@ export class OrganizationController {
   }
 
   @Delete("/:orgId/invitations/:invitationId", {
+    permission: "organizations.members.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -334,6 +347,7 @@ export class OrganizationController {
   }
 
   @Post("/:orgId/invitations/:invitationId/:action", {
+    permission: "organizations.members.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -349,6 +363,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/jit", {
+    permission: "organizations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -364,6 +379,7 @@ export class OrganizationController {
   }
 
   @Put("/:orgId/jit", {
+    permission: "organizations.settings.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -379,6 +395,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/applications", {
+    permission: "organizations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -394,6 +411,7 @@ export class OrganizationController {
   }
 
   @Put("/:orgId/applications/:appId", {
+    permission: "organizations.settings.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -409,6 +427,7 @@ export class OrganizationController {
   }
 
   @Delete("/:orgId/applications/:appId", {
+    permission: "organizations.settings.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -424,6 +443,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/branding", {
+    permission: "organizations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -439,6 +459,7 @@ export class OrganizationController {
   }
 
   @Put("/:orgId/branding", {
+    permission: "organizations.settings.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -454,6 +475,7 @@ export class OrganizationController {
   }
 
   @Get("/:orgId/mfa-policy", {
+    permission: "organizations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -469,6 +491,7 @@ export class OrganizationController {
   }
 
   @Put("/:orgId/mfa-policy", {
+    permission: "organizations.settings.manage",
     parse: 'none',
     effect: {
       required: true,

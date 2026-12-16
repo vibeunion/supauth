@@ -219,8 +219,8 @@
       descKey: "roles.templateOperatorDesc",
       riskLevel: "medium",
       permissions: [
-        "resource.read",
-        "resource.write",
+        "api_resources.read",
+        "api_resources.manage",
         "users.read",
         "applications.read",
         "operations.read",
@@ -232,7 +232,7 @@
       titleKey: "roles.templateServiceAccount",
       descKey: "roles.templateServiceAccountDesc",
       riskLevel: "low",
-      permissions: ["resource.read", "resource.write", "api_resources.read"],
+      permissions: ["api_resources.read"],
     },
   ];
 

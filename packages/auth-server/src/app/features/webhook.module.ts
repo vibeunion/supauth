@@ -66,6 +66,7 @@ export class WebhookController {
   ) {}
 
   @Get("/", {
+    permission: "webhooks.read",
     parse: 'none',
     effect: {
       required: true,
@@ -81,6 +82,7 @@ export class WebhookController {
   }
 
   @Post("/", {
+    permission: "webhooks.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -96,6 +98,7 @@ export class WebhookController {
   }
 
   @Get("/events", {
+    permission: "webhooks.read",
     parse: 'none',
     effect: {
       required: true,
@@ -111,6 +114,7 @@ export class WebhookController {
   }
 
   @Get("/:webhookId", {
+    permission: "webhooks.read",
     parse: 'none',
     effect: {
       required: true,
@@ -126,6 +130,7 @@ export class WebhookController {
   }
 
   @Get("/:webhookId/logs", {
+    permission: "webhooks.read",
     parse: 'none',
     effect: {
       required: true,
@@ -141,6 +146,7 @@ export class WebhookController {
   }
 
   @Get("/:webhookId/metrics", {
+    permission: "webhooks.read",
     parse: 'none',
     effect: {
       required: true,
@@ -156,6 +162,7 @@ export class WebhookController {
   }
 
   @Put("/:webhookId", {
+    permission: "webhooks.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -171,6 +178,7 @@ export class WebhookController {
   }
 
   @Delete("/:webhookId", {
+    permission: "webhooks.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -186,6 +194,7 @@ export class WebhookController {
   }
 
   @Post("/:webhookId/rotate-secret", {
+    permission: "webhooks.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -201,6 +210,7 @@ export class WebhookController {
   }
 
   @Post("/:webhookId/test", {
+    permission: "webhooks.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -216,6 +226,7 @@ export class WebhookController {
   }
 
   @Get("/:webhookId/deliveries", {
+    permission: "webhooks.read",
     parse: 'none',
     effect: {
       required: true,
@@ -231,6 +242,7 @@ export class WebhookController {
   }
 
   @Get("/:webhookId/deliveries/:deliveryId", {
+    permission: "webhooks.read",
     parse: 'none',
     effect: {
       required: true,
@@ -246,6 +258,7 @@ export class WebhookController {
   }
 
   @Post("/:webhookId/deliveries/:deliveryId/replay", {
+    permission: "webhooks.replay",
     parse: 'none',
     effect: {
       required: true,

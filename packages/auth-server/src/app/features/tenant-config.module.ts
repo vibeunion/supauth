@@ -39,6 +39,7 @@ export class TenantConfigController {
   ) {}
 
   @Get("/", {
+    permission: "tenant_config.read",
     parse: 'none',
     effect: {
       required: true,
@@ -54,6 +55,7 @@ export class TenantConfigController {
   }
 
   @Get("/:type/:key", {
+    permission: "tenant_config.read",
     parse: 'none',
     effect: {
       required: true,
@@ -69,6 +71,7 @@ export class TenantConfigController {
   }
 
   @Put("/:type/:key", {
+    permission: "tenant_config.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -84,6 +87,7 @@ export class TenantConfigController {
   }
 
   @Delete("/:type/:key", {
+    permission: "tenant_config.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -99,6 +103,7 @@ export class TenantConfigController {
   }
 
   @Post("/domain/:domain/check", {
+    permission: "tenant_config.manage",
     parse: 'none',
     effect: {
       required: true,

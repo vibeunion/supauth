@@ -9,6 +9,7 @@ import { routeEffect, type RouteFailure } from '../route-effect.js';
 @Controller("/v1/route-gate")
 export class RouteGateController {
   @Get("/", {
+    permission: "operations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -24,6 +25,7 @@ export class RouteGateController {
   }
 
   @Get("/routes", {
+    permission: "operations.read",
     parse: 'none',
     effect: {
       required: true,

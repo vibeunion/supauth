@@ -48,6 +48,7 @@ export class AuthHookAdminController {
   ) {}
 
   @Get("/registration-guide", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -63,6 +64,7 @@ export class AuthHookAdminController {
   }
 
   @Get("/custom-access-token/status", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -78,6 +80,7 @@ export class AuthHookAdminController {
   }
 
   @Get("/custom-access-token/config", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -93,6 +96,7 @@ export class AuthHookAdminController {
   }
 
   @Patch("/custom-access-token/config", {
+    permission: "security.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -108,6 +112,7 @@ export class AuthHookAdminController {
   }
 
   @Post("/custom-access-token/verify", {
+    permission: "security.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -123,6 +128,7 @@ export class AuthHookAdminController {
   }
 
   @Get("/before-user-created/status", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -138,6 +144,7 @@ export class AuthHookAdminController {
   }
 
   @Post("/before-user-created/verify", {
+    permission: "security.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -153,6 +160,7 @@ export class AuthHookAdminController {
   }
 
   @Get("/custom-access-token/policy", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -168,6 +176,7 @@ export class AuthHookAdminController {
   }
 
   @Put("/custom-access-token/policy", {
+    permission: "security.manage",
     parse: 'none',
     effect: {
       required: true,

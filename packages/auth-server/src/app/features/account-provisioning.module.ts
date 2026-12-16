@@ -39,6 +39,7 @@ export class AccountProvisioningController {
   ) {}
 
   @Post("/import", {
+    permission: "account_center.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -54,6 +55,7 @@ export class AccountProvisioningController {
   }
 
   @Get("/records", {
+    permission: "account_center.read",
     parse: 'none',
     effect: {
       required: true,
@@ -69,6 +71,7 @@ export class AccountProvisioningController {
   }
 
   @Post("/sync", {
+    permission: "account_center.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -84,6 +87,7 @@ export class AccountProvisioningController {
   }
 
   @Post("/sync/reconcile", {
+    permission: "account_center.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -99,6 +103,7 @@ export class AccountProvisioningController {
   }
 
   @Get("/sync/status", {
+    permission: "account_center.read",
     parse: 'none',
     effect: {
       required: true,

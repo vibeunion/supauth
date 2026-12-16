@@ -27,6 +27,7 @@ import {
   MIGRATION_V16_SQL,
   MIGRATION_V17_SQL,
   MIGRATION_V18_SQL,
+  MIGRATION_V19_SQL,
 } from '../db/migrate.js';
 
 const __dirname2 = dirname(fileURLToPath(import.meta.url));
@@ -288,6 +289,15 @@ describe('Hosted migration chain', () => {
     expect(MIGRATION_V18_SQL).toContain('recovery_required');
   });
 
+  it('migrates legacy default organization template permissions to the catalog names', () => {
+    expect(MIGRATION_V19_SQL).toContain("WHEN 'organization.manage' THEN 'organizations.manage'");
+    expect(MIGRATION_V19_SQL).toContain("WHEN 'resource.read' THEN 'api_resources.read'");
+    expect(MIGRATION_V19_SQL).toContain("WHEN 'resource.write' THEN 'api_resources.manage'");
+    expect(MIGRATION_V19_SQL).toContain('templates.is_default = true');
+    expect(MIGRATION_V19_SQL).not.toContain('templates.name =');
+    expect(MIGRATION_V19_SQL).not.toContain('templates.description =');
+  });
+
   it('retires empty legacy webhook tables and blocks non-empty tables without CASCADE', () => {
     expect(MIGRATION_V9_SQL).toContain("REVOKE ALL PRIVILEGES ON TABLE supaoauth.webhook_deliveries FROM PUBLIC");
     expect(MIGRATION_V9_SQL).toContain("REVOKE ALL PRIVILEGES ON TABLE supaoauth.webhooks FROM PUBLIC");
@@ -319,6 +329,7 @@ describe('Hosted migration chain', () => {
       { name: 'supauth-overlay-function-access-repair-v16', sql: MIGRATION_V16_SQL },
       { name: 'supauth-overlay-organization-template-default-v17', sql: MIGRATION_V17_SQL },
       { name: 'supauth-overlay-organization-template-idempotency-v18', sql: MIGRATION_V18_SQL },
+      { name: 'supauth-overlay-organization-template-permissions-v19', sql: MIGRATION_V19_SQL },
     ]);
     expect(migrateSrc).toContain('for (const migration of HOSTED_MIGRATIONS)');
     expect(migrateSrc).toContain('await sql.unsafe(migration.sql)');

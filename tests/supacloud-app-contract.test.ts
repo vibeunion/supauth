@@ -247,6 +247,7 @@ describe('SupAuth SupaCloud app contract', () => {
       'supauth-overlay-function-access-repair-v16',
       'supauth-overlay-organization-template-default-v17',
       'supauth-overlay-organization-template-idempotency-v18',
+      'supauth-overlay-organization-template-permissions-v19',
     ]);
     expect(manifest.migrations.map((migration) => migration.name)).toEqual(
       HOSTED_MIGRATIONS.map((migration) => migration.name),

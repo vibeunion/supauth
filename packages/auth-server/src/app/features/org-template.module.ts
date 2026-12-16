@@ -48,6 +48,7 @@ export class OrgTemplateController {
   ) {}
 
   @Get("/", {
+    permission: "organizations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -63,6 +64,7 @@ export class OrgTemplateController {
   }
 
   @Get("/default", {
+    permission: "organizations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -78,6 +80,7 @@ export class OrgTemplateController {
   }
 
   @Get("/:templateId", {
+    permission: "organizations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -93,6 +96,7 @@ export class OrgTemplateController {
   }
 
   @Post("/", {
+    permission: "organizations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -108,6 +112,7 @@ export class OrgTemplateController {
   }
 
   @Put("/:templateId", {
+    permission: "organizations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -123,6 +128,7 @@ export class OrgTemplateController {
   }
 
   @Delete("/:templateId", {
+    permission: "organizations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -138,6 +144,7 @@ export class OrgTemplateController {
   }
 
   @Post("/:templateId/instantiate", {
+    permission: "organizations.manage",
     parse: 'none',
     effect: {
       required: true,

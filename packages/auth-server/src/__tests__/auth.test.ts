@@ -14,6 +14,7 @@ const {
   adminSessionFromPayload,
   adminAuthorizationFailureResponse,
   adminPermissionFailureResponse,
+  authorizeAdminRequest,
   projectedAdminClaimStrings,
   resolveSsoAllowlistConfigurationError,
   resolveSsoAdminAccess,
@@ -437,6 +438,24 @@ describe('Auth module — guard and route structure', () => {
     expect(principal.permissions).toEqual(['*']);
   });
 
+  it('honors explicit route auth metadata and keeps URL fallback authorization closed', async () => {
+    const publicRoute = await authorizeAdminRequest(new Request('http://localhost/v1/organizations'), {
+      routeAuth: 'public',
+    });
+    expect(publicRoute).toBeUndefined();
+
+    const authenticatedRoute = await authorizeAdminRequest(new Request('http://localhost/v1/organizations'), {
+      routeAuth: 'authenticated',
+    });
+    expect(authenticatedRoute?.status).toBe(401);
+
+    const missingMetadata = await authorizeAdminRequest(new Request('http://localhost/v1/organizations'));
+    expect(missingMetadata?.status).toBe(401);
+
+    const publicPath = await authorizeAdminRequest(new Request('http://localhost/v1/health'));
+    expect(publicPath).toBeUndefined();
+  });
+
   it('returns the required action and request correlation in permission failures', async () => {
     const response = adminPermissionFailureResponse('users.manage', 'permission-request');
     const payload = strictDecodeSchema(StrictType.Object({ "error": StrictType.Object({ "code": StrictType.String(), "correlation_id": StrictType.String(), "details": StrictType.Object({ "required_action": StrictType.String() }) }) }), await response.json());
@@ -476,5 +495,21 @@ describe('Auth module — management action permissions', () => {
       permissions: ['webhooks.manage'],
       authorization_source: 'rbac_projection',
     }, 'webhooks.replay')).toBe(false);
+  });
+
+  it('keeps manage and read grants explicit while supporting namespace wildcards', () => {
+    const principal = (permissions: string[]) => ({
+      id: 'admin-one',
+      email: 'admin@example.test',
+      name: 'Admin',
+      roles: ['admin'],
+      permissions,
+      authorization_source: 'rbac_projection' as const,
+    });
+    expect(principalHasAction(principal(['applications.manage']), 'applications.read')).toBe(false);
+    expect(principalHasAction(principal(['applications.read']), 'applications.manage')).toBe(false);
+    expect(principalHasAction(principal(['tenant.members:*']), 'tenant.members.read')).toBe(true);
+    expect(principalHasAction(principal(['organizations.*']), 'organizations.settings.manage')).toBe(true);
+    expect(principalHasAction(principal(['*']), 'operations.manage')).toBe(true);
   });
 });

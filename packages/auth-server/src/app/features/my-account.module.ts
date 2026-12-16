@@ -48,6 +48,7 @@ export class MyAccountController {
   ) {}
 
   @Get("/profile", {
+    permission: "account_center.read",
     parse: 'none',
     effect: {
       required: true,
@@ -63,6 +64,7 @@ export class MyAccountController {
   }
 
   @Patch("/profile", {
+    permission: "account_center.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -78,6 +80,7 @@ export class MyAccountController {
   }
 
   @Get("/sessions", {
+    permission: "account_center.read",
     parse: 'none',
     effect: {
       required: true,
@@ -93,6 +96,7 @@ export class MyAccountController {
   }
 
   @Post("/sessions/:sessionId/revoke", {
+    permission: "account_center.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -108,6 +112,7 @@ export class MyAccountController {
   }
 
   @Delete("/identities/:identityId", {
+    permission: "account_center.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -123,6 +128,7 @@ export class MyAccountController {
   }
 
   @Get("/grants", {
+    permission: "account_center.read",
     parse: 'none',
     effect: {
       required: true,
@@ -138,6 +144,7 @@ export class MyAccountController {
   }
 
   @Delete("/grants/:clientId", {
+    permission: "account_center.manage",
     parse: 'none',
     effect: {
       required: true,

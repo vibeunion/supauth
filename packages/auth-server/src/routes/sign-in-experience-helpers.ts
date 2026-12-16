@@ -517,8 +517,8 @@ export async function resolvePublicSignInExperience(
     const detail = error instanceof Error
       ? {
         name: error.name,
-        status: typeof (error as unknown as { status?: unknown }).status === 'number'
-          ? (error as unknown as { status: number }).status
+        status: 'status' in error && typeof error.status === 'number'
+          ? error.status
           : undefined,
         message: error.message.slice(0, 160),
       }

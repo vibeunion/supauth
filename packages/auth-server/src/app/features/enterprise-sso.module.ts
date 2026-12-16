@@ -39,6 +39,7 @@ export class EnterpriseSSOController {
   ) {}
 
   @Get("/", {
+    permission: "connectors.read",
     parse: 'none',
     effect: {
       required: true,
@@ -54,6 +55,7 @@ export class EnterpriseSSOController {
   }
 
   @Get("/domain/:domain", {
+    permission: "connectors.read",
     parse: 'none',
     effect: {
       required: true,
@@ -69,6 +71,7 @@ export class EnterpriseSSOController {
   }
 
   @Get("/:id", {
+    permission: "connectors.read",
     parse: 'none',
     effect: {
       required: true,
@@ -84,6 +87,7 @@ export class EnterpriseSSOController {
   }
 
   @Post("/", {
+    permission: "connectors.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -99,6 +103,7 @@ export class EnterpriseSSOController {
   }
 
   @Put("/:id", {
+    permission: "connectors.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -114,6 +119,7 @@ export class EnterpriseSSOController {
   }
 
   @Delete("/:id", {
+    permission: "connectors.manage",
     parse: 'none',
     effect: {
       required: true,

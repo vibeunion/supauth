@@ -30,6 +30,7 @@ export class SecurityConfigController {
   ) {}
 
   @Get("/", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -45,6 +46,7 @@ export class SecurityConfigController {
   }
 
   @Put("/", {
+    permission: "security.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -60,6 +62,7 @@ export class SecurityConfigController {
   }
 
   @Get("/status", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -75,6 +78,7 @@ export class SecurityConfigController {
   }
 
   @Get("/headers-policy", {
+    permission: "security.read",
     parse: 'none',
     effect: {
       required: true,
@@ -90,6 +94,7 @@ export class SecurityConfigController {
   }
 
   @Put("/headers-policy", {
+    permission: "security.manage",
     parse: 'none',
     effect: {
       required: true,

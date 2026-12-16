@@ -10,68 +10,75 @@ peer 版本后，才能提交 UI/SSO 的升级。
 ## Registry 陷阱：镜像滞后会导致误判
 
 本机 `~/.npmrc` 的默认 registry 是 `https://registry.npmmirror.com`。该镜像对新发布
-版本有同步延迟，曾出现 `@svadmin/ui 0.142.0` 已同步、而它要求的
-`@svadmin/core 0.85.0` 仍缺失的情况，从而把"可升级"误判成"被未发布依赖阻塞"。
+版本有同步延迟，曾出现 `@svadmin/ui` 已同步、而它要求的 `@svadmin/core` 仍缺失的情况，
+从而把"可升级"误判成"被未发布依赖阻塞"。
 
 - 判断某版本是否存在，必须查官方 registry：
   `npm view <pkg> version --registry https://registry.npmjs.org`。
 - 项目的 `.npmrc` 已把 `@svadmin` 作用域固定到官方 registry，避免安装期解析到过期镜像。
 - 升级后若 peer 版本看起来缺失，先复查官方 registry，再下结论。
 
-## 当前版本（2026-12-07）
+## 当前版本（2026-12-16）
 
 | 包 | 版本 | 说明 |
 | --- | --- | --- |
-| `@svadmin/core` | `^0.85.0` | UI/SSO 0.142 / 0.13.44 的 peer 基准 |
-| `@svadmin/ui` | `^0.142.0` | 只允许 patch 漂移（`^0.142.0` 不跨到 `0.143.0`） |
-| `@svadmin/sso` | `0.13.44` | 精确锁定：`^0.13.x` 可能浮到要求更高 core 的版本 |
-| `@svadmin/sveltekit` | `^0.13.42` | peer 允许 `@svadmin/core <0.86.0` |
+| `@svadmin/core` | `^0.88.1` | UI/SSO/sveltekit 0.147.1 / 0.13.49 / 0.14.2 的 peer 基准 |
+| `@svadmin/ui` | `^0.147.1` | 只允许 patch 漂移（`^0.147.1` 不跨到 `0.148.0`） |
+| `@svadmin/sso` | `0.13.49` | 精确锁定：`^0.13.x` 可能浮到要求更高 core 的版本 |
+| `@svadmin/sveltekit` | `^0.14.2` | peer 允许 `@svadmin/core >=0.32.2 <0.89.0` |
 
-## 0.142.0 的破坏性变更与处理
+## 关键集成与兼容约定
 
-### `ActionPalette` 移除
+### 全栈权限上下文与 `QueryClientProvider` 挂载（0.88.1 / 0.147.1）
 
-0.142.0 删除了 `components/ActionPalette.svelte`（旧版有 168 个组件被移除）。官方替代
-`CommandPalette` 依赖 `QueryClient` 与 AdminContext 的访问控制查询：本控制台使用
-BFF facade，没有 `QueryClientProvider`，直接替换会在浏览器抛
-`No QueryClient was found in Svelte context`，命令面板完全不渲染。
+`src/routes/+layout.svelte` 在管理员认证完成后统一装配三层 SVAdmin 运行时上下文：
 
-处理方式：新增本地 `src/lib/components/QuickJumpPalette.svelte`，用同一套
-`@svadmin/ui/components/ui/command` 原语实现等价面板（分组、搜索、键盘、Esc），
-保持既有交互与 a11y；`AdminLayout` 改为渲染该组件，i18n 占位文案继续复用
-`layout.quickJumpPlaceholder`。
+1. **异步 `AccessControlProvider`**：`registerAdminAccessControl` 通过
+   `createPermissionAccessControlProvider`（`@svadmin/core`）将 SupaOAuth 的点分权限
+   （含 `roles.read` / `roles.manage` 等 35 项管理台目录权限）投影为 SVAdmin `resource:action`
+   目录快照，支撑 `<CanAccess>` 与 `useCan`。
+2. **同步声明式 `provideAccess` / `useAccess`**：根布局调用 `provideAccess(() => adminAccessMap ?? {})`
+   （`@svadmin/core/access`），同时注入 `resource:action` 与原始 `resource.action` 键；
+   `AdminLayout.svelte` 通过 `useAccess()` 对快捷跳转命令面板中的创建类动作
+   （`action:new-application`、`action:new-user`、`action:new-role`）执行前端最小权限过滤。
+3. **`QueryClientProvider`**：根布局为已认证会话包裹 `@tanstack/svelte-query` 的
+   `QueryClientProvider`，确保依赖 TanStack Query 的 SVAdmin hooks 与组件开箱可用，并在会话卸载时清理缓存。
 
-### `@tanstack/svelte-table` 声明重定向
+### `QuickJumpPalette` 与命令原语
 
-0.142 的 AutoTable 系列会经 `@svadmin/ui` 引入 `@tanstack/svelte-table` 的
-`.svelte.js` 模块，而该包没有同名的 `.d.svelte.ts`，svelte-check 会报
-`has no exported member 'default'`。处理方式与 `@tanstack/svelte-query` 相同：
-`patches/@tanstack%2Fsvelte-table@9.3.1.patch` 为 `createTable`、`createTableHook`、
-`createTableState` 补三行 `export *`，并登记到根 `patchedDependencies`。
+`0.142.0+` 删除了早期 `components/ActionPalette.svelte`。控制台保留轻量的
+`src/lib/components/QuickJumpPalette.svelte`，直接基于 `@svadmin/ui/components/ui/command`
+原语实现分组、跨实体异步搜索、键盘导航与无障碍语义，并由 `AdminLayout.svelte` 结合
+`useAccess()` 注入受权快捷动作。
+
+### 严格类型声明补丁
+
+- `@tanstack/svelte-table@9.3.1`：`patches/@tanstack%2Fsvelte-table@9.3.1.patch` 为
+  `createTable`、`createTableHook`、`createTableState` 补齐 `.d.svelte.ts` 声明转发。
+- `@svadmin/ui@0.147.1`：`patches/@svadmin%2Fui@0.147.1.patch` 将
+  `dist/components/skeleton-compound.d.ts` 中 `Skeleton.Text` 的第三个 `Component` 泛型参数
+  由宽泛 `string` 收窄为 `"ref"`，以通过 `svelte-check --tsgo-experimental-api` 严格约束校验。
 
 ### 主题与样式
 
-`./app.theme.css` 在该版本被整包重写（约 1.8 万行差异）。控制台只导入
-`@svadmin/ui/app.css`，并由 E2E 冒烟覆盖溢出、landmark、移动端断点与 a11y 断言，
-升级后 4 项 E2E 全部通过。
+控制台统一导入 `@svadmin/ui/app.css`，并由 E2E 冒烟测试覆盖溢出、landmark、移动端断点与 a11y 断言。
 
 ## 防护
 
 - `packages/admin-console/scripts/svadmin-peer-consistency.test.ts`
   读取已安装的四个 SVAdmin 包 manifest，校验 `@svadmin/*`、`svelte`、`@sveltejs/kit`、
-  `@tanstack/svelte-query` peer 范围都被实际安装版本满足，并固定
-  `core 0.84.6` 不满足 `^0.85.0` 这类真实回归。
+  `@tanstack/svelte-query` peer 范围都被实际安装版本满足，并固定历史与当前版本边界断言。
 - `packages/admin-console/scripts/tanstack-svelte-table-declarations.test.ts`
-  校验补丁文件内容与 TypeScript 解析结果，防止 patch 漂移后 svelte-check 再次失败。
+  校验补丁文件内容与 TypeScript 解析结果，防止 patch 漂移后 `svelte-check` 再次失败。
 - `packages/admin-console/src/lib/svadmin-content-primitives.test.js`
   锁定 `AdminLayout` 不再引用已移除的 `ActionPalette.svelte`，且命令面板使用共享原语。
 
 ## 升级步骤
 
-1. 用官方 registry 确认目标 UI/SSO 版本的 peer core 版本已发布。
+1. 用官方 registry 确认目标 UI/SSO/sveltekit 版本的 peer core 版本已发布。
 2. 同步更新 `packages/admin-console/package.json`（core 与 UI/SSO/sveltekit），SSO 保持精确版本。
-3. `bun install`，检查 `bun.lock` 只出现预期条目；若 peer 或声明重定向变化，按上文方式补 patch。
+3. `bun install`，检查 `bun.lock` 只出现预期条目；若 peer 或声明重定向变化，按上文方式补 patch 并登记到 `docs/vendor-patches.md`。
 4. 顺序验证：`bun run --filter '@supauth/admin-console' test` →
-   `check` → `build` → `test:ui-smoke`（浏览器 E2E，覆盖 Toast/ConfirmDialog/命令面板）→
+   `check` → `build` → `bun run test:admin-smoke`（浏览器 E2E）→
    `bun run --filter '@supauth/auth-server' test` → `bun run check`。
 5. 逐页核对被移除的组件/类型，按 `docs/admin-console-feature-comparison.md` 的页面清单替换并补测试。

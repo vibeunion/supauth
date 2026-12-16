@@ -30,6 +30,7 @@ export class PasskeyController {
   ) {}
 
   @Get("/:userId", {
+    permission: "account_center.read",
     parse: 'none',
     effect: {
       required: true,
@@ -45,6 +46,7 @@ export class PasskeyController {
   }
 
   @Put("/:passkeyId/rename", {
+    permission: "account_center.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -60,6 +62,7 @@ export class PasskeyController {
   }
 
   @Delete("/:passkeyId", {
+    permission: "account_center.manage",
     parse: 'none',
     effect: {
       required: true,

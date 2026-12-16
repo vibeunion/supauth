@@ -30,6 +30,7 @@ export class ConsentController {
   ) {}
 
   @Get("/", {
+    permission: "consents.read",
     parse: 'none',
     effect: {
       required: true,
@@ -45,6 +46,7 @@ export class ConsentController {
   }
 
   @Get("/check", {
+    permission: "consents.read",
     parse: 'none',
     effect: {
       required: true,
@@ -60,6 +62,7 @@ export class ConsentController {
   }
 
   @Post("/decision", {
+    permission: "consents.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -75,6 +78,7 @@ export class ConsentController {
   }
 
   @Delete("/", {
+    permission: "consents.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -90,6 +94,7 @@ export class ConsentController {
   }
 
   @Get("/application/:applicationId", {
+    permission: "consents.read",
     parse: 'none',
     effect: {
       required: true,
@@ -105,6 +110,7 @@ export class ConsentController {
   }
 
   @Get("/user/:userId/all", {
+    permission: "consents.read",
     parse: 'none',
     effect: {
       required: true,

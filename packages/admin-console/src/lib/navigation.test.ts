@@ -2,6 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import {
   buildConsoleCommandActions,
   buildConsoleQuickJumpItems,
+  filterAuthorizedConsoleActions,
+  isConsoleActionAuthorized,
   isNavigationEntryActive,
   navigationSections,
   resolveConsoleBreadcrumbs,
@@ -142,6 +144,38 @@ describe('admin navigation', () => {
     expect(resolveConsoleBreadcrumbs('/admin/users/usr-1/roles', '/admin', duplicateSectionTr)).toEqual([
       { label: 'Users', href: '/admin/users' },
       { label: 'detail.roles' },
+    ]);
+  });
+
+  it('filters Quick Jump creation commands against SVAdmin synchronous AccessMap', () => {
+    const tr = (key: string) => key;
+    const actions = buildConsoleCommandActions('/admin', tr);
+
+    expect(filterAuthorizedConsoleActions(actions, null).map((action) => action.id)).toEqual([
+      'action:new-application',
+      'action:new-user',
+      'action:new-role',
+      'action:toggle-locale',
+      'action:shortcuts',
+    ]);
+
+    const auditorAccess = { 'audit:list': true, 'audit:show': true };
+    expect(filterAuthorizedConsoleActions(actions, auditorAccess).map((action) => action.id)).toEqual([
+      'action:toggle-locale',
+      'action:shortcuts',
+    ]);
+    expect(isConsoleActionAuthorized('action:new-application', auditorAccess)).toBe(false);
+    expect(isConsoleActionAuthorized('action:toggle-locale', auditorAccess)).toBe(true);
+
+    const appAndRoleAdminAccess = {
+      'applications:create': true,
+      'roles:create': () => true,
+    };
+    expect(filterAuthorizedConsoleActions(actions, appAndRoleAdminAccess).map((action) => action.id)).toEqual([
+      'action:new-application',
+      'action:new-role',
+      'action:toggle-locale',
+      'action:shortcuts',
     ]);
   });
 });

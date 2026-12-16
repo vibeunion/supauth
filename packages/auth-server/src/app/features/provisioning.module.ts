@@ -30,6 +30,7 @@ export class ProvisioningController {
   ) {}
 
   @Get("/:projectRef", {
+    permission: "operations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -45,6 +46,7 @@ export class ProvisioningController {
   }
 
   @Post("/:projectRef/reconcile", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -60,6 +62,7 @@ export class ProvisioningController {
   }
 
   @Post("/:projectRef/rollback", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,

@@ -129,6 +129,7 @@ export class ApplicationController {
   ) {}
 
   @Get("/", {
+    permission: "applications.read",
     parse: 'none',
     effect: {
       required: true,
@@ -144,6 +145,7 @@ export class ApplicationController {
   }
 
   @Post("/", {
+    permission: "applications.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -159,6 +161,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId", {
+    permission: "applications.read",
     parse: 'none',
     effect: {
       required: true,
@@ -174,6 +177,7 @@ export class ApplicationController {
   }
 
   @Put("/:appId", {
+    permission: "applications.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -189,6 +193,7 @@ export class ApplicationController {
   }
 
   @Delete("/:appId", {
+    permission: "applications.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -204,6 +209,7 @@ export class ApplicationController {
   }
 
   @Post("/:appId/rotate-secret", {
+    permission: "applications.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -219,6 +225,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/secrets", {
+    permission: "applications.read",
     parse: 'none',
     effect: {
       required: true,
@@ -234,6 +241,7 @@ export class ApplicationController {
   }
 
   @Post("/:appId/secrets", {
+    permission: "applications.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -249,6 +257,7 @@ export class ApplicationController {
   }
 
   @Post("/:appId/secrets/:secretId/disable", {
+    permission: "applications.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -264,6 +273,7 @@ export class ApplicationController {
   }
 
   @Delete("/:appId/secrets/:secretId", {
+    permission: "applications.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -279,6 +289,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/consent", {
+    permission: "applications.read",
     parse: 'none',
     effect: {
       required: true,
@@ -294,6 +305,7 @@ export class ApplicationController {
   }
 
   @Put("/:appId/consent", {
+    permission: "applications.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -309,6 +321,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/access-control", {
+    permission: "applications.read",
     parse: 'none',
     effect: {
       required: true,
@@ -324,6 +337,7 @@ export class ApplicationController {
   }
 
   @Put("/:appId/access-control", {
+    permission: "applications.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -339,6 +353,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/sign-in-experience", {
+    permission: "applications.read",
     parse: 'none',
     effect: {
       required: true,
@@ -354,6 +369,7 @@ export class ApplicationController {
   }
 
   @Put("/:appId/sign-in-experience", {
+    permission: "applications.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -369,6 +385,7 @@ export class ApplicationController {
   }
 
   @Delete("/:appId/sign-in-experience", {
+    permission: "applications.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -384,6 +401,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/bindings", {
+    permission: "applications.read",
     parse: 'none',
     effect: {
       required: true,
@@ -399,6 +417,7 @@ export class ApplicationController {
   }
 
   @Post("/:appId/bindings", {
+    permission: "applications.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -414,6 +433,7 @@ export class ApplicationController {
   }
 
   @Delete("/:appId/bindings/:bindingId", {
+    permission: "applications.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -429,6 +449,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/scopes", {
+    permission: "applications.read",
     parse: 'none',
     effect: {
       required: true,
@@ -444,6 +465,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/roles", {
+    permission: "applications.read",
     parse: 'none',
     effect: {
       required: true,
@@ -459,6 +481,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/logs", {
+    permission: "applications.read",
     parse: 'none',
     effect: {
       required: true,
@@ -474,6 +497,7 @@ export class ApplicationController {
   }
 
   @Get("/:appId/organizations", {
+    permission: "applications.read",
     parse: 'none',
     effect: {
       required: true,

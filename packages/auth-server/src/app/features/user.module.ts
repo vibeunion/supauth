@@ -111,6 +111,7 @@ export class UserController {
   ) {}
 
   @Get("/", {
+    permission: "users.read",
     parse: 'none',
     effect: {
       required: true,
@@ -126,6 +127,7 @@ export class UserController {
   }
 
   @Post("/", {
+    permission: "users.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -141,6 +143,7 @@ export class UserController {
   }
 
   @Get("/:userId", {
+    permission: "users.read",
     parse: 'none',
     effect: {
       required: true,
@@ -156,6 +159,7 @@ export class UserController {
   }
 
   @Put("/:userId", {
+    permission: "users.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -171,6 +175,7 @@ export class UserController {
   }
 
   @Post("/:userId/suspend", {
+    permission: "users.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -186,6 +191,7 @@ export class UserController {
   }
 
   @Post("/:userId/unsuspend", {
+    permission: "users.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -201,6 +207,7 @@ export class UserController {
   }
 
   @Delete("/:userId", {
+    permission: "users.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -216,6 +223,7 @@ export class UserController {
   }
 
   @Get("/:userId/sessions", {
+    permission: "users.read",
     parse: 'none',
     effect: {
       required: true,
@@ -231,6 +239,7 @@ export class UserController {
   }
 
   @Post("/:userId/sessions", {
+    permission: "users.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -246,6 +255,7 @@ export class UserController {
   }
 
   @Post("/:userId/sessions/:sessionId/revoke", {
+    permission: "users.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -261,6 +271,7 @@ export class UserController {
   }
 
   @Delete("/:userId/identities/:identityId", {
+    permission: "users.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -276,6 +287,7 @@ export class UserController {
   }
 
   @Post("/:userId/mfa/:factorId/reset", {
+    permission: "users.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -291,6 +303,7 @@ export class UserController {
   }
 
   @Get("/:userId/permissions", {
+    permission: "users.read",
     parse: 'none',
     effect: {
       required: true,
@@ -306,6 +319,7 @@ export class UserController {
   }
 
   @Get("/:userId/roles", {
+    permission: "users.read",
     parse: 'none',
     effect: {
       required: true,
@@ -321,6 +335,7 @@ export class UserController {
   }
 
   @Get("/:userId/logs", {
+    permission: "users.read",
     parse: 'none',
     effect: {
       required: true,
@@ -336,6 +351,7 @@ export class UserController {
   }
 
   @Get("/:userId/organizations", {
+    permission: "users.read",
     parse: 'none',
     effect: {
       required: true,
@@ -351,6 +367,7 @@ export class UserController {
   }
 
   @Get("/:userId/grants", {
+    permission: "users.read",
     parse: 'none',
     effect: {
       required: true,
@@ -366,6 +383,7 @@ export class UserController {
   }
 
   @Delete("/:userId/grants/:clientId", {
+    permission: "users.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -381,6 +399,7 @@ export class UserController {
   }
 
   @Post("/:userId/action-link", {
+    permission: "users.manage",
     parse: 'none',
     effect: {
       required: true,

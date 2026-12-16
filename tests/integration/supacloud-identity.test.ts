@@ -49,6 +49,20 @@ interface CandidateRuntime {
         scope: 'application';
         routes: Array<{ method: 'POST'; path: string; handler: string }>;
       }>;
+      registerRoutes(
+        register: (
+          controller: {
+            path: string;
+            serviceKey: string;
+            scope: 'application';
+            routes: Array<{ method: 'POST'; path: string; handler: string }>;
+          },
+          route: { method: 'POST'; path: string; handler: string },
+          path: string,
+        ) => void,
+      ): void;
+      commands: readonly [];
+      jobs: readonly [];
     }>;
   }): { handle(request: Request): Promise<Response> };
 }
@@ -99,12 +113,14 @@ describe.skipIf(!enabled)('SupAuth hook -> signed token -> SupaCloud -> applicat
 
   function host() {
     const state = { member: true, grant: true, outage: false, lookups: 0, writes: 0 };
+    let latestAuthorization: Awaited<ReturnType<typeof resolveAuthorization>> | null = null;
     const options: IdentityOptions = {
       issuer, audience: 'authenticated', clientId, projectId,
       jwksUrl: `${issuer}/.well-known/jwks.json`,
       keyResolver: resolver,
       resolveAccess: async identity => {
         state.lookups++;
+        latestAuthorization = null;
         expect(identity).toMatchObject({ issuer, subject, clientId });
         if (!state.member) return null;
         const authorization = await resolveAuthorization({
@@ -116,28 +132,52 @@ describe.skipIf(!enabled)('SupAuth hook -> signed token -> SupaCloud -> applicat
           if (state.outage) throw new Error('private database diagnostic');
           return state.grant ? ['case:read'] : [];
         });
-        assertCan(authorization, requiredPermission);
+        latestAuthorization = authorization;
         return { projectId, tenantId, permissions: authorization.permissions };
       },
     };
-    const application = (overrides: Partial<IdentityOptions> = {}) => runtime.createApplication({
-      errorMapper(error) {
-        if (error instanceof AuthorizationForbiddenError) {
-          return Response.json({ code: 'APPLICATION_ACCESS_DENIED' }, { status: 403 });
-        }
-        if (error instanceof AuthorizationUnavailableError) {
-          return Response.json({ code: 'AUTHORIZATION_UNAVAILABLE' }, { status: 503 });
-        }
-        return undefined;
-      },
-      requestContext: runtime.createSupAuthRequestContext({ ...options, ...overrides }),
-      modules: [{
-        name: 'consumer',
-        createServices: () => ({ controller: { read: () => { state.writes++; return { ok: true }; } } }),
-        controllers: [{ path: '', serviceKey: 'controller', scope: 'application',
-          routes: [{ method: 'POST', path: '/cases/read', handler: 'read' }] }],
-      }],
-    });
+    const application = (overrides: Partial<IdentityOptions> = {}) => {
+      const route = { method: 'POST' as const, path: '/cases/read', handler: 'read' };
+      const controller = {
+        path: '',
+        serviceKey: 'controller',
+        scope: 'application' as const,
+        routes: [route],
+      };
+      return runtime.createApplication({
+        errorMapper(error) {
+          if (error instanceof AuthorizationForbiddenError) {
+            return Response.json({ code: 'APPLICATION_ACCESS_DENIED' }, { status: 403 });
+          }
+          if (error instanceof AuthorizationUnavailableError) {
+            return Response.json({ code: 'AUTHORIZATION_UNAVAILABLE' }, { status: 503 });
+          }
+          return undefined;
+        },
+        requestContext: runtime.createSupAuthRequestContext({ ...options, ...overrides }),
+        modules: [{
+          name: 'consumer',
+          createServices: () => ({
+            controller: {
+              read: () => {
+                if (!latestAuthorization) {
+                  throw new Error('Expected resolved authorization context before route handler');
+                }
+                assertCan(latestAuthorization, requiredPermission);
+                state.writes++;
+                return { ok: true };
+              },
+            },
+          }),
+          controllers: [controller],
+          registerRoutes(register) {
+            register(controller, route, '/cases/read');
+          },
+          commands: [],
+          jobs: [],
+        }],
+      });
+    };
     return { state, options, application };
   }
 

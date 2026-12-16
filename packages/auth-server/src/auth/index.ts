@@ -14,7 +14,7 @@ import * as secRepo from '../repositories/security-config.js';
 import type { SecurityConfigRow } from '../repositories/security-config.js';
 import { isRecord } from '../utils/api-contract.js';
 import { resolveGoTrueLogoutUrl } from './gotrue-logout-url.js';
-import { principalHasAction, requiredAdminAction, type AdminPrincipal } from './admin-permissions.js';
+import { isPublicAdminPath, principalHasAction, requiredAdminAction, type AdminPrincipal } from './admin-permissions.js';
 import { enterAdminRequestContext } from './request-context.js';
 import { parseAdminSsoRequireAal2 } from './admin-sso-aal2-policy.js';
 import { AdminLoginInputSchema } from '../../../shared/src/server-hosted.js';
@@ -481,14 +481,7 @@ export async function adminAuthorizationFailureResponse(
   return new Response('Unauthorized', { status: 401 });
 }
 
-function publicAdminPath(pathname: string): boolean {
-  return pathname === '/v1/health'
-    || pathname.startsWith('/v1/runtime')
-    || pathname === '/v1/auth'
-    || pathname.startsWith('/v1/auth/')
-    || pathname.startsWith('/v1/public')
-    || pathname.startsWith('/swagger');
-}
+const publicAdminPath = isPublicAdminPath;
 
 type AdminRequestAccess = {
   adminAccess: AdminBearerAccess | null;
@@ -513,10 +506,16 @@ export async function deriveAdminRequestAccess(
   };
 }
 
+export interface AuthorizeAdminRequestOptions {
+  readonly declaredPermission?: string | undefined;
+  readonly routeAuth?: 'public' | 'authenticated' | 'permission' | undefined;
+}
+
 async function authorizeDerivedAdminRequest(
   request: Request,
   headers: Record<string, string | undefined>,
   { adminAccess, adminPrincipal, adminCorrelationId }: AdminRequestAccess,
+  options?: AuthorizeAdminRequestOptions,
 ): Promise<Response | undefined> {
   const pathname = new URL(request.url).pathname;
   const ip = requestIp(headers);
@@ -525,6 +524,7 @@ async function authorizeDerivedAdminRequest(
     return new Response('Too Many Requests', { status: 429 });
   }
   if (!pathname.startsWith('/v1/') || publicAdminPath(pathname)) return;
+  if (options?.routeAuth === 'public') return;
 
   if (!adminAccess || adminAccess.status !== 'authenticated') {
     return adminAuthorizationFailureResponse(adminAccess || { status: 'unauthenticated' });
@@ -532,15 +532,20 @@ async function authorizeDerivedAdminRequest(
   if (adminPrincipal) {
     enterAdminRequestContext({ requestId: adminCorrelationId, principal: adminPrincipal });
   }
-  const requiredAction = requiredAdminAction(request.method, pathname);
+  const requiredAction = options?.routeAuth === 'authenticated'
+    ? undefined
+    : options?.declaredPermission ?? requiredAdminAction(request.method, pathname);
   if (requiredAction && (!adminPrincipal || !principalHasAction(adminPrincipal, requiredAction))) {
     return adminPermissionFailureResponse(requiredAction, adminCorrelationId);
   }
 }
 
-export async function authorizeAdminRequest(request: Request): Promise<Response | undefined> {
+export async function authorizeAdminRequest(
+  request: Request,
+  options?: AuthorizeAdminRequestOptions,
+): Promise<Response | undefined> {
   const headers = Object.fromEntries(request.headers);
-  return authorizeDerivedAdminRequest(request, headers, await deriveAdminRequestAccess(request, headers));
+  return authorizeDerivedAdminRequest(request, headers, await deriveAdminRequestAccess(request, headers), options);
 }
 
 export { authorizeAdminRequest as guardAdminRequest };

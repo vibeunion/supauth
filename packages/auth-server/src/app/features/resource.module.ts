@@ -66,6 +66,7 @@ export class ResourceController {
   ) {}
 
   @Get("/", {
+    permission: "api_resources.read",
     parse: 'none',
     effect: {
       required: true,
@@ -81,6 +82,7 @@ export class ResourceController {
   }
 
   @Post("/", {
+    permission: "api_resources.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -96,6 +98,7 @@ export class ResourceController {
   }
 
   @Get("/:resourceId", {
+    permission: "api_resources.read",
     parse: 'none',
     effect: {
       required: true,
@@ -111,6 +114,7 @@ export class ResourceController {
   }
 
   @Put("/:resourceId", {
+    permission: "api_resources.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -126,6 +130,7 @@ export class ResourceController {
   }
 
   @Delete("/:resourceId", {
+    permission: "api_resources.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -141,6 +146,7 @@ export class ResourceController {
   }
 
   @Post("/:resourceId/scopes", {
+    permission: "api_resources.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -156,6 +162,7 @@ export class ResourceController {
   }
 
   @Put("/:resourceId/scopes/:scopeId", {
+    permission: "api_resources.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -171,6 +178,7 @@ export class ResourceController {
   }
 
   @Delete("/:resourceId/scopes/:scopeId", {
+    permission: "api_resources.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -186,6 +194,7 @@ export class ResourceController {
   }
 
   @Get("/:resourceId/applications", {
+    permission: "api_resources.read",
     parse: 'none',
     effect: {
       required: true,

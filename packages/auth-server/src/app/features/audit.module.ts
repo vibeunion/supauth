@@ -21,6 +21,7 @@ export class AuditController {
   ) {}
 
   @Get("/", {
+    permission: "audit.read",
     parse: 'none',
     effect: {
       required: true,
@@ -36,6 +37,7 @@ export class AuditController {
   }
 
   @Post("/export", {
+    permission: "audit.export",
     parse: 'none',
     effect: {
       required: true,
@@ -51,6 +53,7 @@ export class AuditController {
   }
 
   @Get("/export", {
+    permission: "audit.export",
     parse: 'none',
     effect: {
       required: true,
@@ -66,6 +69,7 @@ export class AuditController {
   }
 
   @Get("/export/:exportId/download", {
+    permission: "audit.export",
     parse: 'none',
     effect: {
       required: true,
@@ -81,6 +85,7 @@ export class AuditController {
   }
 
   @Get("/export/:exportId", {
+    permission: "audit.export",
     parse: 'none',
     effect: {
       required: true,
@@ -96,6 +101,7 @@ export class AuditController {
   }
 
   @Get("/integrity", {
+    permission: "audit.read",
     parse: 'none',
     effect: {
       required: true,
@@ -111,6 +117,7 @@ export class AuditController {
   }
 
   @Get("/:logId", {
+    permission: "audit.read_sensitive",
     parse: 'none',
     effect: {
       required: true,

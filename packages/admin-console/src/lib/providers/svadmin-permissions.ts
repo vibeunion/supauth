@@ -9,6 +9,8 @@ import { PERMISSION_CATALOG } from '../permission-catalog.js';
 export const ADMIN_PERMISSION_APPLICATION_ID = 'supaoauth-admin-console';
 export const ADMIN_PERMISSION_CATALOG_VERSION = '1';
 
+export type AdminAccessMap = Readonly<Record<string, boolean>>;
+
 const ACTIONS_BY_BACKEND_ACTION: Readonly<Record<string, readonly string[]>> = Object.freeze({
   read: ['list', 'show'],
   write: ['create', 'edit'],
@@ -26,6 +28,10 @@ function projectPermission(value: string): readonly string[] {
   const actions = ACTIONS_BY_BACKEND_ACTION[action];
   return actions === undefined ? [canonical] : actions.map((entry) => `${resource}:${entry}`);
 }
+
+const RAW_CATALOG_PERMISSION_NAMES = Object.freeze(
+  PERMISSION_CATALOG.map(({ name }) => name),
+);
 
 const ADMIN_PERMISSION_NAMES = Object.freeze([
   ...new Set(PERMISSION_CATALOG.flatMap(({ name }) => projectPermission(name))),
@@ -83,17 +89,40 @@ export function createAdminPermissionSnapshot(value: unknown) {
   } as const;
 }
 
-export async function registerAdminAccessControl(provider: Pick<AuthProvider, 'getPermissions'>): Promise<void> {
+export function buildAdminAccessMap(value: unknown): AdminAccessMap {
+  const snapshot = createAdminPermissionSnapshot(value);
+  const record: Record<string, boolean> = {};
+  for (const granted of snapshot.permissions) {
+    record[granted] = true;
+  }
+  if (isRecord(value) && isStringArray(value['permissions'])) {
+    const rawGrants = value['permissions'].includes('*')
+      ? RAW_CATALOG_PERMISSION_NAMES
+      : value['permissions'];
+    for (const raw of rawGrants) {
+      const trimmed = raw.trim();
+      if (trimmed && trimmed !== '*') {
+        record[trimmed] = true;
+      }
+    }
+  }
+  return Object.freeze(record);
+}
+
+export async function registerAdminAccessControl(
+  provider: Pick<AuthProvider, 'getPermissions'>,
+): Promise<AdminAccessMap | null> {
   const permissions = await provider.getPermissions?.();
   if (permissions === undefined || permissions === null) {
     resetAccessControlProvider();
-    return;
+    return null;
   }
   const snapshot = createAdminPermissionSnapshot(permissions);
   setAccessControlProvider(createPermissionAccessControlProvider(snapshot, {
     buttons: { enableAccessControl: true, hideIfUnauthorized: false },
     catalog: ADMIN_PERMISSION_CATALOG,
   }));
+  return buildAdminAccessMap(permissions);
 }
 
 export function resetAdminAccessControl(): void {

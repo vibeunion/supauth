@@ -30,6 +30,7 @@ export class RbacBridgeController {
   ) {}
 
   @Get("/default-policy", {
+    permission: "operations.read",
     parse: 'none',
     effect: {
       required: true,
@@ -45,6 +46,7 @@ export class RbacBridgeController {
   }
 
   @Post("/dry-run", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -60,6 +62,7 @@ export class RbacBridgeController {
   }
 
   @Post("/import", {
+    permission: "operations.manage",
     parse: 'none',
     effect: {
       required: true,
@@ -75,6 +78,7 @@ export class RbacBridgeController {
   }
 
   @Get("/compatibility-helper", {
+    permission: "operations.read",
     parse: 'none',
     effect: {
       required: true,
