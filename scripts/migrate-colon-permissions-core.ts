@@ -396,8 +396,8 @@ export interface MigrationTransport {
   listRoles(): Promise<RoleMigrationInput[]>;
   createRolePermission(roleId: string, name: string): Promise<void>;
   deleteRolePermission(roleId: string, permissionId: string): Promise<void>;
-  listOrgTemplates(): Promise<Record<string, unknown>[]>;
-  updateOrgTemplate(templateId: string, input: {
+  listOrgTemplates?(): Promise<Record<string, unknown>[]>;
+  updateOrgTemplate?(templateId: string, input: {
     template_roles: unknown[];
     template_scopes: unknown[];
   }): Promise<void>;
@@ -409,12 +409,14 @@ export interface MigrationOptions {
   dryRun: boolean;
   allowUnknown: boolean;
   catalogApplicationId?: string;
+  skipTemplates?: boolean;
 }
 
 export interface MigrationReport {
   dry_run: boolean;
   blocked: boolean;
   applied: boolean;
+  templates_skipped: boolean;
   catalog_application_id?: string;
   roles: Array<{
     role_id: string;
@@ -473,7 +475,11 @@ export async function migrateColonPermissions(
   for (const role of await transport.listRoles()) {
     rolePlans.push(planRoleMigration(role));
   }
-  const templatePlans = (await transport.listOrgTemplates()).map(planTemplateMigration);
+  const listOrgTemplates = transport.listOrgTemplates;
+  const templatesSkipped = options.skipTemplates === true || !listOrgTemplates;
+  const templatePlans: TemplateMigrationPlan[] = templatesSkipped || !listOrgTemplates
+    ? []
+    : (await listOrgTemplates()).map(planTemplateMigration);
   const catalogPlans: CatalogMigrationPlan[] = [];
   let catalogMissing = false;
 
@@ -508,7 +514,9 @@ export async function migrateColonPermissions(
     }
     for (const plan of templatePlans) {
       if (!plan.changed) continue;
-      await transport.updateOrgTemplate(plan.templateId, {
+      const updateOrgTemplate = transport.updateOrgTemplate;
+      if (!updateOrgTemplate) throw new Error('Template migration requires an organization template transport.');
+      await updateOrgTemplate(plan.templateId, {
         template_roles: plan.template_roles,
         template_scopes: plan.template_scopes,
       });
@@ -530,6 +538,7 @@ export async function migrateColonPermissions(
     dry_run: options.dryRun,
     blocked,
     applied: !options.dryRun && !blocked,
+    templates_skipped: templatesSkipped,
     ...(options.catalogApplicationId ? { catalog_application_id: options.catalogApplicationId } : {}),
     roles: rolePlans.map((plan) => ({
       role_id: plan.roleId,

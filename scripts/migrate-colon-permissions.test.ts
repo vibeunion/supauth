@@ -12,7 +12,7 @@ import {
   type MigrationTransport,
   type RoleMigrationInput,
 } from './migrate-colon-permissions-core.js';
-import { createHttpMigrationTransport } from './migrate-colon-permissions.js';
+import { createHttpMigrationTransport, createSupaCloudMigrationTransport } from './migrate-colon-permissions.js';
 
 describe('colon permission migration core', () => {
   test('covers every canonical permission plus explicit legacy aliases', () => {
@@ -370,12 +370,12 @@ describe('http migration transport', () => {
       name: 'admin',
       permissions: [{ id: 'p1', name: 'audit.read' }],
     }]);
-    expect(await transport.listOrgTemplates()).toEqual([
+    expect(await transport.listOrgTemplates?.()).toEqual([
       { id: 'tpl-1', name: 'Default', template_roles: [], template_scopes: [] },
     ]);
     await transport.createRolePermission('role-1', 'audit:read');
     await transport.deleteRolePermission('role-1', 'p1');
-    await transport.updateOrgTemplate('tpl-1', { template_roles: [], template_scopes: [] });
+    await transport.updateOrgTemplate?.('tpl-1', { template_roles: [], template_scopes: [] });
     expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
       'GET http://localhost:4010/v1/roles',
       'GET http://localhost:4010/v1/org-templates',
@@ -427,6 +427,69 @@ describe('http migration transport', () => {
           deprecated: { 'audit.read': 'audit:read' },
         },
       },
+    ]);
+  });
+
+  test('migrates project RBAC roles and catalog directly through the management API', async () => {
+    const requests: Array<{ method: string; url: string; body?: unknown }> = [];
+    let rolePermissions = [{ id: 'p1', name: 'audit.read' }];
+    let catalog: Record<string, unknown> | null = null;
+    const fetchImpl = createMockFetch(async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+      requests.push({ method, url, ...(body === undefined ? {} : { body }) });
+      if (method === 'GET' && url.endsWith('/rbac/roles')) {
+        return new Response(JSON.stringify({
+          items: [{ id: 'role-1', name: 'admin', permissions: rolePermissions }],
+        }), { status: 200 });
+      }
+      if (method === 'POST' && url.endsWith('/rbac/roles/role-1/permissions')) {
+        const parsed = body !== null && typeof body === 'object' && !Array.isArray(body) ? body as Record<string, unknown> : {};
+        rolePermissions = [...rolePermissions, { id: 'new-audit:read', name: String(parsed['name']) }];
+        return new Response(JSON.stringify({ id: 'new-audit:read', name: parsed['name'] }), { status: 201 });
+      }
+      if (method === 'DELETE' && url.endsWith('/rbac/roles/role-1/permissions/p1')) {
+        rolePermissions = rolePermissions.filter((entry) => entry.id !== 'p1');
+        return new Response(JSON.stringify({ deleted: true }), { status: 200 });
+      }
+      if (method === 'GET' && url.endsWith('/rbac/catalogs/supaoauth-admin-console')) {
+        if (!catalog) return new Response(JSON.stringify({ message: 'Permission catalog not found' }), { status: 404 });
+        return new Response(JSON.stringify(catalog), { status: 200 });
+      }
+      if (method === 'PUT' && url.endsWith('/rbac/catalogs/supaoauth-admin-console')) {
+        catalog = body !== null && typeof body === 'object' && !Array.isArray(body) ? body as Record<string, unknown> : {};
+        return new Response(JSON.stringify(catalog), { status: 200 });
+      }
+      return new Response(JSON.stringify({ message: 'not found' }), { status: 404 });
+    });
+    const transport = createSupaCloudMigrationTransport({
+      baseUrl: 'http://localhost:9090',
+      token: 'test-management-token',
+      projectRef: 'abcdefghijklmnopqrst',
+      fetchImpl,
+    });
+    const report = await migrateColonPermissions(transport, {
+      dryRun: false,
+      allowUnknown: false,
+      skipTemplates: true,
+      catalogApplicationId: 'supaoauth-admin-console',
+    });
+    expect(report.applied).toBe(true);
+    expect(report.templates_skipped).toBe(true);
+    expect(report.templates).toEqual([]);
+    expect(report.summary).toMatchObject({
+      roles_changed: 1,
+      role_permissions_created: 1,
+      role_permissions_deleted: 1,
+      catalogs_changed: 0,
+    });
+    expect(rolePermissions).toEqual([{ id: 'new-audit:read', name: 'audit:read' }]);
+    expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
+      'GET http://localhost:9090/v1/projects/abcdefghijklmnopqrst/rbac/roles',
+      'GET http://localhost:9090/v1/projects/abcdefghijklmnopqrst/rbac/catalogs/supaoauth-admin-console',
+      'POST http://localhost:9090/v1/projects/abcdefghijklmnopqrst/rbac/roles/role-1/permissions',
+      'DELETE http://localhost:9090/v1/projects/abcdefghijklmnopqrst/rbac/roles/role-1/permissions/p1',
     ]);
   });
 });

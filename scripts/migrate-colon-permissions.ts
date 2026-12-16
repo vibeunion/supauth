@@ -221,14 +221,111 @@ export function createHttpMigrationTransport(options: HttpTransportOptions): Mig
   return transport;
 }
 
+export interface SupaCloudTransportOptions {
+  baseUrl: string;
+  token: string;
+  projectRef: string;
+  fetchImpl?: typeof fetch;
+}
+
+export function createSupaCloudMigrationTransport(options: SupaCloudTransportOptions): MigrationTransport {
+  const baseUrl = normalizeBaseUrl(options.baseUrl, 'SUPACLOUD_API_URL');
+  const token = requiredOption(options.token, 'SUPACLOUD_API_TOKEN');
+  const projectRef = requiredOption(options.projectRef, 'SUPACLOUD_PROJECT_REF');
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const projectPath = `/v1/projects/${encodeURIComponent(projectRef)}`;
+
+  async function rolePermissionEntries(roleId: string, role: Record<string, unknown>): Promise<unknown[]> {
+    if (Array.isArray(role['permissions'])) return role['permissions'];
+    const response = await requestJson(
+      fetchImpl,
+      baseUrl,
+      token,
+      `List permissions for role ${roleId}`,
+      `${projectPath}/rbac/roles/${encodeURIComponent(roleId)}/permissions`,
+    );
+    return listItems(response.body, `List permissions for role ${roleId}`);
+  }
+
+  return {
+    async listRoles() {
+      const response = await requestJson(
+        fetchImpl,
+        baseUrl,
+        token,
+        'List project RBAC roles',
+        `${projectPath}/rbac/roles`,
+      );
+      const roles: RoleMigrationInput[] = [];
+      for (const raw of listItems(response.body, 'List project RBAC roles')) {
+        if (!isRecord(raw) || typeof raw['id'] !== 'string' || typeof raw['name'] !== 'string') {
+          throw new Error('Project RBAC role response must contain string id and name.');
+        }
+        roles.push({
+          id: raw['id'],
+          name: raw['name'],
+          permissions: await rolePermissionEntries(raw['id'], raw),
+        });
+      }
+      return roles;
+    },
+    async createRolePermission(roleId, name) {
+      await requestJson(
+        fetchImpl,
+        baseUrl,
+        token,
+        `Create permission ${name} for role ${roleId}`,
+        `${projectPath}/rbac/roles/${encodeURIComponent(roleId)}/permissions`,
+        { method: 'POST', body: JSON.stringify({ name }) },
+      );
+    },
+    async deleteRolePermission(roleId, permissionId) {
+      await requestJson(
+        fetchImpl,
+        baseUrl,
+        token,
+        `Delete permission ${permissionId} for role ${roleId}`,
+        `${projectPath}/rbac/roles/${encodeURIComponent(roleId)}/permissions/${encodeURIComponent(permissionId)}`,
+        { method: 'DELETE' },
+      );
+    },
+    async getCatalog(applicationId) {
+      try {
+        const response = await requestJson(
+          fetchImpl,
+          baseUrl,
+          token,
+          `Get permission catalog ${applicationId}`,
+          `${projectPath}/rbac/catalogs/${encodeURIComponent(applicationId)}`,
+        );
+        return response.body;
+      } catch (error) {
+        if (error instanceof Error && error.message.includes('HTTP 404')) return null;
+        throw error;
+      }
+    },
+    async putCatalog(applicationId, input: CatalogRegistrationInput) {
+      await requestJson(
+        fetchImpl,
+        baseUrl,
+        token,
+        `Register permission catalog ${applicationId}`,
+        `${projectPath}/rbac/catalogs/${encodeURIComponent(applicationId)}`,
+        { method: 'PUT', body: JSON.stringify(input) },
+      );
+    },
+  };
+}
+
 interface ParsedArgs {
   dryRun: boolean;
   allowUnknown: boolean;
   catalogApplicationId?: string;
+  source: 'supaoauth' | 'supacloud';
 }
 
 function parseArgs(argv: readonly string[]): ParsedArgs {
-  const parsed: ParsedArgs = { dryRun: false, allowUnknown: false };
+  const parsed: ParsedArgs = { dryRun: false, allowUnknown: false, source: 'supaoauth' };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--dry-run') {
@@ -243,6 +340,15 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
       const value = argv[index + 1];
       if (!value || value.startsWith('--')) throw new Error('Missing value for --catalog-application-id');
       parsed.catalogApplicationId = value;
+      index += 1;
+      continue;
+    }
+    if (arg === '--source') {
+      const value = argv[index + 1];
+      if (value !== 'supaoauth' && value !== 'supacloud') {
+        throw new Error('--source must be "supaoauth" or "supacloud".');
+      }
+      parsed.source = value;
       index += 1;
       continue;
     }
@@ -261,32 +367,47 @@ function envValue(...names: string[]): string {
 
 if (import.meta.main) {
   const args = parseArgs(Bun.argv.slice(2));
-  const baseUrl = envValue('SUPAOAUTH_BASE_URL', 'SUPAOAUTH_API_URL');
-  const token = envValue('SUPAOAUTH_ADMIN_TOKEN');
   const catalogBaseUrl = envValue('SUPACLOUD_API_URL', 'SUPACLOUD_INTERNAL_API_URL');
   const catalogToken = envValue('SUPACLOUD_API_TOKEN', 'SUPACLOUD_MASTER_TOKEN', 'SUPACLOUD_INTERNAL_TOKEN');
   const catalogProjectRef = envValue('SUPACLOUD_PROJECT_REF', 'PROJECT_REF');
-  if (args.catalogApplicationId) {
+  let transport: MigrationTransport;
+  let skipTemplates = false;
+  if (args.source === 'supacloud') {
     if (!catalogBaseUrl || !catalogToken || !catalogProjectRef) {
-      throw new Error('Catalog migration requires SUPACLOUD_API_URL, SUPACLOUD_API_TOKEN/MASTER_TOKEN, and SUPACLOUD_PROJECT_REF.');
+      throw new Error('SupaCloud source requires SUPACLOUD_API_URL, SUPACLOUD_API_TOKEN/MASTER_TOKEN, and SUPACLOUD_PROJECT_REF.');
     }
-  }
-  const transport = createHttpMigrationTransport({
-    baseUrl,
-    token,
-    ...(args.catalogApplicationId
-      ? {
-        catalog: {
-          baseUrl: catalogBaseUrl,
-          token: catalogToken,
-          projectRef: catalogProjectRef,
-        },
+    transport = createSupaCloudMigrationTransport({
+      baseUrl: catalogBaseUrl,
+      token: catalogToken,
+      projectRef: catalogProjectRef,
+    });
+    skipTemplates = true;
+  } else {
+    const baseUrl = envValue('SUPAOAUTH_BASE_URL', 'SUPAOAUTH_API_URL');
+    const token = envValue('SUPAOAUTH_ADMIN_TOKEN');
+    if (args.catalogApplicationId) {
+      if (!catalogBaseUrl || !catalogToken || !catalogProjectRef) {
+        throw new Error('Catalog migration requires SUPACLOUD_API_URL, SUPACLOUD_API_TOKEN/MASTER_TOKEN, and SUPACLOUD_PROJECT_REF.');
       }
-      : {}),
-  });
+    }
+    transport = createHttpMigrationTransport({
+      baseUrl,
+      token,
+      ...(args.catalogApplicationId
+        ? {
+          catalog: {
+            baseUrl: catalogBaseUrl,
+            token: catalogToken,
+            projectRef: catalogProjectRef,
+          },
+        }
+        : {}),
+    });
+  }
   const report = await migrateColonPermissions(transport, {
     dryRun: args.dryRun,
     allowUnknown: args.allowUnknown,
+    ...(skipTemplates ? { skipTemplates: true } : {}),
     ...(args.catalogApplicationId ? { catalogApplicationId: args.catalogApplicationId } : {}),
   });
   console.log(JSON.stringify(report, null, 2));

@@ -26,8 +26,9 @@ This runbook covers release, rollback, restore, and incident triage for SupaOAut
    `SUPAOAUTH_BASE_URL=https://<auth-origin> SUPAOAUTH_ADMIN_TOKEN=<admin-token> bun run migrate:colon-permissions --dry-run`.
    The report lists planned creates/deletes, conflicts, and unknown legacy names. Resolve unknown names explicitly before applying; `--allow-unknown` keeps them unchanged and migrates only known tokens.
 3. Apply the plan with the same environment and without `--dry-run`. The command is idempotent and exits non-zero without writes when blocking issues exist.
-4. To migrate a stored SupaCloud permission catalog as well, add `--catalog-application-id supaoauth-admin-console` and set `SUPACLOUD_API_URL`, `SUPACLOUD_API_TOKEN` (or `SUPACLOUD_MASTER_TOKEN`), and `SUPACLOUD_PROJECT_REF`.
-5. Previously issued JWTs are not rewritten. Wait for token refresh/expiry or revoke old sessions so clients use canonical colon claims; runtime authorization no longer accepts dotted aliases.
+4. For SSO-protected deployments without a SupaAuth admin session, use `--source supacloud` with `SUPACLOUD_API_URL`, `SUPACLOUD_API_TOKEN` (or `SUPACLOUD_MASTER_TOKEN`), and `SUPACLOUD_PROJECT_REF`. This migrates project RBAC roles directly through the SupaCloud Management API and skips organization templates because hosted migration v20 already converts them. Add `--catalog-application-id supaoauth-admin-console` to migrate a stored permission catalog too.
+5. To migrate a stored SupaCloud permission catalog as well via the SupaAuth admin API, add `--catalog-application-id supaoauth-admin-console` and set `SUPACLOUD_API_URL`, `SUPACLOUD_API_TOKEN` (or `SUPACLOUD_MASTER_TOKEN`), and `SUPACLOUD_PROJECT_REF`.
+6. Previously issued JWTs are not rewritten. Wait for token refresh/expiry or revoke old sessions so clients use canonical colon claims; runtime authorization no longer accepts dotted aliases.
 
 ## Rollback
 
