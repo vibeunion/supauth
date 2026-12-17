@@ -9,6 +9,7 @@
     Breadcrumbs,
     Button,
     ConfirmDialogHost,
+    KeyboardShortcutsModal,
     NotificationHost,
     StatusPill,
     createNotificationController,
@@ -708,18 +709,15 @@
 {/if}
 
 {#if shortcutsOpen}
-  {#await import('@svadmin/ui') then shortcutsModule}
-    {@const KeyboardShortcutsModal = shortcutsModule.KeyboardShortcutsModal}
-    <KeyboardShortcutsModal
-      bind:open={shortcutsOpen}
-      shortcuts={consoleShortcuts}
-      includeBuiltins={false}
-      includeRegistered={false}
-      enableGlobalTrigger={false}
-      title={t('shortcuts.title')}
-      subtitle={t('shortcuts.subtitle')}
-    />
-  {/await}
+  <KeyboardShortcutsModal
+    bind:open={shortcutsOpen}
+    shortcuts={consoleShortcuts}
+    includeBuiltins={false}
+    includeRegistered={false}
+    enableGlobalTrigger={false}
+    title={t('shortcuts.title')}
+    subtitle={t('shortcuts.subtitle')}
+  />
 {/if}
 {/key}
 
