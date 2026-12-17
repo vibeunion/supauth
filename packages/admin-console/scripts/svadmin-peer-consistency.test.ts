@@ -124,14 +124,14 @@ describe('SVAdmin installed peer consistency', () => {
     expect(satisfies('0.85.0', '^0.85.0')).toBe(true);
     expect(satisfies('0.142.0', '^0.142.0')).toBe(true);
     expect(satisfies('0.13.44', '0.13.44')).toBe(true);
-    // 0.88.1 / 0.147.1 / 0.13.49 / 0.14.2 升级矩阵边界断言。
+    // 0.88.1 / 0.148.0 / 0.14.0 / 0.14.2 升级矩阵边界断言。
     expect(satisfies('0.85.0', '^0.88.0')).toBe(false);
     expect(satisfies('0.88.1', '^0.88.0')).toBe(true);
     expect(satisfies('0.88.1', '^0.88.1')).toBe(true);
     expect(satisfies('0.88.1', '>=0.32.2 <0.89.0')).toBe(true);
     expect(satisfies('0.89.0', '>=0.32.2 <0.89.0')).toBe(false);
-    expect(satisfies('0.147.1', '^0.147.1')).toBe(true);
-    expect(satisfies('0.13.49', '0.13.49')).toBe(true);
+    expect(satisfies('0.148.0', '^0.148.0')).toBe(true);
+    expect(satisfies('0.14.0', '0.14.0')).toBe(true);
     expect(satisfies('0.14.2', '^0.14.2')).toBe(true);
   });
 });
