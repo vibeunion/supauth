@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.15.0](https://github.com/vibeunion/supauth/compare/admin-console-v0.14.0...admin-console-v0.15.0) (2026-12-17)
+
+
+### Features
+
+* **auth:** adopt SupaCloud route permissions and upgrade admin tooling ([7eb4d2d](https://github.com/vibeunion/supauth/commit/7eb4d2db840f973c762e9ef84ac2a4dd6bf8220b))
+* **auth:** migrate permissions to colon canonical syntax ([5e871c9](https://github.com/vibeunion/supauth/commit/5e871c97c2af5e1577653fc8b605a573d17648de))
+* **supauth:** 升级 SupaCloud 0.80/0.47/0.36/0.51.1/0.12 与 SVAdmin 0.148/0.14 工具链及查询治理基线 ([81fdffd](https://github.com/vibeunion/supauth/commit/81fdffd81889b87206179165d3b3ce354ec2b517))
+* **supauth:** 升级 SupaCloud 0.81.0/0.48.0 并修复 AdminLayout 动态桶导入导致的快捷键冒烟失败 ([4905a74](https://github.com/vibeunion/supauth/commit/4905a740de3d7f776ca735e85f1a78c7d72bbc96))
+
+
+### Bug Fixes
+
+* **admin-console:** filter unknown canonical grants from access map ([77ce329](https://github.com/vibeunion/supauth/commit/77ce329c18c494c8f631fe5f9d28adaceca43abc))
+* **auth:** harden colon permission migration and admin projection ([88bddaf](https://github.com/vibeunion/supauth/commit/88bddafbbd565e00d515858e4e8b5c5133981362))
+* **supauth:** 同步 SVAdmin 0.148.0/0.14.0 锁文件与 peer 一致性断言 ([afe177f](https://github.com/vibeunion/supauth/commit/afe177f7a04b3e9a46f83f1dc747d13fae610384))
+
 ## [0.14.0](https://github.com/vibeunion/supauth/compare/admin-console-v0.13.0...admin-console-v0.14.0) (2026-12-10)
 
 
