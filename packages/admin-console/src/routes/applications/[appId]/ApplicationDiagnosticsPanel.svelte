@@ -1,6 +1,5 @@
 <script lang="ts">
-  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
-  import StatusPill from "@svadmin/ui/components/content/StatusPill.svelte";
+  import { CopyButton, StatusPill } from "@svadmin/ui";
   import type { ApplicationView } from "#lib/management-view-types.js";
   import { t } from "#lib/i18n.js";
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import DataState, { type DataStateKind } from "@svadmin/ui/components/content/DataState.svelte";
+  import { DataState, type DataStateKind } from "@svadmin/ui";
   import { definedOptions } from "@svadmin/core/options";
   import { t } from "#lib/i18n.js";
   import { errorMessage, requestErrorState } from "#lib/resource-page.js";

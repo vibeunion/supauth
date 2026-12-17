@@ -2,7 +2,7 @@
   // @svadmin/ui 0.142 移除了 ActionPalette；CommandPalette 依赖 QueryClient 与
   // AdminContext 的访问控制查询，本控制台的 BFF facade 不提供该 provider 栈。
   // 因此这里用同一套 ui/command 原语实现等价的命令面板，保持既有交互与 a11y。
-  import { Command } from '@svadmin/ui/components/ui/command/index.js';
+  import { Command } from '@svadmin/ui';
   import { t } from '#lib/i18n.js';
   import type { QuickJumpItem } from '#lib/quick-jump-search.js';
 

@@ -1,12 +1,14 @@
 <script lang="ts">
-  import SectionHeader from "@svadmin/ui/components/content/SectionHeader.svelte";
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import CopyButton from '@svadmin/ui/components/CopyButton.svelte';
-  import DataTableShell from '@svadmin/ui/components/DataTableShell.svelte';
-  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
-  import { notification } from '@svadmin/ui';
-  import DataPanel from "@svadmin/ui/components/content/DataPanel.svelte";
-  import DescriptionList from "@svadmin/ui/components/content/DescriptionList.svelte";
+  import {
+    ContentPageHeader,
+    CopyButton,
+    DataPanel,
+    DataTableShell,
+    DescriptionList,
+    SectionHeader,
+    StatusPill,
+    notification,
+  } from "@svadmin/ui";
   import type { UserView, UserRoleView, UserPermissionView, ApplicationView, OrganizationView, AuditEntryView, UserGrantView, CapabilitiesView, RoleView } from "#lib/management-view-types.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";

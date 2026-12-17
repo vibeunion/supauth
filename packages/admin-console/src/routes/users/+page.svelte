@@ -1,12 +1,14 @@
 <script lang="ts">
-  import DataTableShell from '@svadmin/ui/components/DataTableShell.svelte';
-  import DetailDrawer from '@svadmin/ui/components/DetailDrawer.svelte';
-  import EmptyState from '@svadmin/ui/components/EmptyState.svelte';
-  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
-  import FilterToolbar from '@svadmin/ui/components/content/FilterToolbar.svelte';
-  import ListPagination from '@svadmin/ui/components/ListPagination.svelte';
-  import { notification } from '@svadmin/ui';
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import {
+    ContentPageHeader,
+    DataTableShell,
+    DetailDrawer,
+    EmptyState,
+    FeedbackNotice,
+    FilterToolbar,
+    ListPagination,
+    notification,
+  } from '@svadmin/ui';
   import type { UserView, UserRoleView, UserPermissionView, ApplicationView, RoleView, KeyedOperation, ValueEvent } from "#lib/management-view-types.js";
   import { onMount, tick } from "svelte";
   import { resolve } from "#lib/sveltekit-paths.js";

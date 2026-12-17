@@ -20,6 +20,13 @@ export interface AdminTotpEnrollment {
 type RefreshableSsoSession = SSOSession & { refresh_token: string };
 type ExpectedSsoSession = Pick<RefreshableSsoSession, 'access_token' | 'refresh_token'>;
 
+export interface AdminMfaSessionProvider extends Pick<SSOAuthProvider, 'getSession'> {
+  updateSession?: (
+    next: SSOSession,
+    options?: { expected?: ExpectedSsoSession; broadcast?: boolean },
+  ) => Promise<SSOSession>;
+}
+
 interface GoTrueMfaSession {
   access_token?: unknown;
   refresh_token?: unknown;
@@ -181,7 +188,7 @@ function enrollmentOrThrow(enrollment: Awaited<ReturnType<GoTrueMfaClient['mfa']
 
 export class AdminMfaStepUp {
   constructor(
-    private readonly provider: Pick<SSOAuthProvider, 'getSession'>,
+    private readonly provider: AdminMfaSessionProvider,
     private readonly storage: ObservedAdminSsoStorage,
     private client?: GoTrueMfaClient,
     private readonly clientLoader?: () => Promise<GoTrueMfaClient>,
@@ -239,13 +246,32 @@ export class AdminMfaStepUp {
     const { client, expected } = await this.mfaContext();
     const result = await client.mfa.challengeAndVerify({ factorId, code });
     if (result.error) throw new Error(`动态码验证失败：${adminAuthErrorMessage(result.error, '请重试。')}`);
+    if (typeof this.provider.updateSession === 'function') {
+      const current = await this.provider.getSession();
+      if (!current?.access_token || !current.refresh_token) {
+        throw new Error('管理员 OAuth 会话已失效，请重新登录。');
+      }
+      assertCurrentSsoSession({ ...current, refresh_token: current.refresh_token }, expected);
+      const replacement = mfaSessionOrThrow(result.data);
+      await this.provider.updateSession(
+        {
+          ...current,
+          access_token: replacement.access_token,
+          refresh_token: replacement.refresh_token,
+          token_type: replacement.token_type || current.token_type,
+          ...(replacement.expires_at !== undefined ? { expires_at: replacement.expires_at } : {}),
+        },
+        { expected },
+      );
+      return;
+    }
     this.storage.replaceWithMfaSession(expected, result.data);
   }
 }
 
 export function createAdminMfaStepUp(
   issuer: string,
-  provider: Pick<SSOAuthProvider, 'getSession'>,
+  provider: AdminMfaSessionProvider,
   storage: ObservedAdminSsoStorage,
 ): AdminMfaStepUp {
   return new AdminMfaStepUp(provider, storage, undefined, async () => {

@@ -1,8 +1,5 @@
 <script lang="ts">
-  import DataPanel from "@svadmin/ui/components/content/DataPanel.svelte";
-  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
-  import MetricBlock from "@svadmin/ui/components/content/MetricBlock.svelte";
-  import StatusPill from "@svadmin/ui/components/content/StatusPill.svelte";
+  import { DataPanel, FeedbackNotice, MetricBlock, StatusPill } from "@svadmin/ui";
   import type { AdminEndpointResult } from "@supauth/shared";
   import { getIdentityAnalytics } from "#lib/api/client.js";
   import { t } from "#lib/i18n.js";

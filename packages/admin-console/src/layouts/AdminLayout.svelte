@@ -5,11 +5,17 @@
   import { onMount, tick, type Snippet } from 'svelte';
   import { getAuthProvider, type Identity } from '@svadmin/core';
   import { useAccess } from '@svadmin/core/access';
-  import Breadcrumbs from '@svadmin/ui/components/Breadcrumbs.svelte';
-  import NotificationHost from '@svadmin/ui/components/NotificationHost.svelte';
-  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
-  import { Button } from '@svadmin/ui/components/ui/button/index.js';
-  import { createNotificationController, provideNotificationController } from '@svadmin/ui';
+  import {
+    Breadcrumbs,
+    Button,
+    ConfirmDialogHost,
+    NotificationHost,
+    StatusPill,
+    createNotificationController,
+    provideConfirmDialogController,
+    provideNotificationController,
+    type KeyboardShortcutEntry,
+  } from '@svadmin/ui';
   import { t } from '#lib/i18n.js';
   import { createAdminLogoutController } from '#lib/admin-logout.js';
   import { brand, loadBrand } from '#lib/brand.svelte.js';
@@ -24,12 +30,7 @@
     perspectiveState,
     setConsolePerspective,
   } from '#lib/perspective.svelte.js';
-  import {
-    cancelConfirmDialog,
-    confirmDialogState,
-    registerConfirmDialogHost,
-    resolveConfirmDialog,
-  } from '#lib/confirm-dialog.svelte.js';
+  import { registerConfirmDialogHost } from '#lib/confirm-dialog.svelte.js';
   import {
     buildConsoleCommandActions,
     buildConsoleQuickJumpItems,
@@ -40,7 +41,6 @@
     resolveConsoleBreadcrumbs,
     resolveConsolePath,
   } from '#lib/navigation.js';
-  import type { KeyboardShortcutEntry } from '@svadmin/ui/components/KeyboardShortcutsModal.svelte';
   import QuickJumpPalette from '#lib/components/QuickJumpPalette.svelte';
   import { searchConsoleEntities } from '#lib/quick-jump-search.js';
   import { initializeAdminAuthProvider, supaoauthAuthProvider } from '#lib/providers/auth.js';
@@ -69,6 +69,7 @@
   // 启动时拉取系统品牌名（sign-in-experience.page_title）
   loadBrand();
   provideNotificationController(createNotificationController());
+  const confirmController = provideConfirmDialogController();
 
   const breadcrumbs = $derived.by(() => {
     void localeState.current;
@@ -339,7 +340,7 @@
       !event.altKey &&
       !quickJumpOpen &&
       !shortcutsOpen &&
-      !confirmDialogState.open &&
+      !confirmController.current &&
       !mobileNavigationOpen &&
       !isEditableTarget(event.target)
     ) {
@@ -354,7 +355,7 @@
       !event.ctrlKey &&
       !event.altKey &&
       !quickJumpOpen &&
-      !confirmDialogState.open &&
+      !confirmController.current &&
       !mobileNavigationOpen &&
       !isEditableTarget(event.target)
     ) {
@@ -707,8 +708,8 @@
 {/if}
 
 {#if shortcutsOpen}
-  {#await import('@svadmin/ui/components/KeyboardShortcutsModal.svelte') then shortcutsModule}
-    {@const KeyboardShortcutsModal = shortcutsModule.default}
+  {#await import('@svadmin/ui') then shortcutsModule}
+    {@const KeyboardShortcutsModal = shortcutsModule.KeyboardShortcutsModal}
     <KeyboardShortcutsModal
       bind:open={shortcutsOpen}
       shortcuts={consoleShortcuts}
@@ -720,22 +721,7 @@
     />
   {/await}
 {/if}
-
-{#if confirmDialogState.open}
-  {#await import('@svadmin/ui/components/ConfirmDialog.svelte') then confirmDialogModule}
-    {@const ConfirmDialog = confirmDialogModule.default}
-    <ConfirmDialog
-      open={confirmDialogState.open}
-      title={confirmDialogState.title}
-      message={confirmDialogState.message}
-      confirmText={confirmDialogState.confirmText}
-      cancelText={confirmDialogState.cancelText}
-      variant={confirmDialogState.variant}
-      onconfirm={resolveConfirmDialog}
-      oncancel={cancelConfirmDialog}
-    />
-  {/await}
-{/if}
 {/key}
 
+<ConfirmDialogHost />
 <NotificationHost />

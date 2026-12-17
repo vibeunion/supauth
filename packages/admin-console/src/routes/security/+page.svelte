@@ -1,8 +1,5 @@
 <script lang="ts">
-  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
-  import StatusPill from "@svadmin/ui/components/content/StatusPill.svelte";
-  import { notification } from "@svadmin/ui";
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import { ContentPageHeader, FeedbackNotice, StatusPill, notification } from "@svadmin/ui";
   import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import { decodeSchema, JsonObjectSchema, type AdminEndpointResult } from "@supauth/shared";
   import type { SettingsMutationOptions } from "#lib/authoritative-settings-readback.js";

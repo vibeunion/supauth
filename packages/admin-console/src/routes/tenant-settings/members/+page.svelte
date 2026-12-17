@@ -1,7 +1,5 @@
 <script lang="ts">
-  import DataTableShell from "@svadmin/ui/components/DataTableShell.svelte";
-  import DataPanel from "@svadmin/ui/components/content/DataPanel.svelte";
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import { ContentPageHeader, DataPanel, DataTableShell } from "@svadmin/ui";
   import { adminEndpoints, decodeSchema, type AdminEndpointResult } from "@supauth/shared";
   import { onMount } from "svelte";
   import RequestState from "#lib/components/RequestState.svelte";

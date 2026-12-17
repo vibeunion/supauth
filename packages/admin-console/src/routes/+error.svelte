@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import SystemErrorState from "@svadmin/ui/components/content/SystemErrorState.svelte";
+  import { SystemErrorState } from "@svadmin/ui";
   import { t } from "#lib/i18n.js";
   import { resolve } from "#lib/sveltekit-paths.js";
 

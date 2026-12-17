@@ -1,17 +1,19 @@
 <script lang="ts">
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import {
+    Button,
+    ContentPageHeader,
+    FeedbackNotice,
+    Input,
+    Select,
+    Textarea,
+    notification,
+  } from "@svadmin/ui";
   import { decodeSchema, JsonValueSchema, type AdminEndpointResult, type JsonValue } from '@supauth/shared';
   import { errorMessage } from '#lib/resource-page.js';
   import { onMount } from 'svelte';
   import { getSignInExperience, updateSignInExperience } from '#lib/api/client.js';
   import { getSignInExperienceLegal, updateSignInExperienceLegal } from '#lib/api/platform.js';
   import { t } from '#lib/i18n.js';
-  import { Button } from '@svadmin/ui/components/ui/button/index.js';
-  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
-  import { Input } from '@svadmin/ui/components/ui/input/index.js';
-  import { Select } from '@svadmin/ui/components/ui/select/index.js';
-  import { Textarea } from '@svadmin/ui/components/ui/textarea/index.js';
-  import { notification } from '@svadmin/ui';
   import SignInExperiencePreview from './SignInExperiencePreview.svelte';
   import UnsavedChangesBar from '#lib/components/UnsavedChangesBar.svelte';
 

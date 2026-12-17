@@ -130,9 +130,11 @@ describe('SupAuth SupaCloud app contract', () => {
   it('builds file-type 22 through an Edge-safe root-entry transform', () => {
     const buildScript = readFileSync('scripts/build-supauth-function.ts', 'utf8');
 
-    expect(buildScript).toContain("resolveRuntimeSafeEntry('file-type')");
-    expect(buildScript).not.toContain("resolveRuntimeSafeEntry('file-type', 'core')");
-    expect(buildScript).toContain('Edge Runtime 不支持 file-type 的文件系统入口');
+    expect(buildScript).toContain('createEdgeRuntimePlugins(');
+    expect(buildScript).toContain("fileTypeMode: 'memory-only'");
+    expect(buildScript).toContain('baseDir: authServerDir');
+    expect(buildScript).toContain('sanitizeAndVerifyEdgeBundle(');
+    expect(buildScript).not.toContain('file-type/core');
   });
 
   it('declares SupaCloud-owned management domains and managed jobs', () => {

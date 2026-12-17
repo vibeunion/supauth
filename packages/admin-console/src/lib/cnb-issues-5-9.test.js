@@ -124,8 +124,8 @@ describe("CNB issues 5-9 regressions", () => {
 
     expect(applicationPage).toContain("<OneTimeSecret secret={revealedSecret}");
     expect(applicationList).toContain('<OneTimeSecret secret={revealedSecrets[app.client_id] || ""}');
-    expect(oneTimeSecret).toContain("navigator.clipboard.writeText(secret)");
-    expect(oneTimeSecret).toContain("$effect(() => {");
+    expect(oneTimeSecret).toContain("<CopyButton");
+    expect(oneTimeSecret).toContain("value={secret}");
     expect(applicationPage).toContain('application.client_type !== "public"');
     expect(applicationList).toContain('app.client_type !== "public"');
     expect(applicationList).toContain("authMethodLabel(app.token_endpoint_auth_method)");

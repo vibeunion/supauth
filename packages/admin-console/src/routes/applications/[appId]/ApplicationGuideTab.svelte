@@ -1,8 +1,5 @@
 <script lang="ts">
-  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
-  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
-  import StatusPill from "@svadmin/ui/components/content/StatusPill.svelte";
-  import DescriptionList from "@svadmin/ui/components/content/DescriptionList.svelte";
+  import { CopyButton, DescriptionList, FeedbackNotice, StatusPill } from "@svadmin/ui";
   import type { ApplicationView } from "#lib/management-view-types.js";
   import { t } from "#lib/i18n.js";
   import ApplicationDiagnosticsPanel from "./ApplicationDiagnosticsPanel.svelte";

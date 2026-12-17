@@ -17,10 +17,10 @@
     "test": "bun test --isolate src/__tests__"
   },
   "dependencies": {
-    "@supacloud/app": "0.46.0",
-    "@supacloud/db": "0.34.0",
+    "@supacloud/app": "0.47.0",
+    "@supacloud/db": "0.36.0",
     "@supacloud/db-zenstack": "0.5.2",
-    "@supacloud/elysia": "0.51.0",
+    "@supacloud/elysia": "0.51.1",
     "@supauth/shared": "workspace:*",
     "@zenstackhq/schema": "3.10.0",
     "drizzle-orm": "0.45.4",

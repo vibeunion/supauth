@@ -1,13 +1,15 @@
 <script lang="ts">
   import type { AdminEndpointResult, CapabilityStatus as CapabilityStatusModel } from "@supauth/shared";
   import { getAuthProvider } from "@svadmin/core";
-  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
-  import DetailDrawer from "@svadmin/ui/components/DetailDrawer.svelte";
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import DataPanel from "@svadmin/ui/components/content/DataPanel.svelte";
-  import DataState from "@svadmin/ui/components/content/DataState.svelte";
-  import MetricBlock from "@svadmin/ui/components/content/MetricBlock.svelte";
-  import StatusBadge from "@svadmin/ui/components/content/StatusBadge.svelte";
+  import {
+    ContentPageHeader,
+    CopyButton,
+    DataPanel,
+    DataState,
+    DetailDrawer,
+    MetricBlock,
+    StatusBadge,
+  } from "@svadmin/ui";
   import { onMount } from "svelte";
   import {
     getCapabilities,

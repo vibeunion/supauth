@@ -1,9 +1,6 @@
 <script lang="ts">
-  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
-  import { notification } from "@svadmin/ui";
+  import { ContentPageHeader, FeedbackNotice, MetricBlock, notification } from "@svadmin/ui";
   import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import MetricBlock from "@svadmin/ui/components/content/MetricBlock.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
   import { onMount } from "svelte";
   import { resolve } from "#lib/sveltekit-paths.js";

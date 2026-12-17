@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, type Snippet } from 'svelte';
+  import { onDestroy, onMount, type Snippet } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '#lib/sveltekit-paths.js';
   import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
@@ -12,11 +12,13 @@
     type CheckResult,
   } from '@svadmin/core';
   import { provideAccess } from '@svadmin/core/access';
-  import PageSkeleton from '@svadmin/ui/components/PageSkeleton.svelte';
-  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
-  import { Button } from '@svadmin/ui/components/ui/button/index.js';
-  import { Input } from '@svadmin/ui/components/ui/input/index.js';
-  import { Select } from '@svadmin/ui/components/ui/select/index.js';
+  import {
+    Button,
+    FeedbackNotice,
+    Input,
+    PageSkeleton,
+    Select,
+  } from '@svadmin/ui';
   import '@svadmin/ui/app.css';
   import type { AdminMfaFactor, AdminTotpEnrollment } from '#lib/admin-mfa-step-up';
   import {
@@ -275,26 +277,29 @@
     }
   }
 
+  const routerProvider = createAdminRouterProvider();
+  setRouterProvider(routerProvider);
+  setActiveRouterProvider(routerProvider);
+  setResources(supaoauthResources);
+
+  onDestroy(() => {
+    adminConsoleMounted = false;
+    authInitialization.cancel();
+    setRouterProvider(undefined);
+    setActiveRouterProvider(undefined);
+    adminAccessMap = null;
+    adminQueryClient.clear();
+    resetAdminAccessControl();
+  });
+
   onMount(() => {
     adminConsoleMounted = true;
-    const routerProvider = createAdminRouterProvider();
-    setRouterProvider(routerProvider);
-    setActiveRouterProvider(routerProvider);
-    setResources(supaoauthResources);
     mfaEnrollmentRoute = window.location.pathname === resolve('/mfa-enroll');
     void beginAuthentication();
-    return () => {
-      adminConsoleMounted = false;
-      authInitialization.cancel();
-      setRouterProvider(undefined);
-      setActiveRouterProvider(undefined);
-      adminAccessMap = null;
-      adminQueryClient.clear();
-      resetAdminAccessControl();
-    };
   });
 </script>
 
+<QueryClientProvider client={adminQueryClient}>
 {#if checkingAuth}
   <div class="min-h-screen bg-surface-50 px-6 py-12">
     <div class="mx-auto max-w-xl" aria-label={t('auth.checking')}>
@@ -362,9 +367,8 @@
     </form>
   </div>
 {:else if initialized}
-  <QueryClientProvider client={adminQueryClient}>
-    <AdminLayout accessMap={adminAccessMap}>
-      {@render children()}
-    </AdminLayout>
-  </QueryClientProvider>
+  <AdminLayout accessMap={adminAccessMap}>
+    {@render children()}
+  </AdminLayout>
 {/if}
+</QueryClientProvider>

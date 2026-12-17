@@ -1,8 +1,6 @@
 <script lang="ts">
   import type { CapabilityStatus } from "@supauth/shared";
-  import DataPanel from "@svadmin/ui/components/content/DataPanel.svelte";
-  import DescriptionList from "@svadmin/ui/components/content/DescriptionList.svelte";
-  import StatusBadge from "@svadmin/ui/components/content/StatusBadge.svelte";
+  import { DataPanel, DescriptionList, StatusBadge } from "@svadmin/ui";
   import { capabilityDisplayName } from "#lib/capability-view.js";
   import { t } from "#lib/i18n.js";
 

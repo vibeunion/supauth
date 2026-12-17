@@ -1,11 +1,13 @@
 <script lang="ts">
-  import CopyButton from '@svadmin/ui/components/CopyButton.svelte';
-  import DetailDrawer from '@svadmin/ui/components/DetailDrawer.svelte';
-  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
-  import FilterToolbar from '@svadmin/ui/components/content/FilterToolbar.svelte';
-  import ListPagination from '@svadmin/ui/components/ListPagination.svelte';
-  import { notification } from '@svadmin/ui';
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import {
+    ContentPageHeader,
+    CopyButton,
+    DetailDrawer,
+    FeedbackNotice,
+    FilterToolbar,
+    ListPagination,
+    notification,
+  } from '@svadmin/ui';
   import type { OrganizationView, KeyedOperation, CollectionPayload } from "#lib/management-view-types.js";
   import { onMount } from "svelte";
   import { resolve } from "#lib/sveltekit-paths.js";

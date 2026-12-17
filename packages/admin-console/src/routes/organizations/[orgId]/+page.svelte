@@ -1,11 +1,13 @@
 <script lang="ts">
-  import CopyButton from '@svadmin/ui/components/CopyButton.svelte';
-  import DataTableShell from '@svadmin/ui/components/DataTableShell.svelte';
-  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
-  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
-  import { notification } from '@svadmin/ui';
+  import {
+    ContentPageHeader,
+    CopyButton,
+    DataTableShell,
+    FeedbackNotice,
+    StatusPill,
+    notification,
+  } from '@svadmin/ui';
   import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { OrganizationView, OrganizationMemberView, OrganizationApplicationView, OrganizationJitView, ResourceLoadContext, Operation, DurableMutationLocks, CollectionPayload } from "#lib/management-view-types.js";
   import type { SdkEndpointResult } from "@supauth/shared";
   import type { DeepReadonly } from "#lib/authoritative-settings-readback.js";

@@ -1,11 +1,13 @@
 <script lang="ts">
-  import DataTableShell from '@svadmin/ui/components/DataTableShell.svelte';
-  import EmptyState from '@svadmin/ui/components/EmptyState.svelte';
-  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
-  import FilterToolbar from '@svadmin/ui/components/content/FilterToolbar.svelte';
-  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
-  import { notification } from '@svadmin/ui';
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import {
+    ContentPageHeader,
+    DataTableShell,
+    EmptyState,
+    FeedbackNotice,
+    FilterToolbar,
+    StatusPill,
+    notification,
+  } from '@svadmin/ui';
   import WebhookCreateDrawer from "./WebhookCreateDrawer.svelte";
   import WebhookDeliveriesPanel from "./WebhookDeliveriesPanel.svelte";
   import WebhookEndpointCell from "./WebhookEndpointCell.svelte";

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
+  import { CopyButton } from "@svadmin/ui";
   import type { AssignmentView } from "#lib/management-view-types.js";
   import { t } from "#lib/i18n.js";
   import {

@@ -26,6 +26,27 @@
   --color-surface-900: #0f172a;
   --color-surface-950: #020617;
 
+  /* Bridge @svadmin/ui semantic tokens into Tailwind v4 utility classes */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
@@ -70,13 +91,13 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  input:not([type]),
-  input[type="text"],
-  input[type="email"],
-  input[type="password"],
-  input[type="number"],
-  select,
-  textarea {
+  input:not([type]):not([data-slot]):not([class*="svadmin-"]),
+  input[type="text"]:not([data-slot]):not([class*="svadmin-"]),
+  input[type="email"]:not([data-slot]):not([class*="svadmin-"]),
+  input[type="password"]:not([data-slot]):not([class*="svadmin-"]),
+  input[type="number"]:not([data-slot]):not([class*="svadmin-"]),
+  select:not([data-slot]):not([class*="svadmin-"]),
+  textarea:not([data-slot]):not([class*="svadmin-"]) {
     background-color: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
@@ -88,25 +109,25 @@
     transition: border-color 150ms ease, box-shadow 150ms ease;
   }
 
-  input:not([type]):focus,
-  input[type="text"]:focus,
-  input[type="email"]:focus,
-  input[type="password"]:focus,
-  input[type="number"]:focus,
-  select:focus,
-  textarea:focus {
+  input:not([type]):not([data-slot]):not([class*="svadmin-"]):focus,
+  input[type="text"]:not([data-slot]):not([class*="svadmin-"]):focus,
+  input[type="email"]:not([data-slot]):not([class*="svadmin-"]):focus,
+  input[type="password"]:not([data-slot]):not([class*="svadmin-"]):focus,
+  input[type="number"]:not([data-slot]):not([class*="svadmin-"]):focus,
+  select:not([data-slot]):not([class*="svadmin-"]):focus,
+  textarea:not([data-slot]):not([class*="svadmin-"]):focus {
     outline: none;
     border-color: #2563eb;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
   }
 
-  table {
+  table:not([data-slot]):not([class*="svadmin-"]) {
     width: 100%;
     border-collapse: collapse;
     text-align: left;
   }
 
-  th {
+  th:not([data-slot]):not([class*="svadmin-"]) {
     background-color: #f9fafb;
     font-size: 0.75rem;
     text-transform: uppercase;
@@ -117,7 +138,7 @@
     padding: 0.75rem 1rem;
   }
 
-  td {
+  td:not([data-slot]):not([class*="svadmin-"]) {
     font-size: 0.875rem;
     color: #334155;
     border-bottom: 1px solid #f1f5f9;
@@ -125,7 +146,7 @@
     vertical-align: middle;
   }
 
-  tbody tr:hover td {
+  tbody tr:hover td:not([data-slot]):not([class*="svadmin-"]) {
     background-color: #f9fafb;
   }
 }

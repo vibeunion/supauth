@@ -7,7 +7,8 @@ const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 describe("SVAdmin content primitives", () => {
   test("RequestState keeps one shared loading, empty and error surface", () => {
     const requestState = source("./components/RequestState.svelte");
-    expect(requestState).toContain("@svadmin/ui/components/content/DataState.svelte");
+    expect(requestState).toContain('@svadmin/ui');
+    expect(requestState).not.toContain("@svadmin/ui/components/");
     expect(requestState).toContain("<DataState");
     expect(requestState).not.toContain('role="alert"');
   });
@@ -27,7 +28,8 @@ describe("SVAdmin content primitives", () => {
     expect(layout).toContain("#lib/components/QuickJumpPalette.svelte");
     expect(layout).not.toContain("ActionPalette.svelte");
     const palette = source("./components/QuickJumpPalette.svelte");
-    expect(palette).toContain("@svadmin/ui/components/ui/command/index.js");
+    expect(palette).toContain('@svadmin/ui');
+    expect(palette).not.toContain("@svadmin/ui/components/");
     expect(palette).toContain("<Command.Dialog");
     expect(palette).toContain("onExecuteAction");
   });

@@ -1,16 +1,18 @@
 <script lang="ts">
-  import DataPanel from "@svadmin/ui/components/content/DataPanel.svelte";
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import {
+    Button,
+    ContentPageHeader,
+    CopyButton,
+    DataPanel,
+    FeedbackNotice,
+    StatusPill,
+  } from "@svadmin/ui";
   import type { AdminEndpointResult } from '@supauth/shared';
   import { errorMessage } from '#lib/resource-page.js';
   import { onMount } from 'svelte';
   import { t } from '#lib/i18n.js';
   import { adminAuthModeLabelKey, securityWarningLabelKey } from '#lib/tenant-settings.js';
   import { getProject, getSecurityStatus, reconcileProject } from '#lib/api/client.js';
-  import { Button } from '@svadmin/ui/components/ui/button/index.js';
-  import CopyButton from '@svadmin/ui/components/CopyButton.svelte';
-  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
-  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
 
   let project = $state<AdminEndpointResult<'getProject'> | null>(null);
   let security = $state<AdminEndpointResult<'getSecurityStatus'> | null>(null);

@@ -1,8 +1,5 @@
 <script lang="ts">
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
-  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
-  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
-  import { notification } from "@svadmin/ui";
+  import { ContentPageHeader, CopyButton, FeedbackNotice, notification } from "@svadmin/ui";
   import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
   import type { ResourceView, ResourceApplicationView, ResourceLoadContext, Operation, DurableMutationLocks } from "#lib/management-view-types.js";
   import { onMount } from "svelte";

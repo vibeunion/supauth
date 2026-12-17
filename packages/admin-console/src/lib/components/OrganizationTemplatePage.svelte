@@ -1,10 +1,12 @@
 <script lang="ts">
-  import CopyButton from "@svadmin/ui/components/CopyButton.svelte";
-  import DetailDrawer from "@svadmin/ui/components/DetailDrawer.svelte";
-  import StatusPill from "@svadmin/ui/components/content/StatusPill.svelte";
-  import { notification } from "@svadmin/ui";
+  import {
+    ContentPageHeader,
+    CopyButton,
+    DetailDrawer,
+    StatusPill,
+    notification,
+  } from "@svadmin/ui";
   import UnsavedChangesBar from "#lib/components/UnsavedChangesBar.svelte";
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
   import type { AdminEndpointResult } from "@supauth/shared";
   import { errorMessage } from "#lib/resource-page.js";
   import { onMount } from "svelte";

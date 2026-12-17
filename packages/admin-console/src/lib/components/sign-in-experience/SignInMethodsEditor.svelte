@@ -1,5 +1,12 @@
 <script lang="ts">
-  import ContentPageHeader from "@svadmin/ui/components/content/ContentPageHeader.svelte";
+  import {
+    Button,
+    ContentPageHeader,
+    FeedbackNotice,
+    StatusPill,
+    Switch,
+    notification,
+  } from "@svadmin/ui";
   import type { MutationReconciliation } from "#lib/mutation-reconciliation.js";
   import { errorMessage } from "#lib/resource-page.js";
   import { onMount } from "svelte";
@@ -10,11 +17,6 @@
     updateSignInExperience,
   } from "#lib/api/client.js";
   import { t } from "#lib/i18n.js";
-  import { Button } from '@svadmin/ui/components/ui/button/index.js';
-  import FeedbackNotice from '@svadmin/ui/components/content/FeedbackNotice.svelte';
-  import StatusPill from '@svadmin/ui/components/content/StatusPill.svelte';
-  import { Switch } from '@svadmin/ui/components/ui/switch/index.js';
-  import { notification } from '@svadmin/ui';
   import SignInExperiencePreview from './SignInExperiencePreview.svelte';
   import UnsavedChangesBar from '#lib/components/UnsavedChangesBar.svelte';
   import { resolveAuthoritativeSignupEnabled } from "./signup-authority.js";

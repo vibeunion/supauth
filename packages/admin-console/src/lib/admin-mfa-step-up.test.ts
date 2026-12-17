@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test';
+import type { SSOSession } from '@svadmin/sso';
 import { AdminMfaStepUp, createAdminSsoStorage } from './admin-mfa-step-up.js';
 
 function storage() {
@@ -207,5 +208,36 @@ describe('admin MFA post-exchange step-up', () => {
 
     await expect(stepUp.verify('factor-1', '123456')).rejects.toThrow('会话在 MFA 验证期间已变化');
     expect(storedSession(backing)).toEqual(session('access-new-login'));
+  });
+
+  test('delegates session upgrade to provider.updateSession when supported by @svadmin/sso', async () => {
+    const observed = createAdminSsoStorage(storage());
+    const updateSession = mock(async (next: SSOSession): Promise<SSOSession> => next);
+    const stepUp = new AdminMfaStepUp(
+      {
+        getSession: mock(async () => session()),
+        updateSession,
+      },
+      observed,
+      client(),
+    );
+
+    await stepUp.verify('factor-1', '123456');
+
+    expect(updateSession).toHaveBeenCalledWith(
+      {
+        access_token: 'access-aal2',
+        refresh_token: 'refresh-aal2',
+        id_token: 'id-token',
+        token_type: 'bearer',
+        expires_at: 200,
+      },
+      {
+        expected: {
+          access_token: 'access-aal1',
+          refresh_token: 'refresh-aal1',
+        },
+      },
+    );
   });
 });

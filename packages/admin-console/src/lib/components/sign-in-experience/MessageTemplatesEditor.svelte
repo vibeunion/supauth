@@ -8,11 +8,13 @@
   } from "#lib/api/client.js";
   import { t } from "#lib/i18n.js";
   import { errorMessage } from "#lib/resource-page.js";
-  import FeedbackNotice from "@svadmin/ui/components/content/FeedbackNotice.svelte";
-  import { Button } from "@svadmin/ui/components/ui/button/index.js";
-  import { Input } from "@svadmin/ui/components/ui/input/index.js";
-  import { Textarea } from "@svadmin/ui/components/ui/textarea/index.js";
-  import { notification } from "@svadmin/ui";
+  import {
+    Button,
+    FeedbackNotice,
+    Input,
+    Textarea,
+    notification,
+  } from "@svadmin/ui";
   import { onMount } from "svelte";
 
   const EMAIL_TEMPLATE_KEYS = [
