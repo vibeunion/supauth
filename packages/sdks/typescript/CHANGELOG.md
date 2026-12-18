@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/vibeunion/supauth/compare/sdk-typescript-v0.10.0...sdk-typescript-v0.11.0) (2026-12-17)
+
+
+### Features
+
+* **auth:** migrate permissions to colon canonical syntax ([5e871c9](https://github.com/vibeunion/supauth/commit/5e871c97c2af5e1577653fc8b605a573d17648de))
+
 ## [0.10.0](https://github.com/vibeunion/supauth/compare/sdk-typescript-v0.9.1...sdk-typescript-v0.10.0) (2026-12-10)
 
 

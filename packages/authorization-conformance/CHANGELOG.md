@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/vibeunion/supauth/compare/authorization-conformance-v0.5.0...authorization-conformance-v0.6.0) (2026-12-17)
+
+
+### Features
+
+* **authorization-conformance:** verify permission catalog digest consistency ([#151](https://github.com/vibeunion/supauth/issues/151)) ([a982619](https://github.com/vibeunion/supauth/commit/a982619eeb43e8722edc70af84c49455288734c1))
+
 ## [0.5.0](https://github.com/vibeunion/supauth/compare/authorization-conformance-v0.4.0...authorization-conformance-v0.5.0) (2026-11-17)
 
 
