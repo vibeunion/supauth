@@ -121,6 +121,73 @@
   let compatTotal = $derived(compatReport?.total ?? 0);
   let compatAllPassed = $derived(compatTotal > 0 && compatPassed === compatTotal);
 
+  const SUMMARY_RING_RADIUS = 34;
+  const SUMMARY_RING_CIRCUMFERENCE = 2 * Math.PI * SUMMARY_RING_RADIUS;
+
+  function clampRatio(value: number): number {
+    if (!Number.isFinite(value)) return 0;
+    return Math.min(1, Math.max(0, value));
+  }
+
+  let compatPassRate = $derived(compatTotal > 0 ? clampRatio(compatPassed / compatTotal) : 0);
+  let compatPassPercent = $derived(Math.round(compatPassRate * 100));
+  let compatRingOffset = $derived(SUMMARY_RING_CIRCUMFERENCE * (1 - compatPassRate));
+  let compatRingColor = $derived(
+    compatTotal === 0
+      ? "var(--muted)"
+      : compatAllPassed
+        ? "var(--success)"
+        : "var(--warning)",
+  );
+
+  let resourceReadinessRows = $derived.by(() => {
+    const applications = summaryCounts.applications;
+    const organizations = summaryCounts.organizations;
+    const users = summaryCounts.users;
+    const connectorsEnabled = summaryCounts.connectorsEnabled;
+    const connectorsTotal = summaryCounts.connectorsTotal;
+    const maxCount = Math.max(applications ?? 0, organizations ?? 0, users ?? 0, 1);
+    const connectorRatio = connectorsEnabled !== null && connectorsTotal !== null && connectorsTotal > 0
+      ? clampRatio(connectorsEnabled / connectorsTotal)
+      : 0;
+    const rowPercent = (value: number | null) =>
+      value === null ? 0 : Math.round(clampRatio(value / maxCount) * 100);
+    return [
+      {
+        id: "connectors",
+        labelKey: "dashboard.visual.connectorsEnabled",
+        loading: countsLoading,
+        value: connectorsEnabled === null ? null : `${connectorsEnabled}/${connectorsTotal ?? 0}`,
+        percent: Math.round(connectorRatio * 100),
+        color: "var(--success)",
+      },
+      {
+        id: "applications",
+        labelKey: "dashboard.visual.applications",
+        loading: countsLoading,
+        value: applications === null ? null : String(applications),
+        percent: rowPercent(applications),
+        color: "var(--primary)",
+      },
+      {
+        id: "organizations",
+        labelKey: "dashboard.visual.organizations",
+        loading: countsLoading,
+        value: organizations === null ? null : String(organizations),
+        percent: rowPercent(organizations),
+        color: "var(--warning)",
+      },
+      {
+        id: "users",
+        labelKey: "dashboard.visual.users",
+        loading: countsLoading,
+        value: users === null ? null : String(users),
+        percent: rowPercent(users),
+        color: "var(--destructive)",
+      },
+    ];
+  });
+
   function applyPerspective(next: ConsolePerspective, persist = true) {
     setConsolePerspective(next, persist);
     const defaults = perspectiveSectionDefaults(next);
@@ -420,6 +487,97 @@
           trendTone={summaryCounts.connectorsEnabled && summaryCounts.connectorsEnabled > 0 ? "positive" : "neutral"}
         />
       </a>
+    </div>
+
+    <!-- Bento visual summary: OIDC compatibility pass-rate ring and resource readiness bars -->
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+      <section class="flex items-center gap-4 rounded-lg border border-surface-200 bg-white p-4">
+        <svg
+          viewBox="0 0 88 88"
+          class="h-20 w-20 shrink-0"
+          role="img"
+          aria-label={t("dashboard.visual.compatibilityPassRate")}
+        >
+          <circle
+            cx="44"
+            cy="44"
+            r={SUMMARY_RING_RADIUS}
+            fill="var(--card)"
+            stroke="var(--muted)"
+            stroke-width="8"
+          />
+          {#if compatTotal > 0}
+            <circle
+              cx="44"
+              cy="44"
+              r={SUMMARY_RING_RADIUS}
+              fill="none"
+              stroke={compatRingColor}
+              stroke-width="8"
+              stroke-linecap="round"
+              stroke-dasharray={SUMMARY_RING_CIRCUMFERENCE}
+              stroke-dashoffset={compatRingOffset}
+              transform="rotate(-90 44 44)"
+              class="transition-[stroke-dashoffset] duration-500"
+            />
+          {/if}
+          <text
+            x="44"
+            y="49"
+            text-anchor="middle"
+            class="text-[17px] font-semibold"
+            style="fill: var(--foreground);"
+          >
+            {compatTotal > 0 ? `${compatPassPercent}%` : "—"}
+          </text>
+        </svg>
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-surface-900">
+            {t("dashboard.visual.compatibilityPassRate")}
+          </p>
+          <p class="mt-1 text-xs text-surface-500">
+            {compatTotal > 0
+              ? t("dashboard.visual.compatibilityChecks", { passed: compatPassed, total: compatTotal })
+              : t("dashboard.visual.compatibilityNoData")}
+          </p>
+        </div>
+      </section>
+
+      <section class="rounded-lg border border-surface-200 bg-white p-4">
+        <p class="text-sm font-semibold text-surface-900">
+          {t("dashboard.visual.resourceReadiness")}
+        </p>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+          {#each resourceReadinessRows as row (row.id)}
+            <div>
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-medium text-surface-600">{t(row.labelKey)}</span>
+                <span class="font-semibold text-surface-900">
+                  {row.value !== null
+                    ? row.value
+                    : row.loading
+                      ? t("dashboard.visual.loading")
+                      : t("dashboard.visual.unavailable")}
+                </span>
+              </div>
+              <div
+                class="mt-1.5 h-2 w-full overflow-hidden rounded-full"
+                style="background: var(--muted);"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow={row.value !== null ? row.percent : 0}
+                aria-label={t(row.labelKey)}
+              >
+                <div
+                  class="h-full rounded-full transition-[width] duration-500"
+                  style={`width: ${row.value !== null ? row.percent : 0}%; background: ${row.color};`}
+                ></div>
+              </div>
+            </div>
+          {/each}
+        </div>
+      </section>
     </div>
 
     <!-- L2 + L3: Primary Workspace & Quick Action Aside -->
