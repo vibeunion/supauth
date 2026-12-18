@@ -26,7 +26,7 @@ function upperBound(range: string): Semver | null {
   const base = parseVersion(range.replace(/^[\^~]/, ''));
   if (!base) return null;
   if (range.startsWith('~')) return [base[0], base[1] + 1, 0];
-  // caret：major>0 封到下一 major；0.minor 封到下一 minor；0.0.patch 封到下一 patch。
+  // Caret semantics: cap major > 0 at next major, 0.minor at next minor, and 0.0.patch at next patch.
   if (base[0] > 0) return [base[0] + 1, 0, 0];
   if (base[1] > 0) return [0, base[1] + 1, 0];
   return [0, 0, base[2] + 1];
@@ -74,7 +74,7 @@ interface PackageManifest {
 }
 
 function installedManifest(name: string): PackageManifest {
-  // 部分 SVAdmin 包的 exports 不暴露入口文件，直接按工作区 node_modules 目录定位 manifest。
+  // Some SVAdmin packages restrict package.json exports; locate the installed manifest directly under node_modules.
   const packageDirectory = join(import.meta.dir, '..', 'node_modules', ...name.split('/'));
   const manifest = JSON.parse(readFileSync(join(packageDirectory, 'package.json'), 'utf8')) as PackageManifest;
   if (manifest.name !== name) throw new Error(`Unexpected installed manifest for ${name}: ${manifest.name}`);
@@ -100,7 +100,7 @@ describe('SVAdmin installed peer consistency', () => {
     for (const [name, manifest] of manifests) {
       for (const [peer, range] of Object.entries(manifest.peerDependencies ?? {})) {
         const resolved = versions.get(peer);
-        // 只校验本仓实际安装并参与构建的 peer；可选 peer（编辑器、图表库等）不在此列。
+        // Validate only peers actually installed and bundled in this workspace; optional editor/media peers are excluded.
         if (!resolved || peer.startsWith('@codemirror') || peer === 'codemirror') continue;
         if (/^[a-z]+:/.test(range)) continue;
         if (!satisfies(resolved, range)) violations.push(`${name}@${manifest.version} peer ${peer}@${resolved} not in ${range}`);
@@ -118,13 +118,13 @@ describe('SVAdmin installed peer consistency', () => {
     expect(satisfies('5.60.2', '^5.59.1')).toBe(true);
     expect(satisfies('0.84.6', '>=0.32.2 <0.86.0')).toBe(true);
     expect(satisfies('0.86.0', '>=0.32.2 <0.86.0')).toBe(false);
-    // 真实回归：@svadmin/ui 0.142.0 与 @svadmin/sso 0.13.44 要求 core ^0.85.0。
+    // Regression guard: @svadmin/ui 0.142.0 and @svadmin/sso 0.13.44 require core ^0.85.0.
     expect(satisfies('0.84.6', '^0.85.0')).toBe(false);
     expect(satisfies('0.84.6', '^0.84.6')).toBe(true);
     expect(satisfies('0.85.0', '^0.85.0')).toBe(true);
     expect(satisfies('0.142.0', '^0.142.0')).toBe(true);
     expect(satisfies('0.13.44', '0.13.44')).toBe(true);
-    // 0.88.1 / 0.148.0 / 0.14.0 / 0.14.2 升级矩阵边界断言。
+    // Historical 0.88.1 / 0.148.0 / 0.14.0 / 0.14.2 upgrade matrix boundary assertions.
     expect(satisfies('0.85.0', '^0.88.0')).toBe(false);
     expect(satisfies('0.88.1', '^0.88.0')).toBe(true);
     expect(satisfies('0.88.1', '^0.88.1')).toBe(true);
@@ -133,5 +133,13 @@ describe('SVAdmin installed peer consistency', () => {
     expect(satisfies('0.148.0', '^0.148.0')).toBe(true);
     expect(satisfies('0.14.0', '0.14.0')).toBe(true);
     expect(satisfies('0.14.2', '^0.14.2')).toBe(true);
+    // Active 0.89.0 / 0.148.1 / 0.14.1 / 0.14.3 upgrade matrix boundary assertions.
+    expect(satisfies('0.88.1', '^0.89.0')).toBe(false);
+    expect(satisfies('0.89.0', '^0.89.0')).toBe(true);
+    expect(satisfies('0.89.0', '>=0.32.2 <0.90.0')).toBe(true);
+    expect(satisfies('0.90.0', '>=0.32.2 <0.90.0')).toBe(false);
+    expect(satisfies('0.148.1', '^0.148.1')).toBe(true);
+    expect(satisfies('0.14.1', '0.14.1')).toBe(true);
+    expect(satisfies('0.14.3', '^0.14.3')).toBe(true);
   });
 });
