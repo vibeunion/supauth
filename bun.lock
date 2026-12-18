@@ -151,6 +151,7 @@
     "@tanstack/svelte-table@9.3.1": "patches/@tanstack%2Fsvelte-table@9.3.1.patch",
     "bits-ui@2.22.0": "patches/bits-ui@2.22.0.patch",
     "@zenstackhq/orm@3.10.0": "patches/@zenstackhq%2Form@3.10.0.patch",
+    "@svadmin/core@0.89.0": "patches/@svadmin%2Fcore@0.89.0.patch",
     "@tanstack/svelte-query@6.4.7": "patches/@tanstack%2Fsvelte-query@6.4.7.patch",
     "drizzle-orm@0.45.4": "patches/drizzle-orm@0.45.4.patch",
     "elysia@2.0.0-rc.7": "patches/elysia@2.0.0-rc.7.patch",
