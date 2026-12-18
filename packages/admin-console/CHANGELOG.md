@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/vibeunion/supauth/compare/admin-console-v0.15.0...admin-console-v0.15.1) (2026-12-18)
+
+
+### Miscellaneous Chores
+
+* **admin-console:** 升级 @svadmin/core@0.89.0、@svadmin/ui@0.148.1 与 @svadmin/sso@0.14.1 ([#153](https://github.com/vibeunion/supauth/issues/153)) ([d6fb241](https://github.com/vibeunion/supauth/commit/d6fb2416d6df25403744e397b9da990f077c3933))
+
 ## [0.15.0](https://github.com/vibeunion/supauth/compare/admin-console-v0.14.0...admin-console-v0.15.0) (2026-12-17)
 
 
