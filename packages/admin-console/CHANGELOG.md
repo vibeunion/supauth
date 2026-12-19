@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.16.0](https://github.com/vibeunion/supauth/compare/admin-console-v0.15.1...admin-console-v0.16.0) (2026-12-19)
+
+
+### Features
+
+* **admin-console:** enrich dashboard with OIDC pass-rate ring and identity trend charts ([dc76ba0](https://github.com/vibeunion/supauth/commit/dc76ba0ba9fee4efd16a1ccb9cabfa9fe82df7e1))
+
+
+### Bug Fixes
+
+* **admin-console:** remove non-null assertions in identity analytics chart ([c3ea8bc](https://github.com/vibeunion/supauth/commit/c3ea8bc242fd9a4d24248004f09c7949931b1a2a))
+
 ## [0.15.1](https://github.com/vibeunion/supauth/compare/admin-console-v0.15.0...admin-console-v0.15.1) (2026-12-18)
 
 
