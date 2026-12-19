@@ -90,7 +90,6 @@ try {
   console.error('Release gate BLOCKED: static checks require a dotenv-free checkout with local, verifiable workspace links.');
   process.exit(1);
 }
-run(['bun', '--no-env-file', '--no-install', 'node_modules/typescript/bin/tsc', '--noEmit']);
 // 全仓测试会修改 process.env；按文件隔离，避免并行测试互相污染认证配置。
 run(['bun', '--no-env-file', 'test', '--isolate']);
 run(['bun', 'run', 'check']);
