@@ -160,8 +160,9 @@
   function buildAreaPath(key: SeriesKey): string {
     const points = chartMetrics.points;
     if (points.length < 2) return "";
-    const first = points[0]!;
-    const last = points[points.length - 1]!;
+    const first = points[0];
+    const last = points[points.length - 1];
+    if (!first || !last) return "";
     const line = buildLinePath(key);
     return `${line} L ${last.x.toFixed(1)} ${chartMetrics.bottom.toFixed(1)} L ${first.x.toFixed(1)} ${chartMetrics.bottom.toFixed(1)} Z`;
   }
