@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/vibeunion/supauth/compare/auth-server-v0.15.0...auth-server-v0.15.1) (2026-12-20)
+
+
+### Miscellaneous Chores
+
+* **typecheck,fmt:** adopt Bun 1.5.0 incremental bun check -i and bun fmt scripts ([#157](https://github.com/vibeunion/supauth/issues/157)) ([56ebcac](https://github.com/vibeunion/supauth/commit/56ebcac3e95167918bae89c743ab1e05fec6321e))
+
 ## [0.15.0](https://github.com/vibeunion/supauth/compare/auth-server-v0.14.0...auth-server-v0.15.0) (2026-12-17)
 
 
