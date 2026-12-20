@@ -300,6 +300,32 @@ index 443d397a775cfc70ef6b41e9763a223d2055611f..e63aa43e8c5b7eaaf4f3effba485c162
      static readonly [entityKind]: string;
      constructor(name: string, config?: PgRoleConfig);
      existing(): this;
+diff --git a/singlestore/session.d.cts b/singlestore/session.d.cts
+index 9d9cfaeab70be36210224eb349c5f99713a12e14..8df5279c813cb732b36e317324f87c773bd24e9d 100644
+--- a/singlestore/session.d.cts
++++ b/singlestore/session.d.cts
+@@ -35,7 +35,7 @@ export interface SingleStoreDriverSessionOptions {
+     logger?: Logger;
+     cache?: Cache;
+ }
+-export declare class SingleStoreDriverSession<TFullSchema extends Record<string, unknown>, TSchema extends TablesRelationalConfig> extends SingleStoreSession<SingleStoreQueryResultHKT, SingleStoreDriverPreparedQueryHKT, TFullSchema, TSchema> {
++export declare class SingleStoreDriverSession<TFullSchema extends Record<string, unknown>, TSchema extends TablesRelationalConfig> extends SingleStoreSession<SingleStoreDriverQueryResultHKT, SingleStoreDriverPreparedQueryHKT, TFullSchema, TSchema> {
+     private client;
+     private schema;
+     private options;
+diff --git a/singlestore/session.d.ts b/singlestore/session.d.ts
+index b761c24e812f562857a2e131efc2967fa327bf89..c7f75a57154bea928d3c0af2eaedc8a855b0257b 100644
+--- a/singlestore/session.d.ts
++++ b/singlestore/session.d.ts
+@@ -35,7 +35,7 @@ export interface SingleStoreDriverSessionOptions {
+     logger?: Logger;
+     cache?: Cache;
+ }
+-export declare class SingleStoreDriverSession<TFullSchema extends Record<string, unknown>, TSchema extends TablesRelationalConfig> extends SingleStoreSession<SingleStoreQueryResultHKT, SingleStoreDriverPreparedQueryHKT, TFullSchema, TSchema> {
++export declare class SingleStoreDriverSession<TFullSchema extends Record<string, unknown>, TSchema extends TablesRelationalConfig> extends SingleStoreSession<SingleStoreDriverQueryResultHKT, SingleStoreDriverPreparedQueryHKT, TFullSchema, TSchema> {
+     private client;
+     private schema;
+     private options;
 diff --git a/singlestore-core/columns/common.d.cts b/singlestore-core/columns/common.d.cts
 index 0dbc57008d065b8f07b84eea8dc6da4afa05b2d2..a6eb2542c870c1a7d7f8db29bc476b2f899008b7 100644
 --- a/singlestore-core/columns/common.d.cts

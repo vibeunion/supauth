@@ -11,7 +11,7 @@
     "build:function": "bun run ../../scripts/generate-hosted-pages.ts && bun run ../../scripts/build-supauth-function.ts",
     "migrate": "echo 'Direct DB migration is removed; deploy through the SupaCloud app installer so migrations are hosted by SupaCloud Management API.' && exit 1",
     "start": "echo 'SupAuth has no standalone start command. Deploy dist/supacloud-function/supacloud-function.js to SupaCloud Functions.' && exit 1",
-    "typecheck": "bunx tsc --noEmit",
+    "typecheck": "bun check --no-script -i --declaration false --declarationMap false",
     "model:generate": "supacloud-model generate --schema zenstack/schema.zmodel --output zenstack/generated",
     "model:check": "supacloud-model check --schema zenstack/schema.zmodel --output zenstack/generated",
     "test": "bun test --isolate src/__tests__"

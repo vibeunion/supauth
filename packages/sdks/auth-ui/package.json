@@ -19,8 +19,8 @@
     "clean": "bun -e \"const fs = await import('node:fs/promises'); await fs.rm('dist', { recursive: true, force: true });\"",
     "build": "bun run clean && bunx tsc -p tsconfig.build.json",
     "prepack": "bun run build",
-    "typecheck": "bunx tsc --noEmit && bunx tsc -p tsconfig.consumer-dom.json && bunx tsc -p tsconfig.consumer-worker.json",
-    "test": "bunx tsc --noEmit && bun test"
+    "typecheck": "bun check --no-script -i && bun check --no-script -i -p tsconfig.consumer-dom.json && bun check --no-script -i -p tsconfig.consumer-worker.json",
+    "test": "bun check --no-script -i && bun test"
   },
   "publishConfig": {
     "access": "public",

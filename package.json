@@ -30,7 +30,7 @@
     "test:admin-smoke": "RUN_ADMIN_SMOKE_BROWSER=1 bun test tests/admin-console-smoke.test.ts tests/hosted-pages-smoke.test.ts",
     "test:tooling": "bun test --isolate scripts/*.test.ts",
     "typecheck:contracts": "bun run --filter '@supauth/authorization-core' typecheck && bun run --filter '@supauth/authorization-postgres' typecheck && bun run --filter '@supauth/authorization-conformance' typecheck && bun run --filter '@supauth/shared' typecheck && bun run --filter '@supauth/sdk-typescript' typecheck && bun run --filter '@supauth/sdk-typescript' typecheck:contracts && bun run --filter '@supauth/sdk-auth-ui' typecheck",
-    "typecheck:tooling": "bunx tsc --noEmit -p tsconfig.tooling.json && bunx tsc --noEmit -p .github/tsconfig.json",
+    "typecheck:tooling": "bun check --no-script -i -p tsconfig.tooling.json && bun check --no-script -i -p .github/tsconfig.json",
     "check:contract-coverage": "bun run scripts/check-type-safety.ts",
     "check:static-safety": "bun run scripts/static-safety-check.ts",
     "check:inferred-safety": "bun run scripts/inferred-safety-check.ts",
@@ -51,7 +51,10 @@
     "projects:describe": "bun run scripts/describe-live-projects.ts",
     "account:manifest": "bun run scripts/generate-account-provisioning-manifest.ts",
     "backup:drill": "bun run scripts/backup-restore-drill.ts backup",
-    "capacity:baseline": "bun run scripts/capacity-baseline.ts"
+    "capacity:baseline": "bun run scripts/capacity-baseline.ts",
+    "fmt": "bun fmt --no-script --single-quote",
+    "fmt:check": "bun fmt --no-script --single-quote --check",
+    "fmt:changed": "bun fmt --no-script --single-quote --check --changed"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "13.1.0",
