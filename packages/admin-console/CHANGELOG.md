@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.0](https://github.com/vibeunion/supauth/compare/admin-console-v0.16.0...admin-console-v0.17.0) (2026-12-20)
+
+
+### Features
+
+* **admin-console:** upgrade @svadmin/core 0.92.0 & @svadmin/ui 0.150.0 Tailwind v4 single-entry ([#158](https://github.com/vibeunion/supauth/issues/158)) ([bc47a64](https://github.com/vibeunion/supauth/commit/bc47a64dcc1a6143ac1bd689d74a5c307b19b32a))
+
+
+### Miscellaneous Chores
+
+* **typecheck,fmt:** adopt Bun 1.5.0 incremental bun check -i and bun fmt scripts ([#157](https://github.com/vibeunion/supauth/issues/157)) ([56ebcac](https://github.com/vibeunion/supauth/commit/56ebcac3e95167918bae89c743ab1e05fec6321e))
+
 ## [0.16.0](https://github.com/vibeunion/supauth/compare/admin-console-v0.15.1...admin-console-v0.16.0) (2026-12-19)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/vibeunion/supauth/compare/authorization-conformance-v0.6.0...authorization-conformance-v0.6.1) (2026-12-20)
+
+
+### Miscellaneous Chores
+
+* **typecheck,fmt:** adopt Bun 1.5.0 incremental bun check -i and bun fmt scripts ([#157](https://github.com/vibeunion/supauth/issues/157)) ([56ebcac](https://github.com/vibeunion/supauth/commit/56ebcac3e95167918bae89c743ab1e05fec6321e))
+
 ## [0.6.0](https://github.com/vibeunion/supauth/compare/authorization-conformance-v0.5.0...authorization-conformance-v0.6.0) (2026-12-17)
 
 
