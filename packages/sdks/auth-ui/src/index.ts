@@ -43,12 +43,15 @@ const CREDENTIAL_METHOD_IDS = new Set([
 ]);
 
 export type SupabaseAuthUiProvider = typeof SUPABASE_PROVIDER_IDS[number];
+export type EmbeddedAuthUiView = 'sign_in' | 'sign_up' | 'forgotten_password';
 const EmbeddedAuthUiViewSchema = Type.Union([
   Type.Literal('sign_in'),
   Type.Literal('sign_up'),
   Type.Literal('forgotten_password'),
 ]);
-export type EmbeddedAuthUiView = Static<typeof EmbeddedAuthUiViewSchema>;
+type AssertEqual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+const _assertEmbeddedAuthUiViewParity: AssertEqual<Static<typeof EmbeddedAuthUiViewSchema>, EmbeddedAuthUiView> = true;
+void _assertEmbeddedAuthUiViewParity;
 
 const BuildSupabaseAuthUiInputSchema = Type.Object({
   experience: PublicEffectiveSignInExperienceSchema,
