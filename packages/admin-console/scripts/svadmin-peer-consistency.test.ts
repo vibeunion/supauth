@@ -133,7 +133,7 @@ describe('SVAdmin installed peer consistency', () => {
     expect(satisfies('0.148.0', '^0.148.0')).toBe(true);
     expect(satisfies('0.14.0', '0.14.0')).toBe(true);
     expect(satisfies('0.14.2', '^0.14.2')).toBe(true);
-    // Active 0.89.0 / 0.148.1 / 0.14.1 / 0.14.3 upgrade matrix boundary assertions.
+    // Historical 0.89.0 / 0.148.1 / 0.14.1 / 0.14.3 upgrade matrix boundary assertions.
     expect(satisfies('0.88.1', '^0.89.0')).toBe(false);
     expect(satisfies('0.89.0', '^0.89.0')).toBe(true);
     expect(satisfies('0.89.0', '>=0.32.2 <0.90.0')).toBe(true);
@@ -141,5 +141,13 @@ describe('SVAdmin installed peer consistency', () => {
     expect(satisfies('0.148.1', '^0.148.1')).toBe(true);
     expect(satisfies('0.14.1', '0.14.1')).toBe(true);
     expect(satisfies('0.14.3', '^0.14.3')).toBe(true);
+    // Active 0.92.0 / 0.150.0 / 0.14.4 / 0.15.2 Tailwind v4 single-entry matrix boundary assertions.
+    expect(satisfies('0.89.0', '^0.92.0')).toBe(false);
+    expect(satisfies('0.92.0', '^0.92.0')).toBe(true);
+    expect(satisfies('0.92.0', '>=0.32.2 <0.93.0')).toBe(true);
+    expect(satisfies('0.93.0', '>=0.32.2 <0.93.0')).toBe(false);
+    expect(satisfies('0.150.0', '^0.150.0')).toBe(true);
+    expect(satisfies('0.14.4', '0.14.4')).toBe(true);
+    expect(satisfies('0.15.2', '^0.15.2')).toBe(true);
   });
 });
