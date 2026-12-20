@@ -15,7 +15,7 @@
     "preview": "vite preview",
     "check": "bun run typecheck:tooling && svelte-kit sync && svelte-check --tsgo-experimental-api --tsconfig ./jsconfig.json",
     "typecheck": "bun run typecheck:tooling && svelte-kit sync && svelte-check --tsgo-experimental-api --tsconfig ./jsconfig.json --threshold error",
-    "typecheck:tooling": "tsc --project ./tsconfig.config.json --noEmit && tsc --project ./scripts/tsconfig.json --noEmit && tsc --project ./tsconfig.bun.json --noEmit"
+    "typecheck:tooling": "bun check --no-script -i -p ./tsconfig.config.json && bun check --no-script -i -p ./scripts/tsconfig.json && bun check --no-script -i -p ./tsconfig.bun.json"
   },
   "dependencies": {
     "@supabase/auth-js": "2.118.0",

@@ -36,3 +36,6 @@ packages/auth-server/custom-ui/
 !packages/admin-console/src/routes/sign-in-experience/custom-ui/
 !packages/admin-console/src/routes/sign-in-experience/custom-ui/+page.svelte
 CODEBUDDY.md
+
+# Bun 1.5 incremental typecheck cache
+*.bun-check.tsbuildinfo
