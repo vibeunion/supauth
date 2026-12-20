@@ -19,7 +19,6 @@
     PageSkeleton,
     Select,
   } from '@svadmin/ui';
-  import '@svadmin/ui/app.css';
   import type { AdminMfaFactor, AdminTotpEnrollment } from '#lib/admin-mfa-step-up';
   import {
     adminSsoEnabled,
