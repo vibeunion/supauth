@@ -18,6 +18,7 @@ const RESOURCE_PERMISSIONS: Record<string, string> = {
   'security-config': 'security',
   'sign-in-experience': 'security',
   'auth-config': 'security',
+  'mfa-config': 'security',
   tenant: 'tenant.members',
   'tenant-config': 'tenant_config',
   'enterprise-sso': 'connectors',

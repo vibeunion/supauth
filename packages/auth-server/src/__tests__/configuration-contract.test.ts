@@ -21,6 +21,35 @@ const auth = {
   enable_signup: true, enable_confirmations: true, external_anonymous_users_enabled: false,
   jwt_expiry: 3600, password_min_length: 8, mfa_max_enrolled_factors: 10,
 };
+const mfaConfig = {
+  factors: {
+    totp: { enroll_enabled: false, verify_enabled: false },
+    phone: { enroll_enabled: false, verify_enabled: false },
+    device_authenticator: {
+      available: false, enroll_enabled: false, verify_enabled: false,
+      reason_code: 'gotrue_device_authenticator_ceremony_unavailable',
+    },
+    offline_codes: { available: false, reason_code: 'gotrue_offline_code_store_unavailable' },
+  },
+  max_enrolled_factors: 10,
+  policy: {
+    mode: 'off',
+    prompt_trigger: 'sign_in_only',
+    prompt_cooldown_days: 7,
+    enforcement: 'hosted_prompt_only',
+    enforced_by: 'application_aal_claim',
+    updated_at: null,
+  },
+  account_center: { mfa_enabled: false },
+  runtime_status: { admin_sso_require_aal2: false, organizations_requiring_mfa_count: 0 },
+  capabilities: [
+    { capability: 'mfa_totp', available: true, source: 'gotrue', reason_code: null },
+    { capability: 'mfa_phone', available: true, source: 'gotrue', reason_code: null },
+    { capability: 'mfa_device_authenticator', available: false, source: 'gotrue', reason_code: 'gotrue_device_authenticator_ceremony_unavailable' },
+    { capability: 'mfa_offline_codes', available: false, source: 'gotrue', reason_code: 'gotrue_offline_code_store_unavailable' },
+    { capability: 'mfa_global_mandatory', available: false, source: 'gotrue', reason_code: 'gotrue_mfa_requirement_unavailable' },
+  ],
+};
 const security = {
   id: 'security', adminAuthMode: 'sso', adminAllowedEmails: ['admin@example.test'], adminAllowedDomains: [],
   rateLimitRpm: 300, rateLimitBurst: 50, bruteForceProtection: true, maxLoginAttempts: 10,
@@ -79,6 +108,8 @@ const fixtures = {
   submitOAuthConsent: { input: { params: authorizationParams, headers, body: { action: 'approve' } }, result: { redirect_url: 'https://client.example.test/callback?code=one' } },
   getAuthConfig: { input: {}, result: auth },
   updateAuthConfig: { input: { body: { enable_signup: false } }, result: auth },
+  getMfaConfig: { input: {}, result: mfaConfig },
+  updateMfaConfig: { input: { body: { policy: { mode: 'off' } } }, result: mfaConfig },
   getAuthConfigRuntimeConsistency: { input: {}, result: {
     checked_at: '2026-09-09T00:00:00Z', consistent: true,
     desired: { signups_enabled: true, enable_signup: true, disable_signup: null },
@@ -127,9 +158,9 @@ function routeContract(name: ConfigurationEndpointName) {
 }
 
 describe('configuration route contracts', () => {
-  test('inventories all 43 owned operations, including the hidden retired route', () => {
+  test('inventories all 45 owned operations, including the hidden retired route', () => {
     expect(Object.keys(configurationEndpoints).sort()).toEqual(Object.keys(fixtures).sort());
-    expect(Object.keys(serverConfigurationContracts)).toHaveLength(43);
+    expect(Object.keys(serverConfigurationContracts)).toHaveLength(45);
     expect(routeContract('getPublicCustomUi').hidden).toBe(true);
     expect(routeContract('getPublicCustomUi').retired).toBe(true);
   });

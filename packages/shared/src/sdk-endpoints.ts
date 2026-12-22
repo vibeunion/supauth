@@ -104,6 +104,8 @@ export const sdkEndpoints = {
   updateSignInExperienceLegal: endpoint('PUT', '/v1/sign-in-experience/legal', Type.Object({ body: LegalConfigSchema }), LegalConfigSchema, 'json'),
   getAuthConfig: endpoint('GET', '/v1/auth-config', Type.Object({  }), M.AuthConfigResponseSchema, 'json'),
   updateAuthConfig: endpoint('PATCH', '/v1/auth-config', Type.Object({ body: Type.Partial(M.AuthConfigResponseSchema) }), M.AuthConfigResponseSchema, 'json'),
+  getMfaConfig: endpoint('GET', '/v1/mfa-config', Type.Object({  }), M.MfaConfigResponseSchema, 'json'),
+  updateMfaConfig: endpoint('PATCH', '/v1/mfa-config', Type.Object({ body: M.UpdateMfaConfigInputSchema }), M.MfaConfigResponseSchema, 'json'),
   getCompatibilityReport: endpoint('GET', '/v1/compatibility/supabase', Type.Object({  }), Type.Object({ checks: Type.Array(CompatibilityCheckResultSchema), total: Type.Number(), passed: Type.Number() }), 'json'),
   listTenantConfigs: endpoint('GET', '/v1/tenant-config', Type.Object({ query: Type.Optional(Type.Object({ type: Type.Optional(Type.String()) })) }), M.ListResponseSchema(M.TenantConfigSchema), 'json'),
   getTenantConfig: endpoint('GET', '/v1/tenant-config/:type/:key', Type.Object({ params: Type.Object({ type: Type.String(), key: Type.String() }) }), M.TenantConfigSchema, 'json'),

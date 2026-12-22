@@ -126,6 +126,23 @@ export function getAuthConfigRuntimeConsistency(options = {}) {
 }
 
 /**
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"getMfaConfig">>}
+ */
+export function getMfaConfig(options = {}) {
+  return adminEndpointRequest(adminEndpoints.getMfaConfig, {  }, options);
+}
+
+/**
+ * @param {import("@supauth/shared").AdminEndpointInput<"updateMfaConfig">["body"]} data
+ * @param {import("../admin-api.js").AdminRequestOptions} [options]
+ * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"updateMfaConfig">>}
+ */
+export function updateMfaConfig(data, options = {}) {
+  return adminEndpointRequest(adminEndpoints.updateMfaConfig, { body: data }, options);
+}
+
+/**
  * @param {import("@supauth/shared").AdminEndpointInput<"updateAuthConfig">["body"]} data
  * @param {import("../admin-api.js").AdminRequestOptions} [options]
  * @returns {Promise<import("@supauth/shared").AdminEndpointResult<"updateAuthConfig">>}

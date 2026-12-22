@@ -662,6 +662,22 @@
     },
     {
       "method": "GET",
+      "path": "/v1/mfa-config",
+      "controller": "MfaConfigController",
+      "handler": "getRoot",
+      "permission": "security:read",
+      "auth": "permission"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/mfa-config",
+      "controller": "MfaConfigController",
+      "handler": "patchRoot",
+      "permission": "security:manage",
+      "auth": "permission"
+    },
+    {
+      "method": "GET",
       "path": "/v1/my-account/grants",
       "controller": "MyAccountController",
       "handler": "getGrants",

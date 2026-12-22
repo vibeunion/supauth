@@ -13,6 +13,15 @@ import { OAuthAuthorizationResultSchema, OAuthRedirectResultSchema, BuiltinOAuth
 import { LOGIN_EMAIL_DOMAIN_CONFIG, readLoginEmailDomain } from '../../../shared/src/login-email-domain.js';
 import { LEGAL_CONFIG, readLegalConfig } from '../../../shared/src/legal-config.js';
 import { ORG_MFA_POLICY_CONFIG_TYPE, readOrganizationMfaPolicy } from '../../../shared/src/org-mfa-policy.js';
+import {
+  MFA_FACTOR_AUTH_CONFIG_KEYS,
+  MFA_MAX_ENROLLED_FACTORS_LIMIT,
+  MFA_POLICY_CONFIG_KEY,
+  MFA_POLICY_CONFIG_TYPE,
+  MFA_UNSUPPORTED_CAPABILITY_REASONS,
+  buildPublicMfaConfig,
+  readMfaPolicy,
+} from '../../../shared/src/mfa-policy.js';
 import { SIGN_IN_THEME_CONFIG, readSignInThemeConfig, type SignInThemeConfig } from '../../../shared/src/theme-config.js';
 import type { PublicCaptchaConfig, PublicEnterpriseSsoDomain, PublicOrganizationBranding, PublicProfileField } from '../../../shared/src/core.js';
 import { getConfig } from '../config/index.js';
@@ -32,6 +41,26 @@ import {
 function adapter() {
   return getSupaCloudAdapter();
 }
+
+const MFA_AUTH_CONFIG_BOOLEAN_KEYS = [
+  MFA_FACTOR_AUTH_CONFIG_KEYS.totpEnroll,
+  MFA_FACTOR_AUTH_CONFIG_KEYS.totpVerify,
+  MFA_FACTOR_AUTH_CONFIG_KEYS.phoneEnroll,
+  MFA_FACTOR_AUTH_CONFIG_KEYS.phoneVerify,
+] as const;
+
+// GoTrue exposes no device authenticator ceremony contract here; reject attempts to enable it.
+const MFA_DEVICE_AUTHENTICATOR_UNSUPPORTED_FIELDS = [
+  'mfa_device_authenticator_enroll_enabled',
+  'mfa_device_authenticator_verify_enabled',
+] as const;
+
+const READ_BACK_EXACT_FIELDS = new Set<string>([
+  'password_min_length',
+  'password_required_characters',
+  MFA_FACTOR_AUTH_CONFIG_KEYS.maxEnrolledFactors,
+]);
+const READ_BACK_BOOLEAN_FIELDS = new Set<string>(MFA_AUTH_CONFIG_BOOLEAN_KEYS);
 
 export async function auditSignInExperience(eventType: string, resourceType: string, resourceId: string) {
   await auditRepo.logAudit({ eventType, resourceType, resourceId, actorType: 'admin' });
@@ -297,6 +326,10 @@ interface PublicSignInExperienceOptions {
   getOrganizationBranding?: (orgId: string) => Promise<unknown>;
   getOrganizationMfaRequired?: (orgId: string) => Promise<boolean>;
   getThemeConfig?: () => Promise<SignInThemeConfig>;
+  getMfaPolicy?: () => Promise<unknown>;
+  getEnterpriseSsoDomains?: () => Promise<PublicEnterpriseSsoDomain[]>;
+  getProfileFields?: () => Promise<PublicProfileField[]>;
+  getLegalConfig?: () => Promise<Record<string, unknown> | null>;
 }
 
 async function authoritativePublicPasswordPolicy(authConfig: unknown) {
@@ -327,6 +360,17 @@ async function publicLegalConfig() {
     return readLegalConfig(await tenantConfigRepo.getTenantConfig(type, key));
   } catch {
     return null;
+  }
+}
+
+async function publicMfaPolicy() {
+  try {
+    return readMfaPolicy(
+      await tenantConfigRepo.getTenantConfig(MFA_POLICY_CONFIG_TYPE, MFA_POLICY_CONFIG_KEY),
+    );
+  } catch {
+    // MFA policy is optional metadata; unreadable policy must fall back to off.
+    return readMfaPolicy(null);
   }
 }
 
@@ -541,17 +585,19 @@ export async function resolvePublicSignInExperience(
       return readOrganizationMfaPolicy(orgId, record).require_mfa;
     }))(normalizedOrgId).catch(() => false)
     : Promise.resolve(undefined);
+  const resolveMfaPolicy = (options.getMfaPolicy || publicMfaPolicy)().catch(() => readMfaPolicy(null));
 
   const resolveDependencies = () => Promise.all([
     getExperience(applicationId),
     (options.getConnectors || getEnabledConnectors)(),
     authConfigPromise,
-    publicEnterpriseSsoDomains(),
-    publicProfileFields(),
-    publicLegalConfig(),
+    (options.getEnterpriseSsoDomains || publicEnterpriseSsoDomains)(),
+    (options.getProfileFields || publicProfileFields)(),
+    (options.getLegalConfig || publicLegalConfig)(),
     (options.getThemeConfig || publicThemeConfig)(),
     resolveOrgBranding,
     resolveOrgMfa,
+    resolveMfaPolicy,
   ]);
   let resolved: Awaited<ReturnType<typeof resolveDependencies>>;
   try {
@@ -563,7 +609,7 @@ export async function resolvePublicSignInExperience(
     console.error(`[sign-in-experience] resolve dependencies failed ${JSON.stringify(detail)}`);
     throw error;
   }
-  const [experience, connectors, authConfig, enterpriseSsoDomains, profileFields, legal, theme, rawOrgBranding, orgMfaRequired] = resolved;
+  const [experience, connectors, authConfig, enterpriseSsoDomains, profileFields, legal, theme, rawOrgBranding, orgMfaRequired, mfaPolicy] = resolved;
   const [passwordPolicy, captcha] = await Promise.all([
     authoritativePublicPasswordPolicy(authConfig),
     publicCaptchaConfig(authConfig),
@@ -585,6 +631,7 @@ export async function resolvePublicSignInExperience(
     ...(legal ? { legal } : {}),
     ...(orgBranding ? { organization_branding: orgBranding } : {}),
     ...(typeof orgMfaRequired === 'boolean' ? { organization_mfa_required: orgMfaRequired } : {}),
+    mfa: buildPublicMfaConfig(authConfig, mfaPolicy),
   };
 }
 
@@ -718,14 +765,40 @@ export function authConfigPatch(body: unknown): Record<string, unknown> {
   )) {
     throw new ApiContractError(400, 'invalid_password_policy', 'password_required_characters cannot be represented exactly by GoTrue');
   }
+  for (const field of MFA_AUTH_CONFIG_BOOLEAN_KEYS) {
+    const value = requested[field];
+    if (value !== undefined && typeof value !== 'boolean') {
+      throw new ApiContractError(400, 'invalid_mfa_config', `${field} must be a boolean`);
+    }
+  }
+  const maximumFactors = requested[MFA_FACTOR_AUTH_CONFIG_KEYS.maxEnrolledFactors];
+  if (maximumFactors !== undefined && (
+    !Number.isInteger(maximumFactors)
+    || Number(maximumFactors) < 1
+    || Number(maximumFactors) > MFA_MAX_ENROLLED_FACTORS_LIMIT
+  )) {
+    throw new ApiContractError(400, 'invalid_mfa_config', 'mfa_max_enrolled_factors must be an integer from 1 to 20');
+  }
+  for (const field of MFA_DEVICE_AUTHENTICATOR_UNSUPPORTED_FIELDS) {
+    if (requested[field] !== undefined && requested[field] !== false) {
+      throw new ApiContractError(
+        501,
+        'capability_unavailable',
+        'This MFA factor requires a GoTrue device authenticator ceremony and cannot be configured here.',
+        { capability: 'mfa_device_authenticator', reason_code: MFA_UNSUPPORTED_CAPABILITY_REASONS.deviceAuthenticator },
+      );
+    }
+  }
   return requested;
 }
 
 export function assertAuthConfigReadBack(requested: Record<string, unknown>, runtime: unknown) {
   const runtimeRecord = runtime && typeof runtime === 'object' ? Object.fromEntries(Object.entries(runtime)) : {};
   const mismatched = Object.entries(requested)
-    .filter(([key]) => key === 'password_min_length' || key === 'password_required_characters')
-    .filter(([key, value]) => runtimeRecord[key] !== value)
+    .filter(([key]) => READ_BACK_EXACT_FIELDS.has(key) || READ_BACK_BOOLEAN_FIELDS.has(key))
+    .filter(([key, value]) => READ_BACK_BOOLEAN_FIELDS.has(key)
+      ? (runtimeRecord[key] === true) !== value
+      : runtimeRecord[key] !== value)
     .map(([key]) => key);
   if (mismatched.length > 0) {
     throw new ApiContractError(502, 'runtime_config_mismatch', 'GoTrue auth configuration read-back did not match the requested policy', {

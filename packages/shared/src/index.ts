@@ -11,6 +11,7 @@ export * from './legal-config.js';
 export * from './jwt-claims-policy.js';
 export * from './mcp-auth.js';
 export * from './org-mfa-policy.js';
+export * from './mfa-policy.js';
 export * from './theme-config.js';
 export * from './password-strength.js';
 export * from './security-headers-policy.js';

@@ -199,7 +199,12 @@ describe('default login email domain config', () => {
 
   test('still resolves sign-in when the optional domain lookup fails', async () => {
     expect((await app.handle(request({ enabled: true, value: { domain: 'company.test' } }))).status).toBe(200);
-    getTenantConfig.mockRejectedValueOnce(new Error('Tenant config temporarily unavailable'));
+    getTenantConfig.mockImplementation(async (configType: string, key: string) => {
+      if (configType === 'sign_in' && key === 'default_email_domain') {
+        throw new Error('Tenant config temporarily unavailable');
+      }
+      return tenantConfigs.get(`${configType}:${key}`) ?? null;
+    });
 
     const experience = await resolve();
     expect(experience).not.toHaveProperty('default_email_domain');
@@ -207,6 +212,9 @@ describe('default login email domain config', () => {
       sign_in_methods: ['password'],
       password_policy: { min_length: 8 },
     });
+    getTenantConfig.mockImplementation(async (configType: string, key: string) => (
+      tenantConfigs.get(`${configType}:${key}`) ?? null
+    ));
     expect(await resolve()).toHaveProperty('default_email_domain', 'company.test');
   });
 });

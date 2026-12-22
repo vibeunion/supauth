@@ -1118,6 +1118,17 @@
     },
     {
       "method": "GET",
+      "path": "/v1/mfa-config",
+      "module": "supauth-mfa-config",
+      "controller": "MfaConfigController",
+      "handler": "getRoot",
+      "permission": "security:read",
+      "requestSchemas": {},
+      "evidence": "src/routes/mfa-config.ts#getRoot",
+      "parse": "none"
+    },
+    {
+      "method": "GET",
       "path": "/v1/my-account/grants",
       "module": "supauth-my-account",
       "controller": "MyAccountController",
@@ -1996,6 +2007,17 @@
       "permission": "connectors:manage",
       "requestSchemas": {},
       "evidence": "src/routes/connectors.ts#patchByConnectorId",
+      "parse": "none"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/mfa-config",
+      "module": "supauth-mfa-config",
+      "controller": "MfaConfigController",
+      "handler": "patchRoot",
+      "permission": "security:manage",
+      "requestSchemas": {},
+      "evidence": "src/routes/mfa-config.ts#patchRoot",
       "parse": "none"
     },
     {
@@ -3244,6 +3266,8 @@
     "src/routes/hosted-pages.ts#getOauthAuthorize",
     "src/routes/hosted-pages.ts#getRobotsTxt",
     "src/routes/hosted-pages.ts#getRoot",
+    "src/routes/mfa-config.ts#getRoot",
+    "src/routes/mfa-config.ts#patchRoot",
     "src/routes/my-account.ts#deleteGrantsByClientId",
     "src/routes/my-account.ts#deleteIdentitiesByIdentityId",
     "src/routes/my-account.ts#getGrants",

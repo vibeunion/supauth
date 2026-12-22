@@ -26,6 +26,7 @@ import { organizationRoutes } from '../routes/organizations.js';
 import { roleRoutes } from '../routes/roles.js';
 import { sieRoutes } from '../routes/sign-in-experience.js';
 import { authConfigRoutes } from '../routes/sign-in-experience.js';
+import { mfaConfigRoutes } from '../routes/mfa-config.js';
 import { webhookRoutes } from '../routes/webhooks.js';
 import { auditRoutes } from '../routes/audit.js';
 import { compatibilityRoutes } from '../routes/compatibility.js';
@@ -75,6 +76,7 @@ export const httpOperationGroups = [
   roleRoutes,
   sieRoutes,
   authConfigRoutes,
+  mfaConfigRoutes,
   webhookRoutes,
   auditRoutes,
   compatibilityRoutes,

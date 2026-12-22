@@ -37,12 +37,13 @@ const {
 const { connectorRoutes } = await import('../routes/connectors.js');
 const { enterpriseSSORoutes } = await import('../routes/enterprise-sso.js');
 const { tenantConfigRoutes } = await import('../routes/tenant-config.js');
+const { mfaConfigRoutes } = await import('../routes/mfa-config.js');
 const { securityConfigRoutes } = await import('../routes/security-config.js');
 const { observabilityMiddleware } = await import('../middleware/index.js');
 const app = new Elysia().use(observabilityMiddleware)
   .use(operationTestPlugin(authConfigRoutes)).use(operationTestPlugin(publicOAuthRoutes)).use(operationTestPlugin(publicCustomUiRoutes)).use(operationTestPlugin(sieRoutes))
   .use(operationTestPlugin(publicSignInExperienceRoutes)).use(operationTestPlugin(publicConnectorRoutes)).use(operationTestPlugin(publicPhrasesRoutes))
-  .use(operationTestPlugin(connectorRoutes)).use(operationTestPlugin(enterpriseSSORoutes)).use(operationTestPlugin(tenantConfigRoutes)).use(operationTestPlugin(securityConfigRoutes));
+  .use(operationTestPlugin(connectorRoutes)).use(operationTestPlugin(enterpriseSSORoutes)).use(operationTestPlugin(tenantConfigRoutes)).use(operationTestPlugin(mfaConfigRoutes)).use(operationTestPlugin(securityConfigRoutes));
 const originalFetch = globalThis.fetch;
 
 beforeEach(() => {
@@ -67,7 +68,7 @@ describe('configuration routes enforce real execution boundaries', () => {
   test('matches the complete actual C-group router inventory to the executable contract map', () => {
     const registered = app.routes.map(route => `${route.method} ${route.path.replace(/\/$/, '')}`).sort();
     expect(registered).toEqual(Object.keys(serverConfigurationContracts).sort());
-    expect(registered).toHaveLength(43);
+    expect(registered).toHaveLength(45);
     for (const route of app.routes) {
       expect(route.hooks.detail?.['x-supauth-contract']).toBeDefined();
       expect(route.hooks.afterHandle?.length).toBeGreaterThan(0);

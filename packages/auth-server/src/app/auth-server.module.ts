@@ -26,6 +26,7 @@ import { OrganizationModule } from './features/organization.module.js';
 import { RoleModule } from './features/role.module.js';
 import { SieModule } from './features/sie.module.js';
 import { AuthConfigModule } from './features/auth-config.module.js';
+import { MfaConfigModule } from './features/mfa-config.module.js';
 import { WebhookModule } from './features/webhook.module.js';
 import { AuditModule } from './features/audit.module.js';
 import { CompatibilityModule } from './features/compatibility.module.js';
@@ -48,5 +49,5 @@ import { AccountProvisioningModule } from './features/account-provisioning.modul
 export const AuthServerModule = defineModule({
   name: 'supauth',
   tags: ['type:app', 'scope:supauth'],
-  imports: [AuthModule, HostedPageModule, PublicSignInExperienceModule, PublicOAuthModule, PublicConnectorModule, PublicPhrasesModule, PublicCustomUiModule, PublicAccountClaimModule, PublicAccountPasswordModule, PublicAccountModule, AuthHookModule, OauthSsoModule, PublicOauthSsoModule, StorageModule, HealthModule, RuntimeModule, AuthHookAdminModule, CapabilityModule, AnalyticsModule, ApplicationModule, ConnectorModule, ResourceModule, UserModule, OrganizationModule, RoleModule, SieModule, AuthConfigModule, WebhookModule, AuditModule, CompatibilityModule, SyncModule, AdminToolModule, ConsentModule, OrgTemplateModule, SecurityConfigModule, ProvisioningModule, EnterpriseSSOModule, PasskeyModule, ApiVersionModule, TenantConfigModule, TenantModule, MyAccountModule, RbacBridgeModule, RouteGateModule, AccountProvisioningModule],
+  imports: [AuthModule, HostedPageModule, PublicSignInExperienceModule, PublicOAuthModule, PublicConnectorModule, PublicPhrasesModule, PublicCustomUiModule, PublicAccountClaimModule, PublicAccountPasswordModule, PublicAccountModule, AuthHookModule, OauthSsoModule, PublicOauthSsoModule, StorageModule, HealthModule, RuntimeModule, AuthHookAdminModule, CapabilityModule, AnalyticsModule, ApplicationModule, ConnectorModule, ResourceModule, UserModule, OrganizationModule, RoleModule, SieModule, AuthConfigModule, MfaConfigModule, WebhookModule, AuditModule, CompatibilityModule, SyncModule, AdminToolModule, ConsentModule, OrgTemplateModule, SecurityConfigModule, ProvisioningModule, EnterpriseSSOModule, PasskeyModule, ApiVersionModule, TenantConfigModule, TenantModule, MyAccountModule, RbacBridgeModule, RouteGateModule, AccountProvisioningModule],
 });

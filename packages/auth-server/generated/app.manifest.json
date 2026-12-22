@@ -3,8 +3,8 @@
   "semantic": {
     "version": 1,
     "policyVersion": "semantic-governance-v1",
-    "hash": "6524c154ce4c7831a3a17754ec701de68c2367e4c51684df4c398e8efab253f5",
-    "nodeCount": 1045
+    "hash": "c9712905d9b3c91375e7ac275557588dfe1cbad64d0f697d9703376c8891f67c",
+    "nodeCount": 1053
   },
   "modules": [
     {
@@ -15,7 +15,7 @@
         "scope:supauth"
       ],
       "file": "auth-server.module.ts",
-      "line": 48,
+      "line": 49,
       "imports": [
         "supauth-auth",
         "supauth-hosted-page",
@@ -44,6 +44,7 @@
         "supauth-role",
         "supauth-sie",
         "supauth-auth-config",
+        "supauth-mfa-config",
         "supauth-webhook",
         "supauth-audit",
         "supauth-compatibility",
@@ -5408,6 +5409,135 @@
           ],
           "file": "features/hosted-page.module.ts",
           "importPath": "features/hosted-page.module"
+        }
+      ],
+      "commands": [],
+      "jobs": [],
+      "queries": [],
+      "exports": []
+    },
+    {
+      "name": "supauth-mfa-config",
+      "className": "MfaConfigModule",
+      "tags": [
+        "type:feature",
+        "scope:supauth-mfa-config"
+      ],
+      "file": "features/mfa-config.module.ts",
+      "line": 56,
+      "imports": [],
+      "providers": [
+        {
+          "token": "MfaConfigPatchRootAction",
+          "tokenKind": "class",
+          "kind": "class",
+          "useClass": "MfaConfigPatchRootAction",
+          "scope": "application",
+          "deps": [],
+          "exported": false,
+          "file": "features/mfa-config.module.ts",
+          "line": 59,
+          "importPath": "features/mfa-config.module"
+        }
+      ],
+      "controllers": [
+        {
+          "className": "MfaConfigController",
+          "path": "/v1/mfa-config",
+          "scope": "application",
+          "deps": [
+            "MfaConfigPatchRootAction"
+          ],
+          "dependencyOptions": [
+            {
+              "optional": false,
+              "self": false,
+              "skipSelf": false,
+              "host": false
+            }
+          ],
+          "routes": [
+            {
+              "method": "GET",
+              "path": "/",
+              "handler": "getRoot",
+              "nativeResponse": true,
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "permission": "security:read",
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/mfa-config.ts#getRoot"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
+            },
+            {
+              "method": "PATCH",
+              "path": "/",
+              "handler": "patchRoot",
+              "nativeResponse": true,
+              "handlerParams": [
+                {
+                  "name": "ctx",
+                  "kind": "context"
+                }
+              ],
+              "permission": "security:manage",
+              "parse": "none",
+              "contract": {
+                "body": "domain",
+                "response": "native-json",
+                "evidence": "src/routes/mfa-config.ts#patchRoot"
+              },
+              "effect": {
+                "required": true,
+                "retry": "none",
+                "dependencies": [],
+                "errors": [
+                  {
+                    "tag": "RouteFailure",
+                    "code": "internal_error",
+                    "status": 500
+                  }
+                ]
+              },
+              "aspects": [
+                {
+                  "file": "admin-aspect.ts",
+                  "name": "adminHttpAspect",
+                  "expression": "adminHttpAspect",
+                  "importPath": "admin-aspect"
+                }
+              ]
+            }
+          ],
+          "file": "features/mfa-config.module.ts",
+          "importPath": "features/mfa-config.module"
         }
       ],
       "commands": [],
@@ -14578,8 +14708,8 @@
     "semantic": {
       "version": 1,
       "policyVersion": "semantic-governance-v1",
-      "hash": "6524c154ce4c7831a3a17754ec701de68c2367e4c51684df4c398e8efab253f5",
-      "nodeCount": 1045
+      "hash": "c9712905d9b3c91375e7ac275557588dfe1cbad64d0f697d9703376c8891f67c",
+      "nodeCount": 1053
     },
     "host": {
       "adapter": "bun-native",
@@ -25881,6 +26011,161 @@
         "aspects": []
       },
       {
+        "name": "supauth-mfa-config",
+        "className": "MfaConfigModule",
+        "tags": [
+          "scope:supauth-mfa-config",
+          "type:feature"
+        ],
+        "imports": [],
+        "providers": [
+          {
+            "token": "MfaConfigPatchRootAction",
+            "kind": "class",
+            "scope": "application",
+            "deps": [],
+            "dependencyOptions": [],
+            "optionalDeps": [],
+            "selfDeps": [],
+            "skipSelfDeps": [],
+            "hostDeps": [],
+            "multi": false,
+            "exported": false,
+            "lifecycle": {
+              "init": false,
+              "destroy": false
+            }
+          }
+        ],
+        "providerEdges": [
+          {
+            "from": "MfaConfigController",
+            "to": "MfaConfigPatchRootAction",
+            "relation": "local"
+          }
+        ],
+        "scopes": {
+          "application": [
+            "MfaConfigPatchRootAction",
+            "MfaConfigController"
+          ],
+          "request": [],
+          "job": []
+        },
+        "lifecycle": {
+          "initialize": [],
+          "destroy": [],
+          "requestDestroy": [],
+          "jobDestroy": []
+        },
+        "plugin": {
+          "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+          "name": "supacloud:supauth-mfa-config",
+          "lifecycle": [
+            "onError",
+            "derive",
+            "onAfterResponse"
+          ],
+          "macros": [],
+          "routeCount": 2
+        },
+        "routes": [
+          {
+            "method": "GET",
+            "path": "/v1/mfa-config",
+            "controller": "MfaConfigController",
+            "handler": "getRoot",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "permission": "security:read",
+            "auth": "permission",
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-mfa-config",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          },
+          {
+            "method": "PATCH",
+            "path": "/v1/mfa-config",
+            "controller": "MfaConfigController",
+            "handler": "patchRoot",
+            "scope": "application",
+            "executor": "route",
+            "effect": {
+              "required": true,
+              "retry": "none",
+              "dependencies": [],
+              "errors": [
+                {
+                  "tag": "RouteFailure",
+                  "code": "internal_error",
+                  "status": 500
+                }
+              ]
+            },
+            "invoker": "pipeline",
+            "stages": [
+              "route.aspect[0]:adminHttpAspect",
+              "handler"
+            ],
+            "permission": "security:manage",
+            "auth": "permission",
+            "guards": [],
+            "canMatch": [],
+            "canDeactivate": [],
+            "resolvers": [],
+            "aspects": [
+              "adminHttpAspect"
+            ],
+            "plugin": {
+              "conditions": "Host options and HTTP policies may add hooks or select the pipeline at startup",
+              "name": "supacloud:supauth-mfa-config",
+              "registration": "registerRoutes",
+              "lifecycle": [
+                "onError",
+                "derive",
+                "onAfterResponse"
+              ],
+              "macros": []
+            }
+          }
+        ],
+        "commands": [],
+        "jobs": [],
+        "aspects": []
+      },
+      {
         "name": "supauth-webhook",
         "className": "WebhookModule",
         "tags": [
@@ -31583,6 +31868,7 @@
           "supauth-enterprise-sso",
           "supauth-health",
           "supauth-hosted-page",
+          "supauth-mfa-config",
           "supauth-my-account",
           "supauth-oauth-sso",
           "supauth-org-template",

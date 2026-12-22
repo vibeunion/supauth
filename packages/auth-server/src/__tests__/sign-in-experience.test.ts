@@ -299,8 +299,16 @@ describe('Sign-in experience repository — module structure', () => {
       },
     ];
 
+    const publicDependencyStubs = {
+      getEnterpriseSsoDomains: async () => [],
+      getProfileFields: async () => [],
+      getLegalConfig: async () => null,
+      getThemeConfig: async () => ({ mode: 'light' as const }),
+      getMfaPolicy: async () => null,
+    };
     for (const policyCase of cases) {
       const resolved = await resolvePublicSignInExperience('app-one', {
+        ...publicDependencyStubs,
         getExperience: async () => ({
           branding: { page_title: 'Test Auth' },
           password_policy: { min_length: 6 },
@@ -312,6 +320,99 @@ describe('Sign-in experience repository — module structure', () => {
       expect(resolved.password_policy).toEqual(policyCase.expected);
       expect(resolved.sign_up_enabled).toBe(true);
     }
+  });
+
+  it('exposes non-sensitive MFA policy metadata on the public sign-in experience', async () => {
+    const routes = await import('../routes/sign-in-experience.js');
+    const { resolvePublicSignInExperience } = routes;
+    const baseOptions = {
+      getExperience: async () => ({ sign_up_enabled: true }),
+      getConnectors: async () => [],
+      getEnterpriseSsoDomains: async () => [],
+      getProfileFields: async () => [],
+      getLegalConfig: async () => null,
+      getThemeConfig: async () => ({ mode: 'light' as const }),
+      getAuthConfig: async () => ({
+        password_min_length: 8,
+        password_required_characters: GOTRUE_PASSWORD_CHARACTER_POLICIES.none,
+        mfa_totp_enroll_enabled: true,
+        mfa_totp_verify_enabled: true,
+      }),
+    };
+
+    const offResolved = await resolvePublicSignInExperience(undefined, {
+      ...baseOptions,
+      getAuthConfig: async () => ({
+        password_min_length: 8,
+        password_required_characters: GOTRUE_PASSWORD_CHARACTER_POLICIES.none,
+      }),
+    });
+    expect(offResolved.mfa).toEqual({
+      policy_mode: 'off',
+      prompt_trigger: 'sign_in_only',
+      prompt_cooldown_days: 7,
+      totp_enroll_enabled: false,
+      totp_verify_enabled: false,
+      phone_enroll_enabled: false,
+      phone_verify_enabled: false,
+      max_enrolled_factors: 10,
+    });
+
+    const promptResolved = await resolvePublicSignInExperience(undefined, {
+      ...baseOptions,
+      getMfaPolicy: async () => ({ mode: 'prompt_only', updated_at: null }),
+    });
+    expect(promptResolved.mfa).toEqual({
+      policy_mode: 'prompt_only',
+      prompt_trigger: 'sign_in_only',
+      prompt_cooldown_days: 7,
+      totp_enroll_enabled: true,
+      totp_verify_enabled: true,
+      phone_enroll_enabled: false,
+      phone_verify_enabled: false,
+      max_enrolled_factors: 10,
+    });
+
+    const promptSettingsResolved = await resolvePublicSignInExperience(undefined, {
+      ...baseOptions,
+      getAuthConfig: async () => ({
+        password_min_length: 8,
+        password_required_characters: GOTRUE_PASSWORD_CHARACTER_POLICIES.none,
+        mfa_phone_enroll_enabled: true,
+        mfa_phone_verify_enabled: true,
+        mfa_max_enrolled_factors: 4,
+      }),
+      getMfaPolicy: async () => ({
+        mode: 'prompt_only',
+        prompt_trigger: 'sign_in_and_sign_up',
+        prompt_cooldown_days: 0,
+        updated_at: null,
+      }),
+    });
+    expect(promptSettingsResolved.mfa).toMatchObject({
+      policy_mode: 'prompt_only',
+      prompt_trigger: 'sign_in_and_sign_up',
+      prompt_cooldown_days: 0,
+      phone_enroll_enabled: true,
+      phone_verify_enabled: true,
+      max_enrolled_factors: 4,
+    });
+
+    const fallbackResolved = await resolvePublicSignInExperience(undefined, {
+      ...baseOptions,
+      getMfaPolicy: async () => { throw new Error('policy store unavailable'); },
+    });
+    expect(fallbackResolved.mfa?.policy_mode).toBe('off');
+
+    const orgResolved = await resolvePublicSignInExperience('app-one', {
+      ...baseOptions,
+      organizationId: 'org-one',
+      getOrganizationMfaRequired: async () => true,
+      getOrganizationBranding: async () => null,
+      getMfaPolicy: async () => ({ mode: 'organization_required', updated_at: null }),
+    });
+    expect(orgResolved.organization_mfa_required).toBe(true);
+    expect(orgResolved.mfa).toMatchObject({ policy_mode: 'organization_required' });
   });
 
   it('fails public resolve closed when GoTrue password policy is unavailable or invalid', async () => {

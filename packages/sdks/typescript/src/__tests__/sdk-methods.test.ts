@@ -58,7 +58,7 @@ describe('SupaOAuthClient — all public methods exist', () => {
     'listRolePermissions', 'createRolePermission', 'deleteRolePermission',
     'assignRole', 'listRoleAssignments', 'revokeRole', 'getOrgRoleAssignments',
     'getSignInExperience', 'resolveSignInExperience', 'resolvePublicSignInExperience', 'getPublicPhrases', 'updateSignInExperience',
-    'getAuthConfig', 'updateAuthConfig',
+    'getAuthConfig', 'updateAuthConfig', 'getMfaConfig', 'updateMfaConfig',
     'getCompatibilityReport',
     'listTenantConfigs', 'getTenantConfig', 'upsertTenantConfig', 'deleteTenantConfig',
     'checkTenantDomain',

@@ -461,8 +461,8 @@ export const zhCN = {
     "GoTrue 负责 TOTP 注册、发起挑战、验证、移除因子、会话认证等级和会话签发。",
   "mfa.method": "MFA 验证方式",
   "mfa.factorLimitHint": "GoTrue 允许单个用户注册的最大认证因子数。",
-  "mfa.loadedVerifiedFactors": "当前载入用户的已验证 TOTP 因子",
-  "mfa.loadedUsersWithVerifiedTotp": "当前载入且已验证 TOTP 的用户",
+  "mfa.loadedVerifiedFactors": "当前载入用户的已验证 TOTP / 手机因子",
+  "mfa.loadedUsersWithVerifiedMfa": "当前载入且已验证 MFA 的用户",
   "mfa.loadedUserLimitHint": "统计范围为当前载入的一页，最多 100 个用户。",
   "mfa.aalCapabilityHint":
     "已验证的 TOTP 因子使用户具备 AAL2 能力，但真实 AAL 属于每个 GoTrue 令牌/会话，不能从用户列表推断。",
@@ -473,6 +473,69 @@ export const zhCN = {
   "mfa.supabaseBoundary":
     "GoTrue 继续负责因子的注册与验证，并签发 aal/session_id claims；SupaOAuth 不创建平行因子库或第二套会话。",
   "mfa.manageUserFactors": "按用户管理已注册因子",
+  "mfa.factors.title": "认证因子",
+  "mfa.factors.description":
+    "因子开关写入 GoTrue 认证配置并通过回读验证；所有开关默认关闭。",
+  "mfa.factors.totp.title": "身份验证器（TOTP）",
+  "mfa.factors.totp.description":
+    "通过 GoTrue MFA 因子完成基于时间的一次性验证码注册与验证。",
+  "mfa.factors.phone.title": "短信 / 手机",
+  "mfa.factors.phone.description": "通过 GoTrue 完成手机因子注册与验证。",
+  "mfa.factors.phone.requiresSms": "SMS MFA 需要先在 GoTrue 配置短信服务商。",
+  "mfa.factors.enroll": "允许注册",
+  "mfa.factors.verify": "允许登录验证",
+  "mfa.factors.verifyRequiresEnroll": "关闭注册时会自动关闭验证。",
+  "mfa.capability.available": "可用",
+  "mfa.capability.unavailable": "不可用",
+  "mfa.capability.reasonCode": "原因码：{code}",
+  "mfa.capability.deviceAuthenticator.title": "设备验证器",
+  "mfa.capability.deviceAuthenticator.description":
+    "当前运行时 GoTrue 未提供设备验证器认证仪式契约，该能力 fail-closed 且不可配置。",
+  "mfa.capability.offlineCodes.title": "离线验证码",
+  "mfa.capability.offlineCodes.description":
+    "SupaOAuth 不保存离线验证码或第二套恢复存储，GoTrue 也没有权威离线验证码 API。",
+  "mfa.policy.title": "触发与提示策略",
+  "mfa.policy.description":
+    "面向托管体验声明的策略；默认关闭，保持现有登录行为不变。",
+  "mfa.policy.mode": "策略模式",
+  "mfa.policy.off": "关闭（默认）",
+  "mfa.policy.off.description":
+    "不进行 MFA 提示。启用因子开关后用户仍可自行注册并验证因子。",
+  "mfa.policy.user_controlled": "用户自主控制",
+  "mfa.policy.user_controlled.description":
+    "仅对已注册已验证因子的用户进行提示，并允许其在账户中心管理。",
+  "mfa.policy.prompt_only": "仅提示",
+  "mfa.policy.prompt_only.description":
+    "在托管登录时提示符合条件的用户注册或验证，但不强制 AAL2。",
+  "mfa.policy.promptTrigger": "提示时机",
+  "mfa.policy.promptTrigger.sign_in_only": "仅登录时",
+  "mfa.policy.promptTrigger.sign_in_and_sign_up": "登录与注册时",
+  "mfa.policy.promptTriggerHint": "选择托管 MFA 提示仅在登录时出现，还是在注册时也出现。",
+  "mfa.policy.promptCooldownDays": "提示冷却天数",
+  "mfa.policy.promptCooldownDaysHint":
+    "设置为 0 表示无论上次提示时间如何，每次登录都会提示。",
+  "mfa.policy.organization_required": "组织强制",
+  "mfa.policy.organization_required.description":
+    "对组织 MFA 策略要求 MFA 的组织成员，托管登录要求 AAL2。",
+  "mfa.policy.boundaryTitle": "执行边界",
+  "mfa.policy.boundary":
+    "SupaOAuth 只记录该策略并在托管页面提示；应用必须通过校验 JWT 的 aal claim 执行 MFA，GoTrue 没有全局强制开关。",
+  "mfa.policy.manageOrganizations": "管理组织 MFA 要求",
+  "mfa.runtime.title": "安全态势",
+  "mfa.runtime.description":
+    "只读运行时状态；环境变量开关与组织策略不在此表单中管理。",
+  "mfa.runtime.orgsRequiringMfa": "要求 MFA 的组织数量",
+  "mfa.runtime.adminSsoRequireAal2": "ADMIN_SSO_REQUIRE_AAL2",
+  "mfa.runtime.adminSsoRequireAal2Hint":
+    "管理员 SSO 要求 AAL2 会话，默认关闭。",
+  "mfa.runtime.enabled": "已启用",
+  "mfa.runtime.disabled": "已关闭",
+  "mfa.accountCenter.title": "账户中心与因子上限",
+  "mfa.accountCenter.description":
+    "控制账户中心的自助 MFA 模块以及 GoTrue 单用户因子容量。",
+  "mfa.accountCenter.mfaModule": "启用自助 MFA 模块",
+  "mfa.accountCenter.mfaModuleHint":
+    "在账户中心展示 TOTP 注册与因子解绑入口，默认关闭。",
   "application.authMethod": "令牌端点认证方式",
   "application.authMethod.none": "无客户端认证",
   "application.authMethod.unknown": "认证方式",

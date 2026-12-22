@@ -5,6 +5,7 @@ import { JsonObjectSchema, JsonValueSchema, StringKeySchema, Type, type Static, 
 import { LoginEmailDomainSchema } from './login-email-domain.js';
 import { LegalConfigSchema } from './legal-config.js';
 import { SignInThemeConfigSchema, SignInThemeModeSchema } from './theme-config.js';
+import { PublicMfaConfigSchema } from './mfa-policy.js';
 
 export { SignInThemeConfigSchema, SignInThemeModeSchema };
 export type { SignInThemeConfig, SignInThemeMode } from './theme-config.js';
@@ -242,6 +243,7 @@ export const PublicEffectiveSignInExperienceSchema = Type.Composite([
     legal: Type.Optional(LegalConfigSchema),
     organization_branding: Type.Optional(PublicOrganizationBrandingSchema),
     organization_mfa_required: Type.Optional(Type.Boolean()),
+    mfa: Type.Optional(PublicMfaConfigSchema),
     theme: Type.Optional(SignInThemeConfigSchema),
   }),
 ]);

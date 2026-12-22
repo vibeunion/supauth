@@ -29,6 +29,32 @@ export const appExperience = { application_id: 'client-one', enabled: true, bran
 export const provider = { id: 'google', name: 'Google', type: 'social', enabled: true, provider_enabled: true, runtime_kind: 'builtin_oauth', configuration_required: false };
 export const factory = { id: 'factory-one', factoryId: 'oidc', name: 'OIDC', protocol: 'oidc', category: 'enterprise_sso', configSchema: {}, enabled: true };
 export const authConfig = { enable_signup: true, enable_confirmations: true, external_anonymous_users_enabled: false, jwt_expiry: 3600, password_min_length: 12, mfa_max_enrolled_factors: 10 };
+export const mfaConfig = {
+  factors: {
+    totp: { enroll_enabled: false, verify_enabled: false },
+    phone: { enroll_enabled: false, verify_enabled: false },
+    device_authenticator: { available: false, enroll_enabled: false, verify_enabled: false, reason_code: 'gotrue_device_authenticator_ceremony_unavailable' },
+    offline_codes: { available: false, reason_code: 'gotrue_offline_code_store_unavailable' },
+  },
+  max_enrolled_factors: 10,
+  policy: {
+    mode: 'off',
+    prompt_trigger: 'sign_in_only',
+    prompt_cooldown_days: 7,
+    enforcement: 'hosted_prompt_only',
+    enforced_by: 'application_aal_claim',
+    updated_at: now,
+  },
+  account_center: { mfa_enabled: false },
+  runtime_status: { admin_sso_require_aal2: false, organizations_requiring_mfa_count: 0 },
+  capabilities: [
+    { capability: 'mfa_totp', available: true, source: 'gotrue', reason_code: null },
+    { capability: 'mfa_phone', available: true, source: 'gotrue', reason_code: null },
+    { capability: 'mfa_device_authenticator', available: false, source: 'gotrue', reason_code: 'gotrue_device_authenticator_ceremony_unavailable' },
+    { capability: 'mfa_offline_codes', available: false, source: 'gotrue', reason_code: 'gotrue_offline_code_store_unavailable' },
+    { capability: 'mfa_global_mandatory', available: false, source: 'gotrue', reason_code: 'gotrue_mfa_requirement_unavailable' },
+  ],
+} satisfies SdkEndpointResult<'getMfaConfig'>;
 export const config = { id: 'config-one', configType: 'domain', key: 'login', value: { hostname: 'login.example.test' }, enabled: true };
 export const hook = { hook_name: 'custom-access-token', registered: true, verified: true, protocol: 'standard-webhooks-v1', version: '2.196.0', reason_code: null } as const;
 export const tenantMember = { id: 'collaborator-one', project_ref: 'project-one', principal_id: 'principal-one', email: 'admin@example.test', role: 'admin', status: 'active', scope: 'project', capabilities: ['tenant.members:read'], created_at: now, updated_at: now } satisfies SdkEndpointResult<'updateTenantMember'>;
@@ -84,9 +110,23 @@ export const responses = {
   listRoles: list(role), createRole: role, getRole: role, updateRole: role, deleteRole: undefined,
   listRolePermissions: list(permission), createRolePermission: permission, deleteRolePermission: undefined,
   assignRole: assignment, listRoleAssignments: list(assignment), revokeRole: undefined, getOrgRoleAssignments: list(assignment),
-  getSignInExperience: experience, resolveSignInExperience: experience, resolvePublicSignInExperience: { ...experience, connectors: [{ id: 'google', name: 'Google', type: 'social' }] },
+  getSignInExperience: experience, resolveSignInExperience: experience, resolvePublicSignInExperience: {
+    ...experience,
+    connectors: [{ id: 'google', name: 'Google', type: 'social' }],
+    mfa: {
+      policy_mode: 'off',
+      prompt_trigger: 'sign_in_only',
+      prompt_cooldown_days: 7,
+      totp_enroll_enabled: false,
+      totp_verify_enabled: false,
+      phone_enroll_enabled: false,
+      phone_verify_enabled: false,
+      max_enrolled_factors: 10,
+    },
+  },
   getPublicPhrases: { language_tag: 'zh-CN', phrases: { welcome: 'Welcome' } }, updateSignInExperience: experience,
   getAuthConfig: authConfig, updateAuthConfig: authConfig,
+  getMfaConfig: mfaConfig, updateMfaConfig: mfaConfig,
   getCompatibilityReport: { checks: [{ check_id: 'runtime', status: 'pass', message: 'Supported' }], total: 1, passed: 1 },
   listTenantConfigs: list(config), getTenantConfig: config, upsertTenantConfig: config, deleteTenantConfig: config,
   checkTenantDomain: { domain: 'login.example.test', status: 'unknown', checked_at: now, error: 'upstream unavailable' },
@@ -151,6 +191,7 @@ export const bodies = {
   updateOrganizationBranding: branding, createRole: { name: 'Reader' }, updateRole: { name: 'Reader' },
   createRolePermission: { name: 'documents.read' }, assignRole: { user_id: 'user-one' },
   updateSignInExperience: { sign_up_enabled: true }, updateAuthConfig: { enable_signup: true },
+  updateMfaConfig: { policy: { mode: 'user_controlled' } },
   upsertTenantConfig: { value: { hostname: 'login.example.test' }, enabled: true },
   updateTenantMember: { role: 'admin' }, createTenantInvitation: { email: 'admin@example.test', role: 'viewer' },
   createWebhook: { url: 'https://events.example.test/hook', events: ['user.created'] }, updateWebhook: { enabled: true },

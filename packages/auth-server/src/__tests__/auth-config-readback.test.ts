@@ -60,6 +60,14 @@ function passwordPolicyRequest(
   });
 }
 
+function patchRequest(body: Record<string, unknown>) {
+  return new Request('http://localhost/v1/auth-config/', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
 describe('GoTrue auth configuration write-back consistency', () => {
   beforeEach(() => {
     updateAuthConfig.mockClear();
@@ -151,6 +159,62 @@ describe('GoTrue auth configuration write-back consistency', () => {
     expect(await response.json()).toMatchObject({ error: { code: 'invalid_upstream_response' } });
     expect(updateAuthConfig).toHaveBeenCalledTimes(1);
     expect(getAuthConfig).toHaveBeenCalledTimes(1);
+    expect(logAudit).not.toHaveBeenCalled();
+  });
+
+  test('rejects malformed MFA switches and factor limits before writing', async () => {
+    const nonBoolean = await app.handle(patchRequest({ mfa_totp_enroll_enabled: 'yes' }));
+    expect(nonBoolean.status).toBe(400);
+    expect(await nonBoolean.json()).toMatchObject({ error: { code: 'invalid_mfa_config' } });
+
+    const outOfRange = await app.handle(patchRequest({ mfa_max_enrolled_factors: 21 }));
+    expect(outOfRange.status).toBe(400);
+    expect(await outOfRange.json()).toMatchObject({ error: { code: 'invalid_mfa_config' } });
+
+    expect(updateAuthConfig).not.toHaveBeenCalled();
+    expect(logAudit).not.toHaveBeenCalled();
+  });
+
+  test('fails closed when requesting unsupported passkey MFA switches', async () => {
+    const response = await app.handle(patchRequest({ mfa_device_authenticator_enroll_enabled: true }));
+    expect(response.status).toBe(501);
+    expect(await response.json()).toMatchObject({
+      error: {
+        code: 'capability_unavailable',
+        details: { capability: 'mfa_device_authenticator', reason_code: 'gotrue_device_authenticator_ceremony_unavailable' },
+      },
+    });
+    expect(updateAuthConfig).not.toHaveBeenCalled();
+    expect(logAudit).not.toHaveBeenCalled();
+  });
+
+  test('verifies GoTrue MFA switch read-back and treats absent flags as disabled', async () => {
+    getAuthConfig.mockImplementation(async () => ({
+      ...completeAuthConfig,
+      password_min_length: 12,
+      password_required_characters: '',
+      mfa_totp_enroll_enabled: true,
+    }));
+    const accepted = await app.handle(patchRequest({ mfa_totp_enroll_enabled: true }));
+    expect(accepted.status).toBe(200);
+    expect(await accepted.json()).toMatchObject({ mfa_totp_enroll_enabled: true });
+
+    const disabled = await app.handle(patchRequest({ mfa_phone_enroll_enabled: false }));
+    expect(disabled.status).toBe(200);
+    expect(logAudit).toHaveBeenCalledTimes(2);
+  });
+
+  test('fails closed when GoTrue drops a requested MFA switch', async () => {
+    getAuthConfig.mockImplementation(async () => ({
+      ...completeAuthConfig,
+      password_min_length: 12,
+      password_required_characters: '',
+    }));
+    const response = await app.handle(patchRequest({ mfa_totp_enroll_enabled: true }));
+    expect(response.status).toBe(502);
+    expect(await response.json()).toMatchObject({
+      error: { code: 'runtime_config_mismatch', details: { fields: ['mfa_totp_enroll_enabled'] } },
+    });
     expect(logAudit).not.toHaveBeenCalled();
   });
 });

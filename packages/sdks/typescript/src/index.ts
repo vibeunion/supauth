@@ -433,6 +433,14 @@ export class SupaOAuthClient extends SupaOAuthBaseClient {
     return this.endpointJson(sdkEndpoints.updateAuthConfig, { body: data });
   }
 
+  getMfaConfig() {
+    return this.endpointJson(sdkEndpoints.getMfaConfig, {  });
+  }
+
+  updateMfaConfig(data: SdkEndpointInput<'updateMfaConfig'>['body']) {
+    return this.endpointJson(sdkEndpoints.updateMfaConfig, { body: data });
+  }
+
   getCompatibilityReport() {
     return this.endpointJson(sdkEndpoints.getCompatibilityReport, {  });
   }

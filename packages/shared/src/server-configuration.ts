@@ -161,6 +161,8 @@ export const configurationEndpoints = {
   },
   getAuthConfig: sdkEndpoints.getAuthConfig,
   updateAuthConfig: sdkEndpoints.updateAuthConfig,
+  getMfaConfig: sdkEndpoints.getMfaConfig,
+  updateMfaConfig: sdkEndpoints.updateMfaConfig,
   getAuthConfigRuntimeConsistency: adminEndpoints.getAuthConfigRuntimeConsistency,
   listTenantConfigs: sdkEndpoints.listTenantConfigs,
   getTenantConfig: sdkEndpoints.getTenantConfig,

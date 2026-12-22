@@ -3,6 +3,7 @@ import { CursorResponseSchema } from './core.js';
 export { JsonObjectSchema, JsonValueSchema } from './schema.js';
 import { ApplicationSchema, CreateApplicationInputSchema, ApiResourceSchema, CreateResourceInputSchema, ScopeSchema, ConnectorSchema, OrganizationSchema, OrganizationMemberSchema, RoleSchema, PermissionSchema, SignInExperienceSchema, ApplicationSignInExperienceSchema, EffectiveSignInExperienceSchema, PublicEffectiveSignInExperienceSchema, PublicPhraseBundleSchema, AuditLogEntrySchema, WebhookSchema, CapabilitiesResponseSchema, CompatibilityCheckResultSchema } from './core.js';
 import { LOGIN_EMAIL_DOMAIN_CONFIG, LoginEmailDomainConfigSchema } from './login-email-domain.js';
+import { MfaPolicyConfigSchema } from './mfa-policy.js';
 
 export const ListResponseSchema = <S extends TSchema>(item: S) => Type.Object({ items: Type.Array(item), total: Type.Number(), page: Type.Optional(Type.Number()), limit: Type.Optional(Type.Number()) });
 export const CursorListResponseSchema = CursorResponseSchema;
@@ -132,6 +133,7 @@ export const tenantConfigurationValues = {
   sms_template: Type.Object({ content: configString, template: configString }),
   domain: Type.Object({ domain: configString, hostname: configString, status: configString }),
   [LOGIN_EMAIL_DOMAIN_CONFIG.type]: LoginEmailDomainConfigSchema,
+  mfa_policy: MfaPolicyConfigSchema,
   phrase: Type.Record(StringKeySchema, Type.String()),
   profile_field: Type.Object({
     name: configString, label: configString, type: configString, required: configBoolean,
@@ -571,6 +573,26 @@ export {
   type OrganizationMfaPolicy,
   type UpdateOrganizationMfaPolicyInput,
 } from './org-mfa-policy.js';
+export {
+  MfaConfigResponseSchema,
+  MfaPolicyConfigSchema,
+  MfaPolicyModeSchema,
+  MfaPolicySchema,
+  MfaPromptTriggerSchema,
+  MfaRuntimeStatusSchema,
+  PublicMfaConfigSchema,
+  UpdateMfaConfigInputSchema,
+  UpdateMfaPolicyInputSchema,
+  type MfaConfigResponse,
+  type MfaPolicy,
+  type MfaPolicyConfig,
+  type MfaPolicyMode,
+  type MfaPromptTrigger,
+  type MfaRuntimeStatus,
+  type PublicMfaConfig,
+  type UpdateMfaConfigInput,
+  type UpdateMfaPolicyInput,
+} from './mfa-policy.js';
 export {
   SignInThemeConfigSchema,
   SignInThemeModeSchema,

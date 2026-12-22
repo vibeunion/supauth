@@ -83,7 +83,7 @@ describe('SupaCloud built-in declarative route permissions', () => {
       }
     }
 
-    expect(protectedCount).toBe(215);
+    expect(protectedCount).toBe(217);
     const boundInManifest = RoutePermissions.filter((entry) => entry.permission !== undefined);
     expect(boundInManifest.length).toBe(protectedCount);
   });
@@ -132,6 +132,6 @@ describe('SupaCloud built-in declarative route permissions', () => {
       }
     }
 
-    expect(checked).toBe(112);
+    expect(checked).toBe(113);
   });
 });

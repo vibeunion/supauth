@@ -18,6 +18,7 @@ import { ConsentController, ConsentDeleteRootAction, ConsentPostDecisionAction }
 import { EnterpriseSSOController, EnterpriseSSODeleteByIdAction, EnterpriseSSOPostRootAction, EnterpriseSSOPutByIdAction } from "../src/app/features/enterprise-sso.module";
 import { HealthController } from "../src/app/features/health.module";
 import { HostedPageController } from "../src/app/features/hosted-page.module";
+import { MfaConfigController, MfaConfigPatchRootAction } from "../src/app/features/mfa-config.module";
 import { MyAccountController, MyAccountDeleteGrantsByClientIdAction, MyAccountDeleteIdentitiesByIdentityIdAction, MyAccountPatchProfileAction, MyAccountPostSessionsBySessionIdRevokeAction } from "../src/app/features/my-account.module";
 import { OauthSsoController } from "../src/app/features/oauth-sso.module";
 import { OrgTemplateController, OrgTemplateDeleteByTemplateIdAction, OrgTemplatePostByTemplateIdInstantiateAction, OrgTemplatePostRootAction, OrgTemplatePutByTemplateIdAction } from "../src/app/features/org-template.module";
@@ -490,6 +491,7 @@ export type CompiledApplicationModule = Omit<CompiledModule, "name" | "createSer
   | { name: "supauth-role"; createServices: typeof createSupauthRoleServices }
   | { name: "supauth-sie"; createServices: typeof createSupauthSieServices }
   | { name: "supauth-auth-config"; createServices: typeof createSupauthAuthConfigServices }
+  | { name: "supauth-mfa-config"; createServices: typeof createSupauthMfaConfigServices }
   | { name: "supauth-webhook"; createServices: typeof createSupauthWebhookServices }
   | { name: "supauth-audit"; createServices: typeof createSupauthAuditServices }
   | { name: "supauth-compatibility"; createServices: typeof createSupauthCompatibilityServices }
@@ -1814,6 +1816,34 @@ export function createCompiledModules(): CompiledApplicationModule[] {
       jobs: [],
     },
     {
+      name: "supauth-mfa-config" as const,
+      createServices: createSupauthMfaConfigServices,
+      controllers: [
+      {
+        path: "/v1/mfa-config",
+        serviceKey: "mfaConfigController",
+        scope: "application",
+        routes: [{ method: "GET", path: "/", handler: "getRoot", effect: {"required":true,"retry":"none","dependencies":[],"errors":[{"tag":"RouteFailure","code":"internal_error","status":500}]}, permission: "security:read", auth: "permission", aspects: [adminHttpAspect], aspectPipeline: async (context, next, observe) => {
+        context = Object.freeze({ ...context });
+        const step1 = () => Promise.resolve().then(next);
+        const step0 = () => compiledAspectStep(context, step1, (step1) => observeCompiledAspect(observe, "aspect[0]:adminHttpAspect", () => adminHttpAspect(context, step1)));
+        return await step0();
+      }, inputFields: ["context"], invoker: (ctrl: unknown, req: { params?: Record<string, unknown>; query?: Record<string, unknown>; body?: unknown; headers?: Record<string, unknown>; cookie?: Record<string, unknown>; context?: unknown }) => { if (!isRecord(ctrl)) throw new TypeError("Route controller is not an object"); const handler = ctrl["getRoot"]; if (!isFunction(handler)) throw new TypeError("Route handler getRoot is not callable"); return handler.call(ctrl, (req.context ?? req)); }, executionMode: "pipeline", contract: {"body":"domain","response":"native-json","evidence":"src/routes/mfa-config.ts#getRoot"}, parse: "none", nativeResponse: true }, { method: "PATCH", path: "/", handler: "patchRoot", effect: {"required":true,"retry":"none","dependencies":[],"errors":[{"tag":"RouteFailure","code":"internal_error","status":500}]}, permission: "security:manage", auth: "permission", aspects: [adminHttpAspect], aspectPipeline: async (context, next, observe) => {
+        context = Object.freeze({ ...context });
+        const step1 = () => Promise.resolve().then(next);
+        const step0 = () => compiledAspectStep(context, step1, (step1) => observeCompiledAspect(observe, "aspect[0]:adminHttpAspect", () => adminHttpAspect(context, step1)));
+        return await step0();
+      }, inputFields: ["context"], invoker: (ctrl: unknown, req: { params?: Record<string, unknown>; query?: Record<string, unknown>; body?: unknown; headers?: Record<string, unknown>; cookie?: Record<string, unknown>; context?: unknown }) => { if (!isRecord(ctrl)) throw new TypeError("Route controller is not an object"); const handler = ctrl["patchRoot"]; if (!isFunction(handler)) throw new TypeError("Route handler patchRoot is not callable"); return handler.call(ctrl, (req.context ?? req)); }, executionMode: "pipeline", contract: {"body":"domain","response":"native-json","evidence":"src/routes/mfa-config.ts#patchRoot"}, parse: "none", nativeResponse: true }],
+      }
+    ],
+      registerRoutes(register) {
+        register(this.controllers[0]!, this.controllers[0]!.routes[0]!, "/v1/mfa-config");
+        register(this.controllers[0]!, this.controllers[0]!.routes[1]!, "/v1/mfa-config");
+      },
+      commands: [],
+      jobs: [],
+    },
+    {
       name: "supauth-webhook" as const,
       createServices: createSupauthWebhookServices,
       controllers: [
@@ -2931,6 +2961,14 @@ function createSupauthAuthConfigServices(
   const authConfigPatchRootAction = new AuthConfigPatchRootAction();
   const authConfigController = new AuthConfigController(authConfigPatchRootAction);
   return retainPlatformDependencies({ authConfigPatchRootAction, authConfigController }, deps);
+}
+function createSupauthMfaConfigServices(
+  deps: Record<string, unknown>,
+  imported: Record<string, Record<string, unknown>>,
+) {
+  const mfaConfigPatchRootAction = new MfaConfigPatchRootAction();
+  const mfaConfigController = new MfaConfigController(mfaConfigPatchRootAction);
+  return retainPlatformDependencies({ mfaConfigPatchRootAction, mfaConfigController }, deps);
 }
 function createSupauthWebhookServices(
   deps: Record<string, unknown>,

@@ -477,8 +477,8 @@ export const en = {
   "mfa.method": "MFA method",
   "mfa.factorLimitHint":
     "Maximum number of factors that GoTrue allows one user to enroll.",
-  "mfa.loadedVerifiedFactors": "Verified TOTP factors in loaded users",
-  "mfa.loadedUsersWithVerifiedTotp": "Loaded users with verified TOTP",
+  "mfa.loadedVerifiedFactors": "Verified TOTP / Phone factors in loaded users",
+  "mfa.loadedUsersWithVerifiedMfa": "Loaded users with verified MFA",
   "mfa.loadedUserLimitHint": "Statistics cover the current page of up to 100 users.",
   "mfa.aalCapabilityHint":
     "A verified TOTP factor enables AAL2, but the actual AAL belongs to each GoTrue token/session and is not inferred from this user list.",
@@ -489,6 +489,73 @@ export const en = {
   "mfa.supabaseBoundary":
     "GoTrue continues to enroll and verify factors and to issue aal/session_id claims. SupaOAuth does not create a parallel factor store or session.",
   "mfa.manageUserFactors": "Manage enrolled factors by user",
+  "mfa.factors.title": "Authentication factors",
+  "mfa.factors.description":
+    "Factor switches are stored in GoTrue auth configuration and verified by read-back. Every switch defaults to off.",
+  "mfa.factors.totp.title": "Authenticator app (TOTP)",
+  "mfa.factors.totp.description":
+    "Time-based one-time codes enrolled and verified through GoTrue MFA factors.",
+  "mfa.factors.phone.title": "SMS / Phone",
+  "mfa.factors.phone.description":
+    "Phone factor enrollment and verification through GoTrue.",
+  "mfa.factors.phone.requiresSms":
+    "SMS MFA requires an SMS provider configured in GoTrue.",
+  "mfa.factors.enroll": "Allow enrollment",
+  "mfa.factors.verify": "Allow sign-in verification",
+  "mfa.factors.verifyRequiresEnroll":
+    "Disabling enrollment also disables verification.",
+  "mfa.capability.available": "Available",
+  "mfa.capability.unavailable": "Unavailable",
+  "mfa.capability.reasonCode": "Reason code: {code}",
+  "mfa.capability.deviceAuthenticator.title": "Device authenticator",
+  "mfa.capability.deviceAuthenticator.description":
+    "GoTrue does not expose a device authenticator ceremony contract in this runtime; this capability is fail-closed and cannot be configured.",
+  "mfa.capability.offlineCodes.title": "Offline codes",
+  "mfa.capability.offlineCodes.description":
+    "SupaOAuth does not store offline codes or a second recovery store; GoTrue has no authoritative offline-code API.",
+  "mfa.policy.title": "Trigger and prompt policy",
+  "mfa.policy.description":
+    "Declared policy for managed hosted experiences. Defaults to off so existing sign-in behavior is unchanged.",
+  "mfa.policy.mode": "Policy mode",
+  "mfa.policy.off": "Off (default)",
+  "mfa.policy.off.description":
+    "No MFA prompting. Users may still enroll and verify factors themselves when factor switches are enabled.",
+  "mfa.policy.user_controlled": "User controlled",
+  "mfa.policy.user_controlled.description":
+    "Prompts only users who already enrolled a verified factor and lets them manage it in Account Center.",
+  "mfa.policy.prompt_only": "Prompt only",
+  "mfa.policy.prompt_only.description":
+    "Prompts eligible users to enroll or verify during hosted sign-in without requiring AAL2.",
+  "mfa.policy.promptTrigger": "Prompt trigger",
+  "mfa.policy.promptTrigger.sign_in_only": "Sign-in only",
+  "mfa.policy.promptTrigger.sign_in_and_sign_up": "Sign-in and sign-up",
+  "mfa.policy.promptTriggerHint":
+    "Choose whether the hosted MFA prompt appears only during sign-in or also during sign-up.",
+  "mfa.policy.promptCooldownDays": "Prompt cooldown (days)",
+  "mfa.policy.promptCooldownDaysHint":
+    "Use 0 to prompt on every sign-in regardless of when the user was last prompted.",
+  "mfa.policy.organization_required": "Organization required",
+  "mfa.policy.organization_required.description":
+    "Hosted sign-in requires AAL2 for members of organizations whose organization MFA policy requires MFA.",
+  "mfa.policy.boundaryTitle": "Enforcement boundary",
+  "mfa.policy.boundary":
+    "SupaOAuth only records this policy and prompts in hosted pages. Applications must enforce MFA by checking the JWT aal claim; GoTrue has no global mandatory switch.",
+  "mfa.policy.manageOrganizations": "Manage organization MFA requirements",
+  "mfa.runtime.title": "Security posture",
+  "mfa.runtime.description":
+    "Read-only runtime status. Environment switches and organization policies are managed outside this form.",
+  "mfa.runtime.orgsRequiringMfa": "Organizations requiring MFA",
+  "mfa.runtime.adminSsoRequireAal2": "ADMIN_SSO_REQUIRE_AAL2",
+  "mfa.runtime.adminSsoRequireAal2Hint":
+    "Requires an AAL2 administrator session for admin SSO. Defaults to disabled.",
+  "mfa.runtime.enabled": "Enabled",
+  "mfa.runtime.disabled": "Disabled",
+  "mfa.accountCenter.title": "Account Center and factor limit",
+  "mfa.accountCenter.description":
+    "Control the self-service MFA module in Account Center and the GoTrue factor capacity per user.",
+  "mfa.accountCenter.mfaModule": "Enable the self-service MFA module",
+  "mfa.accountCenter.mfaModuleHint":
+    "Shows TOTP enrollment and factor removal in Account Center. Defaults to off.",
   "application.authMethod": "Token endpoint authentication method",
   "application.authMethod.none": "No client authentication",
   "application.authMethod.unknown": "Authentication method",
