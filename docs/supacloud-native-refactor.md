@@ -419,6 +419,26 @@ decoded by the shared domain schemas. This upgrade does not make every handler
 input/output automatically inferred from the framework-generated manifest.
 The manifest records delegated domain ownership, not a second schema authority.
 
+### Latest Upgrade (2026-12-22)
+
+- SupaCloud packages upgraded to `@supacloud/compiler@0.92.2`,
+  `@supacloud/js@0.56.0`, `@supacloud/app@0.55.0`, `@supacloud/db@0.42.2`,
+  `@supacloud/db-zenstack@0.9.1`, `@supacloud/elysia@0.60.2`,
+  `@supacloud/model-tooling@0.4.0`, `@supacloud/app-svelte@0.15.0`,
+  `@supacloud/contracts@0.19.0`, and `@supacloud/query@0.12.0`.
+- The adapter tuple is aligned to Elysia `2.0.0-rc.9`, Effect `4.2.1`,
+  and TypeBox `1.4.9`; the regenerated application factories now emit
+  `bun-native` direct invokers and are consumed by the Elysia adapter.
+- `elysia@2.0.0-rc.9` keeps the strict declaration patch and additionally
+  requires a static `typebox/type` mapping for its new
+  `typebox-type-require.mjs` fallback in `scripts/build-supauth-function.ts`,
+  so the Edge Runtime bundle verification rejects no `createRequire` call.
+- SVAdmin packages upgraded to `@svadmin/core@0.92.2`, `@svadmin/ui@0.152.0`,
+  `@svadmin/sso@0.14.6`, and `@svadmin/sveltekit@0.15.4`.
+- Generated artifacts must be regenerated with `SUPACLOUD_OFFLINE=1` in
+  environments without Management API context; committed checks still run
+  `app:compile:check --strict` without remote access.
+
 ## Release Boundary
 
 The local artifact and installed-app verifier are part of the release gate.

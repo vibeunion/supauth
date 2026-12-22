@@ -46,6 +46,26 @@ const build = await Bun.build({
         });
       },
     },
+    {
+      // Elysia 2.0.0-rc.9 新增 typebox-type-require.mjs 使用 syncRequire；
+      // 编译器 Edge 插件尚未覆盖该文件，这里静态映射 typebox/type 以避免 Edge Runtime 拒绝 createRequire。
+      name: 'supauth-elysia-sync-require-static',
+      setup(builder) {
+        builder.onLoad(
+          { filter: /[\\/]elysia[\\/]dist[\\/]type[\\/]typebox-type-require\.mjs$/u },
+          async (args) => {
+            const source = await Bun.file(args.path).text();
+            const loaderImport = /^import \{ syncRequire \} from "\.\/sync-require\.mjs";$/mu;
+            const loaderCall = 'syncRequire(import.meta.url)';
+            if (!loaderImport.test(source) || source.split(loaderCall).length !== 2) return undefined;
+            const rewritten = source
+              .replace(loaderImport, 'import * as __supacloudTypeboxType from "typebox/type";')
+              .replace(loaderCall, '((specifier) => ({ "typebox/type": __supacloudTypeboxType })[specifier])');
+            return { contents: rewritten, loader: 'js', resolveDir: dirname(args.path) };
+          },
+        );
+      },
+    },
     ...createEdgeRuntimePlugins({
       fileTypeMode: 'memory-only',
       baseDir: authServerDir,

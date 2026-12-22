@@ -42,7 +42,8 @@ test('generated application has no inferred leaks and rejects the original array
   expect(inspect(originalArrays).map(issue => issue.code)).toEqual(Array.from({ length: 5 }, () => 'any_binding'));
   const originalInvokers = source.replaceAll('if (!isFunction(handler))', 'if (typeof handler !== "function")');
   const invocationIssues = inspect(originalInvokers);
-  expect(invocationIssues).toHaveLength(285);
+  // 0.92.2 编译器为路由同时生成 invoker 与 directInvoker，共 349 处处理器守卫。
+  expect(invocationIssues).toHaveLength(349);
   // TypeScript 6 infers the unguarded handler result as a direct `any` return.
   expect(invocationIssues.every(issue => issue.code === 'any_return')).toBe(true);
 }, 60_000);

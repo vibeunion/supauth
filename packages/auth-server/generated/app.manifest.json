@@ -3,7 +3,7 @@
   "semantic": {
     "version": 1,
     "policyVersion": "semantic-governance-v1",
-    "hash": "43dd3c68a6f69064c0da235cf696287258d3a82dd28fa8d8cab866cee5ffce11",
+    "hash": "6524c154ce4c7831a3a17754ec701de68c2367e4c51684df4c398e8efab253f5",
     "nodeCount": 1045
   },
   "modules": [
@@ -14578,12 +14578,12 @@
     "semantic": {
       "version": 1,
       "policyVersion": "semantic-governance-v1",
-      "hash": "43dd3c68a6f69064c0da235cf696287258d3a82dd28fa8d8cab866cee5ffce11",
+      "hash": "6524c154ce4c7831a3a17754ec701de68c2367e4c51684df4c398e8efab253f5",
       "nodeCount": 1045
     },
     "host": {
-      "adapter": "elysia",
-      "api": "2.x",
+      "adapter": "bun-native",
+      "api": "1.5",
       "reflection": false,
       "proxy": false
     },
@@ -14670,8 +14670,7 @@
           "name": "supacloud:supauth-auth",
           "lifecycle": [
             "onError",
-            "derive",
-            "onAfterResponse"
+            "derive"
           ],
           "macros": [],
           "routeCount": 4
@@ -14696,7 +14695,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -14712,8 +14711,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -14737,7 +14735,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -14753,8 +14751,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -14778,7 +14775,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -14794,8 +14791,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -14819,7 +14815,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -14835,8 +14831,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -14874,8 +14869,7 @@
           "name": "supacloud:supauth-hosted-page",
           "lifecycle": [
             "onError",
-            "derive",
-            "onAfterResponse"
+            "derive"
           ],
           "macros": [],
           "routeCount": 24
@@ -14900,7 +14894,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -14916,8 +14910,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -14941,7 +14934,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -14957,8 +14950,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -14982,7 +14974,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -14998,8 +14990,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15023,7 +15014,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15039,8 +15030,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15064,7 +15054,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15080,8 +15070,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15105,7 +15094,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15121,8 +15110,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15146,7 +15134,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15162,8 +15150,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15187,7 +15174,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15203,8 +15190,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15228,7 +15214,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15244,8 +15230,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15269,7 +15254,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15285,8 +15270,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15310,7 +15294,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15326,8 +15310,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15351,7 +15334,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15367,8 +15350,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15392,7 +15374,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15408,8 +15390,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15433,7 +15414,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15449,8 +15430,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15474,7 +15454,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15490,8 +15470,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15515,7 +15494,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15531,8 +15510,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15556,7 +15534,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15572,8 +15550,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15597,7 +15574,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15613,8 +15590,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15638,7 +15614,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15654,8 +15630,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15679,7 +15654,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15695,8 +15670,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15720,7 +15694,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15736,8 +15710,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15761,7 +15734,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15777,8 +15750,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15802,7 +15774,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15818,8 +15790,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15843,7 +15814,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15859,8 +15830,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15898,8 +15868,7 @@
           "name": "supacloud:supauth-public-sign-in-experience",
           "lifecycle": [
             "onError",
-            "derive",
-            "onAfterResponse"
+            "derive"
           ],
           "macros": [],
           "routeCount": 1
@@ -15924,7 +15893,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -15940,8 +15909,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -15979,8 +15947,7 @@
           "name": "supacloud:supauth-public-oauth",
           "lifecycle": [
             "onError",
-            "derive",
-            "onAfterResponse"
+            "derive"
           ],
           "macros": [],
           "routeCount": 2
@@ -16005,7 +15972,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16021,8 +15988,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16046,7 +16012,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16062,8 +16028,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16101,8 +16066,7 @@
           "name": "supacloud:supauth-public-connector",
           "lifecycle": [
             "onError",
-            "derive",
-            "onAfterResponse"
+            "derive"
           ],
           "macros": [],
           "routeCount": 1
@@ -16127,7 +16091,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16143,8 +16107,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16182,8 +16145,7 @@
           "name": "supacloud:supauth-public-phrases",
           "lifecycle": [
             "onError",
-            "derive",
-            "onAfterResponse"
+            "derive"
           ],
           "macros": [],
           "routeCount": 1
@@ -16208,7 +16170,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16224,8 +16186,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16263,8 +16224,7 @@
           "name": "supacloud:supauth-public-custom-ui",
           "lifecycle": [
             "onError",
-            "derive",
-            "onAfterResponse"
+            "derive"
           ],
           "macros": [],
           "routeCount": 1
@@ -16289,7 +16249,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16305,8 +16265,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16344,8 +16303,7 @@
           "name": "supacloud:supauth-public-account-claim",
           "lifecycle": [
             "onError",
-            "derive",
-            "onAfterResponse"
+            "derive"
           ],
           "macros": [],
           "routeCount": 2
@@ -16370,7 +16328,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16386,8 +16344,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16411,7 +16368,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16427,8 +16384,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16466,8 +16422,7 @@
           "name": "supacloud:supauth-public-account-password",
           "lifecycle": [
             "onError",
-            "derive",
-            "onAfterResponse"
+            "derive"
           ],
           "macros": [],
           "routeCount": 1
@@ -16492,7 +16447,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16508,8 +16463,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16547,8 +16501,7 @@
           "name": "supacloud:supauth-public-account",
           "lifecycle": [
             "onError",
-            "derive",
-            "onAfterResponse"
+            "derive"
           ],
           "macros": [],
           "routeCount": 22
@@ -16573,7 +16526,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16589,8 +16542,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16614,7 +16566,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16630,8 +16582,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16655,7 +16606,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16671,8 +16622,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16696,7 +16646,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16712,8 +16662,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16737,7 +16686,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16753,8 +16702,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16778,7 +16726,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16794,8 +16742,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16819,7 +16766,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16835,8 +16782,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16860,7 +16806,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16876,8 +16822,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16901,7 +16846,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16917,8 +16862,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16942,7 +16886,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16958,8 +16902,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -16983,7 +16926,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -16999,8 +16942,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17024,7 +16966,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17040,8 +16982,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17065,7 +17006,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17081,8 +17022,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17106,7 +17046,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17122,8 +17062,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17147,7 +17086,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17163,8 +17102,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17188,7 +17126,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17204,8 +17142,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17229,7 +17166,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17245,8 +17182,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17270,7 +17206,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17286,8 +17222,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17311,7 +17246,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17327,8 +17262,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17352,7 +17286,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17368,8 +17302,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17393,7 +17326,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17409,8 +17342,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17434,7 +17366,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17450,8 +17382,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17489,8 +17420,7 @@
           "name": "supacloud:supauth-auth-hook",
           "lifecycle": [
             "onError",
-            "derive",
-            "onAfterResponse"
+            "derive"
           ],
           "macros": [],
           "routeCount": 2
@@ -17515,7 +17445,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17531,8 +17461,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17556,7 +17485,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17572,8 +17501,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17611,8 +17539,7 @@
           "name": "supacloud:supauth-oauth-sso",
           "lifecycle": [
             "onError",
-            "derive",
-            "onAfterResponse"
+            "derive"
           ],
           "macros": [],
           "routeCount": 1
@@ -17637,7 +17564,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17653,8 +17580,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -17692,8 +17618,7 @@
           "name": "supacloud:supauth-public-oauth-sso",
           "lifecycle": [
             "onError",
-            "derive",
-            "onAfterResponse"
+            "derive"
           ],
           "macros": [],
           "routeCount": 1
@@ -17718,7 +17643,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],
@@ -17734,8 +17659,7 @@
               "registration": "registerRoutes",
               "lifecycle": [
                 "onError",
-                "derive",
-                "onAfterResponse"
+                "derive"
               ],
               "macros": []
             }
@@ -23389,7 +23313,7 @@
                 }
               ]
             },
-            "invoker": "pipeline",
+            "invoker": "direct",
             "stages": [
               "handler"
             ],

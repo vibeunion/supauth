@@ -1,16 +1,16 @@
 diff --git a/dist/base.d.ts b/dist/base.d.ts
-index 8d70e1cfa17225b757394c521d1ded6fe312dc0a..11cee3cea4b3616bef725e735b8b346b3fb3ee5c 100644
+index 7c06b80..f2d6aee 100644
 --- a/dist/base.d.ts
 +++ b/dist/base.d.ts
-@@ -12,6 +12,7 @@ import { RouteTable } from "./route-table.js";
- import { Generation } from "./generation.js";
+@@ -11,6 +11,7 @@ import { AddRoute, AddWSRoute, AfterHandler, AfterResponseHandler, AnyErrorConst
+ import { RouteErrorHooks } from "./handler/utils.js";
  import Memoirist from "memoirist";
  import { TRef, TSchema } from "typebox";
 +import type { MacroContextField } from "./types.js";
-
+ 
  //#region src/base.d.ts
  type AnyElysia = Elysia<any, any, any, any, any, any, any, any>;
-@@ -473,20 +474,20 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
+@@ -472,20 +473,20 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
    } & MacroOptionContext<Metadata['macroFn'], Schema, GuardHookSingleton<Singleton, Ephemeral, Volatile, {
      derive: {};
    }>>): Elysia<BasePath, Scope, Singleton, Definitions, Metadata, Routes, Ephemeral, {
@@ -37,7 +37,7 @@ index 8d70e1cfa17225b757394c521d1ded6fe312dc0a..11cee3cea4b3616bef725e735b8b346b
    }>;
    guard<const Input extends Metadata['macro'] & InputSchema<keyof Definitions['typebox'] & string>, const Schema extends MergeSchema<UnwrapRoute<Input, Definitions['typebox'], BasePath>, MergeSchema<Volatile['schema'], MergeSchema<Ephemeral['schema'], Metadata['schema']>>> & Metadata['schemas'] & Ephemeral['schemas'] & Volatile['schemas'], const MacroContext extends ({} extends Metadata['macroFn'] ? {} : MacroToContext<Metadata['macroFn'], Input, Definitions['typebox']>), const BeforeHandle extends MaybeArray<OptionalHandler<Schema, GuardHookSingleton<Singleton, Ephemeral, Volatile, MacroContext>>>, const AfterHandle extends MaybeArray<AfterHandler<Schema, GuardHookSingleton<Singleton, Ephemeral, Volatile, MacroContext>>>, const ErrorHandle extends MaybeArray<ErrorHandler<Definitions['error'], Schema, GuardHookSingleton<Singleton, Ephemeral, Volatile, MacroContext>>>, const NewElysia extends AnyElysia, const Derive extends MaybeArray<ResolveHandler<Schema, GuardHookSingleton<Singleton, Ephemeral, Volatile, MacroContext>>>>(hook: GuardLocalHook<Input, Schema & MacroContext, GuardHookSingleton<Singleton, Ephemeral, Volatile, MacroContext>, keyof Metadata['parser'], BeforeHandle, AfterHandle, ErrorHandle, 'merge', Derive> & {
      schema: 'merge';
-@@ -495,28 +496,28 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
+@@ -494,28 +495,28 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
    }>>, run: (group: Elysia<BasePath, Scope, {
      decorator: Singleton['decorator'];
      store: Singleton['store'];
@@ -72,7 +72,7 @@ index 8d70e1cfa17225b757394c521d1ded6fe312dc0a..11cee3cea4b3616bef725e735b8b346b
    }, {}, {
      derive: Ephemeral['derive'];
      schema: {};
-@@ -535,40 +536,40 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
+@@ -534,40 +535,40 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
    } & MacroOptionContext<Metadata['macroFn'], Schema, GuardHookSingleton<Singleton, Ephemeral, Volatile, {
      derive: {};
    }>>): Elysia<BasePath, Scope, Singleton, Definitions, Metadata, Routes, Ephemeral, {
@@ -125,7 +125,7 @@ index 8d70e1cfa17225b757394c521d1ded6fe312dc0a..11cee3cea4b3616bef725e735b8b346b
    }, Volatile>;
    guard<const Input extends Metadata['macro'] & InputSchema<keyof Definitions['typebox'] & string>, const Schema extends MergeSchema<UnwrapRoute<Input, Definitions['typebox'], BasePath>, MergeSchema<Volatile['schema'], MergeSchema<Ephemeral['schema'], Metadata['schema']>>> & Metadata['schemas'] & Ephemeral['schemas'] & Volatile['schemas'], const MacroContext extends ({} extends Metadata['macroFn'] ? {} : MacroToContext<Metadata['macroFn'], Input, Definitions['typebox']>), const BeforeHandle extends MaybeArray<OptionalHandler<Schema, GuardHookSingleton<Singleton, Ephemeral, Volatile, MacroContext>>>, const AfterHandle extends MaybeArray<AfterHandler<Schema, GuardHookSingleton<Singleton, Ephemeral, Volatile, MacroContext>>>, const ErrorHandle extends MaybeArray<ErrorHandler<Definitions['error'], Schema, GuardHookSingleton<Singleton, Ephemeral, Volatile, MacroContext>>>, const Derive extends MaybeArray<ResolveHandler<Schema, GuardHookSingleton<Singleton, Ephemeral, Volatile, MacroContext>>>>(scope: 'global', hook: GuardLocalHook<Input, Schema & MacroContext, GuardHookSingleton<Singleton, Ephemeral, Volatile, MacroContext>, keyof Metadata['parser'], BeforeHandle, AfterHandle, ErrorHandle, 'merge', Derive> & {
      schema: 'merge';
-@@ -577,28 +578,28 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
+@@ -576,28 +577,28 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
    }>>): Elysia<BasePath, Scope, {
      decorator: Singleton['decorator'];
      store: Singleton['store'];
@@ -160,7 +160,7 @@ index 8d70e1cfa17225b757394c521d1ded6fe312dc0a..11cee3cea4b3616bef725e735b8b346b
    }, Routes, Ephemeral, Volatile>;
    group<const Prefix extends string, const NewElysia extends AnyElysia>(prefix: Prefix, run: (group: Elysia<Prefix extends '' ? BasePath : JoinPath<BasePath, Prefix>, Scope, Singleton, Definitions, {
      schema: MergeSchema<UnwrapRoute<{}, Definitions['typebox']>, Metadata['schema']>;
-@@ -615,28 +616,28 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
+@@ -614,28 +615,28 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
    }>>, run: (group: Elysia<JoinPath<BasePath, Prefix>, Scope, {
      decorator: Singleton['decorator'];
      store: Singleton['store'];
@@ -195,7 +195,7 @@ index 8d70e1cfa17225b757394c521d1ded6fe312dc0a..11cee3cea4b3616bef725e735b8b346b
    }, {}, {
      derive: Ephemeral['derive'];
      schema: {};
-@@ -822,7 +823,7 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
+@@ -821,7 +822,7 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
      error: Definitions['error'];
    }, Metadata, Routes, Ephemeral, Volatile>;
    model<const NewType extends Record<string, AnySchema>>(mapper: (decorators: Definitions['typebox'] extends infer Models ? { [Name in keyof Models]: Models[Name] extends TSchema ? TRef<Name & string> : Models[Name] } : {}) => NewType): Elysia<BasePath, Scope, Singleton, {
@@ -204,7 +204,7 @@ index 8d70e1cfa17225b757394c521d1ded6fe312dc0a..11cee3cea4b3616bef725e735b8b346b
      error: Definitions['error'];
    }, Metadata, Routes, Ephemeral, Volatile>;
    /**
-@@ -1021,17 +1022,17 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
+@@ -1020,17 +1021,17 @@ declare class Elysia<const in out BasePath extends string = '', const in out Sco
     * Requires `.use(websocket())` from `elysia/websocket`.
     */
    ws<const Path extends string, const Input extends Metadata['macro'] & InputSchema<keyof Definitions['typebox'] & string>, const Schema extends IntersectIfObjectSchema<MergeSchema<UnwrapRoute<Input, Definitions['typebox'], JoinPath<BasePath, Path>>, MergeSchema<Volatile['schema'], MergeSchema<Ephemeral['schema'], Metadata['schema']>>, '', undefined extends Input['params'] ? true : false>, MergeScopedSchemas<Metadata['schemas'], Ephemeral['schemas'], Volatile['schemas']>>, const MacroContext extends ({} extends Metadata['macroFn'] ? {} : MacroToContext<Metadata['macroFn'], Input, Definitions['typebox']>), const Handler extends WSMessageHandler<Schema & MacroContext, Singleton & {
@@ -227,19 +227,10 @@ index 8d70e1cfa17225b757394c521d1ded6fe312dc0a..11cee3cea4b3616bef725e735b8b346b
      derive: {};
    }>>, handler: Handler): AddWSRoute<BasePath, Scope, Singleton, Definitions, Metadata, Routes, Ephemeral, Volatile, Path, Schema, MacroContext, WSHandlerResponse<Handler>, Input['error'], Input['beforeHandle']>;
 diff --git a/dist/error.d.ts b/dist/error.d.ts
-index f41f075aae2571e5073a9a52ff2af820f12e9f1d..7440b22349cd2689760b70f0c7e67a9a7245bcaa 100644
+index ce48851..11a8ca7 100644
 --- a/dist/error.d.ts
 +++ b/dist/error.d.ts
-@@ -16,7 +16,7 @@ declare class ElysiaError<Status extends number = number, Response extends strin
-    * resolves to `<typeBase>/<code>` once {@link HTTPError.typeBase} is set.
-    * Defined on the prototype below
-    */
--  type?: string;
-+  type?: string | undefined;
-   constructor(message: string, cause?: Error);
-   toResponse(headers?: Record<string, any>): globalThis.Response;
- }
-@@ -232,10 +232,10 @@ declare function problem<const Code extends number | keyof StatusMap, const P ex
+@@ -245,10 +245,10 @@ declare function problem<const Code extends number | keyof StatusMap, const P ex
   */
  declare function problem<const P extends Problem>(detail: P): ElysiaStatus<ProblemStatus<P>, ProblemResponseBody<ProblemStatus<P>, P>>;
  type CheckExcessProps<T, U> = 0 extends 1 & T ? T : U extends U ? Exclude<keyof T, keyof U> extends never ? T : { [K in keyof U]: U[K] } & { [K in Exclude<keyof T, keyof U>]: never } : never;
@@ -253,13 +244,23 @@ index f41f075aae2571e5073a9a52ff2af820f12e9f1d..7440b22349cd2689760b70f0c7e67a9a
  /**
   * Class returned by {@link HTTPError.id}
   */
+diff --git a/dist/handler/utils.d.ts b/dist/handler/utils.d.ts
+index d219d01..b814fab 100644
+--- a/dist/handler/utils.d.ts
++++ b/dist/handler/utils.d.ts
+@@ -1,4 +1,4 @@
+-import { Response as Response$1 } from "../node_modules/undici-types/fetch.js";
++import { Response as Response$1 } from "undici-types/fetch.js";
+ import { Context } from "../context.js";
+ import { MaybePromise } from "../types.js";
+ import { AnyElysia } from "../base.js";
 diff --git a/dist/type/elysia/array-string.d.ts b/dist/type/elysia/array-string.d.ts
-index 8781a68432e78f2528c5353ee501ab3b4bf3f991..5a5cfac7cc1926ea1f47305a87f044aa2c0ca3c6 100644
+index 8781a68..5a5cfac 100644
 --- a/dist/type/elysia/array-string.d.ts
 +++ b/dist/type/elysia/array-string.d.ts
 @@ -2,6 +2,6 @@ import * as _$typebox from "typebox";
  import { TObjectOptions, TSchema } from "typebox";
-
+ 
  //#region src/type/elysia/array-string.d.ts
 -declare function ArrayString<T extends TSchema>(property: T, _options?: TObjectOptions): _$typebox.TUnion<[_$typebox.TArray<T>, _$typebox.TCodec<_$typebox.TRefine<_$typebox.TString>, _$typebox.StaticType<[], "Decode", {}, {}, T>[]>]>;
 +declare function ArrayString<T extends TSchema>(property: T, _options?: TObjectOptions): _$typebox.TUnion<[_$typebox.TArray<T>, _$typebox.TCodec<_$typebox.TRefine<_$typebox.TString>, _$typebox.StaticType<"Decode", {}, {}, T>[]>]>;
@@ -267,7 +268,7 @@ index 8781a68432e78f2528c5353ee501ab3b4bf3f991..5a5cfac7cc1926ea1f47305a87f044aa
  export { ArrayString };
 \ No newline at end of file
 diff --git a/dist/type/elysia/object-string.d.ts b/dist/type/elysia/object-string.d.ts
-index 4c275ee9a8e94fac4211f25ec3b48ea726f45a91..b89328683b3637882d894ee01430402d8d1b4d2e 100644
+index 4c275ee..b893286 100644
 --- a/dist/type/elysia/object-string.d.ts
 +++ b/dist/type/elysia/object-string.d.ts
 @@ -2,6 +2,6 @@ import * as _$typebox from "typebox";
@@ -280,10 +281,10 @@ index 4c275ee9a8e94fac4211f25ec3b48ea726f45a91..b89328683b3637882d894ee01430402d
  export { ObjectString };
 \ No newline at end of file
 diff --git a/dist/types.d.ts b/dist/types.d.ts
-index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4f5e9708f 100644
+index a181d1c..136b402 100644
 --- a/dist/types.d.ts
 +++ b/dist/types.d.ts
-@@ -171,7 +171,7 @@ type Replace<Original, Target, With> = IsAny<Target> extends true ? Original : O
+@@ -172,7 +172,7 @@ type Replace<Original, Target, With> = IsAny<Target> extends true ? Original : O
  type EventScope = 'global' | 'local' | 'plugin';
  type GuardSchemaType = 'override' | 'merge';
  type ElysiaFormData<T extends Record<keyof any, unknown>> = FormData & {
@@ -292,7 +293,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
  };
  type ContentType = MaybeArray<'none' | 'text' | 'json' | 'formdata' | 'urlencoded' | 'arrayBuffer' | 'text/plain' | 'application/json' | 'multipart/form-data' | 'application/x-www-form-urlencoded' | 'application/octet-stream'>;
  type HTTPMethod = (string & {}) | 'ACL' | 'BIND' | 'CHECKOUT' | 'CONNECT' | 'COPY' | 'DELETE' | 'GET' | 'HEAD' | 'LINK' | 'LOCK' | 'M-SEARCH' | 'MERGE' | 'MKACTIVITY' | 'MKCALENDAR' | 'MKCOL' | 'MOVE' | 'NOTIFY' | 'OPTIONS' | 'PATCH' | 'POST' | 'PROPFIND' | 'PROPPATCH' | 'PURGE' | 'PUT' | 'QUERY' | 'REBIND' | 'REPORT' | 'SEARCH' | 'SOURCE' | 'SUBSCRIBE' | 'TRACE' | 'UNBIND' | 'UNLINK' | 'UNLOCK' | 'UNSUBSCRIBE' | 'ALL';
-@@ -214,7 +214,7 @@ interface EmptyInputSchema {
+@@ -215,7 +215,7 @@ interface EmptyInputSchema {
    cookie: unknown;
    response: unknown;
  }
@@ -301,7 +302,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
    detail?: DocumentDecoration;
    /**
     * Short for 'Content-Type'
-@@ -228,43 +228,43 @@ type LocalHook<Input extends BaseMacro, Schema extends RouteSchemaWithResolvedMa
+@@ -229,43 +229,43 @@ type LocalHook<Input extends BaseMacro, Schema extends RouteSchemaWithResolvedMa
     * - 'arrayBuffer' / 'application/octet-stream': parse body as ArrayBuffer
     */
    parse?: MaybeArray<BodyHandler<BeforeValidation<Schema>, Singleton & {
@@ -352,7 +353,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
    }>>;
    tags?: DocumentDecoration['tags'];
  } & (Input extends any ? Input : Prettify<Input>);
-@@ -479,17 +479,13 @@ interface BunHTMLBundlelike {
+@@ -480,17 +480,13 @@ interface BunHTMLBundlelike {
    }[];
  }
  type InlineResponse = string | number | boolean | Record<any, unknown> | Response | AnyElysiaStatus | ElysiaFile | Blob | BunHTMLBundlelike | Error;
@@ -373,7 +374,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
  }>;
  type InlineHandlerNonMacro<Route extends RouteSchema = {}, Singleton extends SingletonBase = DefaultSingleton> = (Route['response'] extends infer ResponseSchema ? {} extends ResponseSchema ? MaybePromise<InlineResponse> : unknown extends ResponseSchema[keyof ResponseSchema] ? MaybePromise<{} | null | undefined> : MaybePromise<ResponseSchema[keyof ResponseSchema] | InlineHandlerResponse<ResponseSchema>> : never) | ((context: Context<Route, Singleton>) => MaybePromise<Response> | MaybePromise<{} extends Route['response'] ? unknown : (Route['response'] extends {
    200: any;
-@@ -798,10 +794,11 @@ interface MergeScopedSchemas<Global extends RouteSchema, Scoped extends RouteSch
+@@ -799,10 +795,11 @@ interface MergeScopedSchemas<Global extends RouteSchema, Scoped extends RouteSch
    response: { [K in keyof Global['response'] | keyof Scoped['response'] | keyof Local['response']]: K extends keyof Local['response'] ? Local['response'][K] : K extends keyof Scoped['response'] ? Scoped['response'][K] : K extends keyof Global['response'] ? Global['response'][K] : never };
  }
  type ReturnTypeIfPossible<T, Enabled = true> = T extends ((...a: any) => infer R) ? R : [Enabled] extends [false] ? {} : T;
@@ -389,7 +390,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
  type AnyElysiaStatus = ElysiaStatus<any, any, any>;
  type Derived<T> = T extends AnyElysiaStatus ? never : T extends Error ? 'stack' extends keyof T ? never : T : T;
  type ExcludeElysiaResponse<T> = Derived<Awaited<T>> extends infer A ? IsNever<A & {}> extends true ? {} : undefined extends A ? Partial<A & {}> : A & {} : {};
-@@ -825,7 +822,7 @@ type ExtractOnlyResponseFromMacro<A> = IsNever<A> extends true ? {} : Extract<A,
+@@ -826,7 +823,7 @@ type ExtractOnlyResponseFromMacro<A> = IsNever<A> extends true ? {} : Extract<A,
      '~derive': MergeResponseStatus<S> & ReturnedErrorCarrier<A>;
    };
  } : {};
@@ -398,7 +399,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
  type ExtractAllResponseFromMacro<A, Phase extends MacroPhase> = IsNever<A> extends true ? {} : {
    return: { [_ in Phase]: MergeResponseStatus<A> & (Exclude<NonErrorOf<A>, AnyElysiaStatus> extends infer A ? IsAny<A> extends true ? {} : IsNever<A> extends true ? {} : NonNullable<void> extends A ? {} : undefined extends A ? {} : {
      200: A;
-@@ -913,6 +910,7 @@ type MacroLambdaContext<Value, HookValue> = NonNullable<Value> extends {
+@@ -914,6 +911,7 @@ type MacroLambdaContext<Value, HookValue> = NonNullable<Value> extends {
  } extends {
    output: infer Output;
  } ? Output : {} : {};
@@ -406,7 +407,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
  type UnionMacroContext<A> = UnionToIntersect<A extends unknown ? { [K in Exclude<keyof A, 'return'>]: A[K] } : never> & {
    return: {
      _: A extends {
-@@ -923,7 +921,7 @@ type UnionMacroContext<A> = UnionToIntersect<A extends unknown ? { [K in Exclude
+@@ -924,7 +922,7 @@ type UnionMacroContext<A> = UnionToIntersect<A extends unknown ? { [K in Exclude
  type MacroToContext<in out MacroFn extends Macro = {}, in out SelectedMacro extends BaseMacro = {}, in out Definitions extends DefinitionBase['typebox'] = {}, in out R extends 1[] = []> = Prettify<InnerMacroToContext<MacroFn, Pick<SelectedMacro, Extract<keyof MacroFn, keyof SelectedMacro>>, Definitions, R> extends infer A ? { [K in Exclude<keyof A, 'return'>]: K extends 'derive' ? UnionToIntersect<A[K]> : K extends 'meta' ? (A[K] & {
    value: unknown;
  })['value'] : A[K] } & Prettify<{
@@ -415,7 +416,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
  }> : {}>;
  /**
   * Whether a selected macro may not apply on a request: an object macro set
-@@ -937,16 +935,16 @@ type MacroMaybeOff<Fn, Option, Value, Parent extends boolean> = [Parent] extends
+@@ -938,16 +936,16 @@ type MacroMaybeOff<Fn, Option, Value, Parent extends boolean> = [Parent] extends
   * handler gets the input unvalidated: only the client side (`~input`) and
   * the response keep it
   */
@@ -435,7 +436,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
  type UnwrapMacroSchema<T extends Partial<InputSchema<any>>, Definitions extends DefinitionBase['typebox'] = {}> = UnwrapRoute<{
    body: 'body' extends keyof T ? T['body'] : undefined;
    headers: 'headers' extends keyof T ? T['headers'] : undefined;
-@@ -988,9 +986,9 @@ type MacroRefChannel<Refs> = { [K in keyof Refs]: MaybeValueOrVoidFunction<{ [M
+@@ -989,9 +987,9 @@ type MacroRefChannel<Refs> = { [K in keyof Refs]: MaybeValueOrVoidFunction<{ [M
   * {@link MacroToContext} is a mapped type whose `derive` key cannot be indexed
   * with a plain `['derive']` on the generic form.
   */
@@ -447,7 +448,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
  /**
   * Parameter type of the object-form `.macro({ name: definition })`
   *
-@@ -1204,7 +1202,7 @@ type ValueToResponseSchema<Value, Errors extends ErrorDefinition[] = [], IsHandl
+@@ -1205,7 +1203,7 @@ type ValueToResponseSchema<Value, Errors extends ErrorDefinition[] = [], IsHandl
  } : {});
  type ValueOrFunctionToResponseSchema<T, Errors extends ErrorDefinition[] = []> = T extends ((...a: any) => MaybePromise<infer R>) ? ValueToResponseSchema<R, Errors, true> : ValueToResponseSchema<T, Errors, true>;
  type ElysiaHandlerToResponseSchema<in out Handle extends Function> = Prettify<Handle extends ((...a: any) => MaybePromise<infer R>) ? ValueToResponseSchema<Exclude<R, undefined>> & ReturnedErrorCarrier<R> : {}>;
@@ -456,7 +457,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
  type ElysiaHandlerToResponseSchemaAmbiguous<Schemas extends MaybeArray<Function>> = MaybeArray<(...a: any) => any> extends Schemas ? {} : Schemas extends Function ? ElysiaHandlerToResponseSchema<Schemas> : Schemas extends Function[] ? ElysiaHandlerToResponseSchemas<Schemas> : {};
  /**
   * Raw `Error`s a `beforeHandle` or `afterHandle` returns. Like the handler's,
-@@ -1228,7 +1226,7 @@ type DeriveResponse<Derivative> = 0 extends 1 & Derivative ? ExtractErrorFromHan
+@@ -1229,7 +1227,7 @@ type DeriveResponse<Derivative> = 0 extends 1 & Derivative ? ExtractErrorFromHan
  type MergeMetadata<A extends MetadataBase, B extends MetadataBase> = {} extends A['response'] ? A & B : {} extends B['response'] ? A & B : Omit<A & B, 'response'> & {
    response: UnionResponseStatus<A['response'], B['response']>;
  };
@@ -465,7 +466,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
  type UnionResponseStatus<A, B> = {} extends A ? B : {} extends B ? A : { [key in keyof A | keyof B]: key extends keyof A ? key extends keyof B ? A[key] | B[key] : A[key] : key extends keyof B ? B[key] : never };
  type ParentResponse<M extends MetadataBase, E extends EphemeralType, V extends EphemeralType> = UnionResponseStatus<M['response'], UnionResponseStatus<E['response'], V['response']>>;
  type HasInputValidator<Schema extends RouteSchema, Path extends string> = EmptyInputSchema extends Pick<Schema, Exclude<InputSchemaKey, 'params' | 'response'>> ? ValidatesMarker<Schema> extends true ? true : undefined extends Schema['params'] ? false : Schema['params'] extends ResolvePath<Path> ? ResolvePath<Path> extends Schema['params'] ? false : true : true : true;
-@@ -1482,7 +1480,7 @@ type UsedRoutes<Routes, Errors extends ErrorDefinition[], Response> = string ext
+@@ -1483,7 +1481,7 @@ type UsedRoutes<Routes, Errors extends ErrorDefinition[], Response> = string ext
   * never does
   */
  type RouteKey = 'params' | 'query' | 'headers' | 'response';
@@ -474,7 +475,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
  /**
   * A used plugin's routes, served under the parent's prefix (or group): its
   * path params are on every one of them, as the router resolves them
-@@ -1530,7 +1528,7 @@ type RouteHookReturn<Hook> = Hook extends ((...a: any) => MaybePromise<infer R>)
+@@ -1531,7 +1529,7 @@ type RouteHookReturn<Hook> = Hook extends ((...a: any) => MaybePromise<infer R>)
  type RouteHookValue<Hook extends RouteHookCapture> = Exclude<RouteHookReturn<Hook['beforeHandle']>, void> | Exclude<RouteHookReturn<Hook['afterHandle']>, void>;
  type ErrorHookStatus<Handler> = MaybeArray<(...a: any) => any> extends Handler ? {} : RouteHookReturn<Handler> extends infer R ? [ErrorOf<R>] extends [never] ? ExtractErrorFromHandle<R> : UnionResponseStatus<ExtractErrorFromHandle<R>, UnhandledErrorResponse<ErrorOf<R>>> : {};
  type RouteHandle<Handle, Hook extends RouteHookCapture> = (...a: any) => (Handle extends ((...a: any) => MaybePromise<infer R>) ? R : Handle) | RouteHookValue<Hook>;
@@ -483,7 +484,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
  type ComposeRoute<Path extends string, Schema extends RouteSchema, MacroContext extends RouteSchema, ResponseSchema extends RouteSchema, Handle, Possibility extends PossibleResponse, Errors extends ErrorDefinition[]> = '~catchAll' extends keyof Possibility ? ComposeRoute<Path, Schema, MacroContext, ResponseSchema, Handle, Omit<Possibility, '~catchAll'>, [...Errors, ...MacroCatchAll<Possibility>]> : [Possibility] extends [{
    '~error': infer HookError;
  }] ? WithHandledErrors<CreateEdenResponse<Path, Schema, MacroContext, ComposeElysiaResponse<ResponseSchema, Handle, Omit<Possibility, '~error'>, Errors, Path, HookError>, UnhandledReturnedErrorOf<Handle, Errors> | UnhandledReturnedError<HookError, Errors>>, Handle, Errors, HookError> : WithHandledErrors<CreateEdenResponse<Path, Schema, MacroContext, ComposeElysiaResponse<ResponseSchema, Handle, Possibility, Errors, Path>, UnhandledReturnedErrorOf<Handle, Errors>>, Handle, Errors>;
-@@ -1641,14 +1639,14 @@ type ScopedMapDeriveReturn<HookScope extends EventScope, BasePath extends string
+@@ -1642,14 +1640,14 @@ type ScopedMapDeriveReturn<HookScope extends EventScope, BasePath extends string
    error: Volatile['error'];
  }>;
  type AddWSRoute<BasePath extends string, Scope extends EventScope, Singleton extends SingletonBase, Definitions extends DefinitionBase, Metadata extends MetadataBase, Routes extends RouteBase, Ephemeral extends EphemeralType, Volatile extends EphemeralType, Path extends string, Schema extends RouteSchema, MacroContext extends RouteSchema, Response, RouteError = unknown, RouteBeforeHandle = unknown> = Elysia<BasePath, Scope, Singleton, Definitions, Metadata, Routes & CreateRouteEden<BasePath, Path, {
@@ -502,7 +503,7 @@ index 4dce8e03a44cfcb061240518e7c5e9ba19ad362f..5165f287996229c0c8be538039f5d9e4
  export { AddRoute, AddWSRoute, AfterHandler, AfterResponseHandler, AnyErrorConstructor, AnyLocalHook, type AnySchema, AnyWSLocalHook, AppEvent, AppHook, BaseMacro, BodyHandler, BunHTMLBundlelike, CatchAllEntries, CatchAllHookReturn, CompiledHandler, ComposeElysiaResponse, ContentType, ContextAppendType, CreateEden, CreateEdenResponse, CreateWSEdenResponse, DefaultEphemeral, DefaultMetadata, DefaultSingleton, DefinitionBase, DeriveResponse, DocumentDecoration, ElysiaConfig, ElysiaFormData, ElysiaHandlerToResponseSchema, ElysiaHandlerToResponseSchemaAmbiguous, ElysiaHandlerToResponseSchemas, EmptyInputSchema, EphemeralType, Equal, ErrorDefinition, ErrorDefinitionEntry, ErrorHandler, ErrorHandlerResponseSchema, ErrorHookStatus, EventFn, EventScope, ExcludeElysiaResponse, ExtractErrorFromHandle, ExtractReturnedError, GetPathParameter, GlobalHookReturn, GracefulHandler, GuardDerive, GuardDeriveResponse, GuardHookSingleton, GuardLocalHook, GuardSchemaType, HTTPHeaders, HTTPMethod, HandledErrorKey, HandledReturnedErrorOf, Handler, HeadersKeyCheck, HistoryEntry, HookContextSchema, HookContextSingleton, InlineHandler, InlineHandlerNonMacro, InlineHandlerResponse, InlineResponse, InputSchema, InputSchemaKey, InstanceHookReturn, InternalRoute, IntersectIfObject, IntersectIfObjectSchema, IsAny, IsNever, IsTuple, JoinPath, LegacyScope, LocalHook, LocalHookReturn, Macro, MacroCatchAll, MacroOptionContext, MacroProperty, MacroPropertyKey, MacroToContext, MacroToProperty, MacroTypeLambda, MapResponse, MaybeArray, MaybePromise, MaybeValueOrVoidFunction, MergeElysiaInstances, MergeSchema, MergeScopedSchemas, MetadataBase, ObjectMacroDefs, OptionalHandler, ParentInput, ParentResponse, PluginHookReturn, PossibleResponse, PreHandler, PreValidationTransform, Prettify, PublicRoute, Replace, ResolveHandler, ResolvePath, ResolveUsedRouteErrors, RouteBase, RouteInput, RouteSchema, SSEPayload, ScopedHookReturn, ScopedMapDeriveReturn, SingletonBase, type StandardSchemaV1Like, TransformHandler, type TypeBoxSchema, UnhandledReturnedError, UnhandledReturnedErrorOf, UnionResponseStatus, UnionToIntersect, UnwrapArray, UnwrapBodySchema, UnwrapMacroSchema, UnwrapModels, UnwrapRoute, UnwrapSchema, UsedRoutesUnder, ValueOrFunctionToResponseSchema, ValueToResponseSchema, VoidHandler, WithErrorEntries, WithHandledErrors, WithoutMacroCatch, WrapFn };
 \ No newline at end of file
 diff --git a/dist/ws/types.d.ts b/dist/ws/types.d.ts
-index 8d57056a3942da2442686d3e57634a2437d1fc43..d9561643d50157517f369fc94c8d7e5c9a6aa8c5 100644
+index fc8c61f..f4fc17e 100644
 --- a/dist/ws/types.d.ts
 +++ b/dist/ws/types.d.ts
 @@ -72,7 +72,7 @@ type WSHandlerResult<Response> = {} extends Response ? unknown : WSResponsePaylo

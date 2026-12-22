@@ -18,14 +18,14 @@ peer 版本后，才能提交 UI/SSO 的升级。
 - 项目的 `.npmrc` 已把 `@svadmin` 作用域固定到官方 registry，避免安装期解析到过期镜像。
 - 升级后若 peer 版本看起来缺失，先复查官方 registry，再下结论。
 
-## 当前版本（2026-12-20）
+## 当前版本（2026-12-22）
 
 | 包 | 版本 | 说明 |
 | --- | --- | --- |
-| `@svadmin/core` | `^0.92.0` | UI/SSO/sveltekit 0.150.0 / 0.14.4 / 0.15.2 的 peer 基准 |
-| `@svadmin/ui` | `^0.150.0` | Tailwind v4 CSS-first 单入口发布线（`^0.150.0` 只允许 patch 漂移） |
-| `@svadmin/sso` | `0.14.4` | 精确锁定：`^0.14.x` 可能浮到要求更高 core 的版本 |
-| `@svadmin/sveltekit` | `^0.15.2` | peer 允许 `@svadmin/core >=0.32.2 <0.93.0` |
+| `@svadmin/core` | `^0.92.2` | UI/SSO/sveltekit 0.152.0 / 0.14.6 / 0.15.4 的 peer 基准 |
+| `@svadmin/ui` | `^0.152.0` | Tailwind v4 CSS-first 单入口发布线（`^0.152.0` 只允许 patch 漂移） |
+| `@svadmin/sso` | `0.14.6` | 精确锁定：`^0.14.x` 可能浮到要求更高 core 的版本 |
+| `@svadmin/sveltekit` | `^0.15.4` | peer 允许 `@svadmin/core >=0.32.2 <0.93.0` |
 
 ## 关键集成与兼容约定
 
@@ -55,13 +55,13 @@ peer 版本后，才能提交 UI/SSO 的升级。
 
 - `@tanstack/svelte-table@9.3.1`：`patches/@tanstack%2Fsvelte-table@9.3.1.patch` 为
   `createTable`、`createTableHook`、`createTableState` 补齐 `.d.svelte.ts` 声明转发。
-- `@svadmin/core@0.92.0`：`patches/@svadmin%2Fcore@0.92.0.patch` 在
+- `@svadmin/core@0.92.2`：`patches/@svadmin%2Fcore@0.92.2.patch` 在
   `src/scoped-draft-store.ts` 的 `Object.freeze({ status: 'restored' | 'conflict', ... })`
-  返回字面量上补齐 `as const`，以通过 `svelte-check --tsgo-experimental-api` 严格字面量联合类型校验（`@svadmin/ui@0.150.0` 零本地补丁）。
+  返回字面量上补齐 `as const`，以通过 `svelte-check --tsgo-experimental-api` 严格字面量联合类型校验（`@svadmin/ui@0.152.0` 零本地补丁）。
 
 ### 主题与样式（Tailwind v4 单入口架构）
 
-`@svadmin/ui@0.150.0` 已退役旧预编译静态样式入口 `@svadmin/ui/app.css`。控制台在 `src/app.css` 紧接 `@import "tailwindcss";` 之后统一导入 `@import "@svadmin/ui/tailwind.css";`（配合 `vite.config.js` 中 `tailwindcss()` 位于 `sveltekit()` 之前），由 `@svadmin/ui/tailwind.css` 原生提供 `@source` 组件扫描与 `@theme inline` 语义令牌桥接，并由 E2E 冒烟测试覆盖溢出、landmark、移动端断点与 a11y 断言。
+`@svadmin/ui@0.150.0` 起已退役旧预编译静态样式入口 `@svadmin/ui/app.css`，当前 `0.152.0` 延续同一架构。控制台在 `src/app.css` 紧接 `@import "tailwindcss";` 之后统一导入 `@import "@svadmin/ui/tailwind.css";`（配合 `vite.config.js` 中 `tailwindcss()` 位于 `sveltekit()` 之前），由 `@svadmin/ui/tailwind.css` 原生提供 `@source` 组件扫描与 `@theme inline` 语义令牌桥接，并由 E2E 冒烟测试覆盖溢出、landmark、移动端断点与 a11y 断言。
 
 ## 防护
 

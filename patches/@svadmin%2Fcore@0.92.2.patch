@@ -1,7 +1,7 @@
 diff --git a/src/scoped-draft-store.ts b/src/scoped-draft-store.ts
 --- a/src/scoped-draft-store.ts
 +++ b/src/scoped-draft-store.ts
-@@ -546,7 +546,7 @@
+@@ -549,7 +549,7 @@
            value: decoded.value,
            revision: chosen.revision,
            savedAt: chosen.savedAt,
@@ -10,7 +10,7 @@ diff --git a/src/scoped-draft-store.ts b/src/scoped-draft-store.ts
        }
  
        return Object.freeze({
-@@ -555,7 +555,7 @@
+@@ -558,7 +558,7 @@
          draftRevision: chosen.revision,
          serverRevision,
          savedAt: chosen.savedAt,
