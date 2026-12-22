@@ -70,7 +70,8 @@
     "pinyin-pro": "^3.29.5",
     "playwright": "1.64.1",
     "typescript": "^6.0.3",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "@supacloud/cli": "0.155.3"
   },
   "patchedDependencies": {
     "@supabase/auth-js@2.118.0": "patches/@supabase%2Fauth-js@2.118.0.patch",
