@@ -97,8 +97,8 @@ real('real PostgreSQL overlay migrations and repositories', () => {
     }
   });
 
-  test('all sixteen actual hosted SQL migrations create the maintained overlay catalog', async () => {
-    expect(applied).toBe(16);
+  test('all hosted SQL migrations create the maintained overlay catalog', async () => {
+    expect(applied).toBe(20);
     expect(applied).toBe(HOSTED_MIGRATIONS.length);
     const tables = await migratedTables();
     for (const name of [
@@ -212,11 +212,63 @@ real('real PostgreSQL overlay migrations and repositories', () => {
     }), row))).toHaveLength(1);
   });
 
-  test('anonymous table access and permission-helper execution fail with actual PostgreSQL denials', async () => {
-    await rejectsSqlState(async () => database().begin(async transaction => {
-      await transaction.unsafe('SET LOCAL ROLE anon');
-      await transaction`SELECT * FROM supaoauth.api_resources`;
-    }), '42501');
+  test('overlay tables enforce forced RLS and only the runtime role has matching policies', async () => {
+    const tables = await rows(Type.Object({
+      name: Type.String(), rls: Type.Literal(true), forced: Type.Literal(true),
+      policy_count: Type.Literal(1),
+    }), `
+      SELECT c.relname AS name, c.relrowsecurity AS rls, c.relforcerowsecurity AS forced,
+        (SELECT count(*)::integer FROM pg_policy p WHERE p.polrelid = c.oid) AS policy_count
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'supaoauth' AND c.relkind = 'r'
+      ORDER BY c.relname
+    `);
+    expect(tables.length).toBeGreaterThanOrEqual(16);
+    const role = await rows(Type.Object({
+      role: Type.Literal('supaoauth_overlay_runtime'), login: Type.Literal(false),
+      bypass: Type.Literal(false), member: Type.Literal(true),
+    }), `
+      SELECT 'supaoauth_overlay_runtime' AS role, r.rolcanlogin AS login,
+        r.rolbypassrls AS bypass, pg_has_role('${projectRole}', r.oid, 'MEMBER') AS member
+      FROM pg_roles r WHERE r.rolname = 'supaoauth_overlay_runtime'
+    `);
+    expect(role).toHaveLength(1);
+    const policies = await rows(Type.Object({ table: Type.String(), roles: Type.Array(Type.String()) }), `
+      SELECT c.relname AS table, ARRAY[
+        SELECT pg_get_userbyid(r) FROM unnest(p.polroles) AS r
+      ] AS roles
+      FROM pg_policy p
+      JOIN pg_class c ON c.oid = p.polrelid
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'supaoauth' AND p.polname = 'supaoauth_overlay_runtime_all'
+      ORDER BY c.relname
+    `);
+    expect(policies.length).toBe(tables.length);
+    for (const policy of policies) expect(policy.roles).toEqual(['supaoauth_overlay_runtime']);
+    const clients = await rows(Type.Object({
+      anon_select: Type.Literal(false), authenticated_select: Type.Literal(false),
+      authenticated_insert: Type.Literal(false),
+    }), `
+      SELECT has_table_privilege('anon', 'supaoauth.api_resources', 'SELECT') AS anon_select,
+        has_table_privilege('authenticated', 'supaoauth.api_resources', 'SELECT') AS authenticated_select,
+        has_table_privilege('authenticated', 'supaoauth.api_resources', 'INSERT') AS authenticated_insert
+    `);
+    expect(clients).toHaveLength(1);
+    if (!projectSql) throw new Error('missing_function_connection');
+    const runtimeRows = await projectSql<Record<string, unknown>[]>`
+      SELECT count(*)::integer AS count FROM supaoauth.api_resources
+    `;
+    expect(runtimeRows.map(row => decodeSchema(countSchema, row))).toHaveLength(1);
+  });
+
+  test('anonymous and authenticated table access and anonymous helper execution fail with actual PostgreSQL denials', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      await rejectsSqlState(async () => database().begin(async transaction => {
+        await transaction.unsafe(`SET LOCAL ROLE ${role}`);
+        await transaction`SELECT * FROM supaoauth.api_resources`;
+      }), '42501');
+    }
     await rejectsSqlState(async () => database().begin(async transaction => {
       await transaction.unsafe('SET LOCAL ROLE anon');
       await transaction`SELECT supaoauth.current_permission_claims(NULL)`;

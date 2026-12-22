@@ -3,7 +3,7 @@ RETURNS JSONB
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = supaoauth, public, auth
+SET search_path = ''
 AS $$
   WITH projection AS (
     SELECT
@@ -21,5 +21,5 @@ AS $$
   FROM projection;
 $$;
 
-REVOKE ALL ON FUNCTION supaoauth.current_project_claims() FROM PUBLIC;
+REVOKE ALL ON FUNCTION supaoauth.current_project_claims() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION supaoauth.current_project_claims() TO authenticated;

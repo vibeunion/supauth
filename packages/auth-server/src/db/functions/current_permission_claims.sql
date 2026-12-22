@@ -3,7 +3,7 @@ RETURNS JSONB
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = supaoauth, public, auth
+SET search_path = ''
 AS $$
   WITH project_context AS (
     SELECT
@@ -52,4 +52,5 @@ AS $$
   FROM organization_scoped;
 $$;
 
-REVOKE ALL ON FUNCTION supaoauth.current_permission_claims(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION supaoauth.current_permission_claims(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION supaoauth.current_permission_claims(UUID) TO authenticated;

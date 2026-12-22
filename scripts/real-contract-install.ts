@@ -92,8 +92,8 @@ function hash(value: string | Uint8Array): string {
 }
 function normalized(statement: string): string { return statement.replace(/\r\n?/g, '\n').trim(); }
 export function installMigrationPlan() {
-  if (HOSTED_MIGRATIONS.length !== 19) fail('INSTALL_MIGRATION_SOURCE_CHANGED');
-  const versions = ['1', ...Array.from({ length: 18 }, (_, index) => String(index + 4))];
+  if (HOSTED_MIGRATIONS.length !== 20) fail('INSTALL_MIGRATION_SOURCE_CHANGED');
+  const versions = ['1', ...Array.from({ length: 19 }, (_, index) => String(index + 4))];
   return HOSTED_MIGRATIONS.map((migration, index) => {
     const version = versions[index];
     if (!version || !migration.name.endsWith(`-v${version}`)) fail('INSTALL_MIGRATION_SOURCE_CHANGED');
@@ -162,6 +162,8 @@ const CatalogRowSchema = Type.Object({
   auth_users: Type.Boolean(), auth_jwt: Type.Boolean(), overlay: Type.Boolean(),
   resource_unique: Type.Boolean(), scope_unique: Type.Boolean(), scope_fk: Type.Boolean(),
   claim_constraint: Type.Boolean(), runtime_constraint: Type.Boolean(),
+  overlay_rls: Type.Boolean(), overlay_policies: Type.Boolean(),
+  overlay_runtime_role: Type.Boolean(), definer_search_path: Type.Boolean(),
 });
 // 仅目录 SELECT；安装不直连数据库，也不改变现有 overlay 的运行时数据库架构。
 export const INSTALL_CATALOG_SQL = `
@@ -185,7 +187,38 @@ SELECT current_database() AS database_name, current_user AS database_role,
   EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conrelid = to_regclass('supaoauth.account_provisioning_records')
     AND c.conname = 'account_provisioning_claim_state_check' AND c.contype = 'c' AND c.convalidated) AS claim_constraint,
   EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conrelid = to_regclass('supaoauth.connectors')
-    AND c.conname = 'connectors_runtime_kind_check' AND c.contype = 'c' AND c.convalidated) AS runtime_constraint
+    AND c.conname = 'connectors_runtime_kind_check' AND c.contype = 'c' AND c.convalidated) AS runtime_constraint,
+  NOT EXISTS (
+    SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'supaoauth' AND c.relkind = 'r'
+      AND NOT (c.relrowsecurity AND c.relforcerowsecurity)
+  ) AS overlay_rls,
+  NOT EXISTS (
+    SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'supaoauth' AND c.relkind = 'r'
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_policy p
+        WHERE p.polrelid = c.oid AND p.polname = 'supaoauth_overlay_runtime_all'
+          AND p.polcmd = '*' AND p.polpermissive
+          AND p.polroles = ARRAY[(SELECT oid FROM pg_roles WHERE rolname = 'supaoauth_overlay_runtime')]
+          AND pg_get_expr(p.polqual, p.polrelid) = 'true'
+          AND pg_get_expr(p.polwithcheck, p.polrelid) = 'true'
+      )
+  ) AS overlay_policies,
+  EXISTS (
+    SELECT 1 FROM pg_roles
+    WHERE rolname = 'supaoauth_overlay_runtime'
+      AND NOT rolcanlogin AND NOT rolsuper AND NOT rolbypassrls
+      AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication AND NOT rolinherit
+  ) AS overlay_runtime_role,
+  NOT EXISTS (
+    SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'supaoauth' AND p.prosecdef
+      AND NOT EXISTS (
+        SELECT 1 FROM unnest(COALESCE(p.proconfig, ARRAY[]::text[])) AS setting
+        WHERE setting IN ('search_path=', 'search_path=""')
+      )
+  ) AS definer_search_path
 `;
 
 const requiredSecrets = [
@@ -353,8 +386,10 @@ export function createRealContractInstaller(options: InstallOptions) {
         if (!row || row.database_name !== `supa_${allocation.projectRef}`
           || row.database_role !== `role_${allocation.projectRef}` || row.role_super
           || !row.auth_users || !row.auth_jwt || !row.overlay || !row.resource_unique || !row.scope_unique
-          || !row.scope_fk || !row.claim_constraint || !row.runtime_constraint) fail('INSTALL_CATALOG_MISMATCH');
-        return { checks: 11, roleBypassRls: row.role_bypass_rls };
+          || !row.scope_fk || !row.claim_constraint || !row.runtime_constraint
+          || !row.overlay_rls || !row.overlay_policies || !row.overlay_runtime_role
+          || !row.definer_search_path) fail('INSTALL_CATALOG_MISMATCH');
+        return { checks: 15, roleBypassRls: row.role_bypass_rls };
       });
     },
     secrets(value: unknown): Promise<InstallResult> {

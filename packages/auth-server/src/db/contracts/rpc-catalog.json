@@ -55,7 +55,7 @@
         }
       ],
       "returnType": "jsonb",
-      "callable": false
+      "callable": true
     },
     {
       "name": "supaoauth.current_project_claims",

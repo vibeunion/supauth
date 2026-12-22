@@ -18,6 +18,7 @@ import { MIGRATION_V18_SQL } from './v18.js';
 import { MIGRATION_V19_SQL } from './v19.js';
 import { MIGRATION_V20_SQL } from './v20.js';
 import { MIGRATION_V21_SQL } from './v21.js';
+import { MIGRATION_V22_SQL } from './v22.js';
 
 export {
   MIGRATION_SQL,
@@ -39,6 +40,7 @@ export {
   MIGRATION_V19_SQL,
   MIGRATION_V20_SQL,
   MIGRATION_V21_SQL,
+  MIGRATION_V22_SQL,
 };
 
 type HostedMigrationVersion = (typeof HOSTED_MIGRATION_CATALOG)[number]['version'];
@@ -63,6 +65,7 @@ const SQL_BY_VERSION = {
   '19': MIGRATION_V19_SQL,
   '20': MIGRATION_V20_SQL,
   '21': MIGRATION_V21_SQL,
+  '22': MIGRATION_V22_SQL,
 } as const satisfies Record<HostedMigrationVersion, string>;
 
 export const HOSTED_MIGRATIONS: readonly {

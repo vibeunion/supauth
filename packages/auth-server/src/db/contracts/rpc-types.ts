@@ -2,6 +2,7 @@
 export interface RpcDefinitions {
   "supaoauth.app_has_org_permission": { args: { "client_id": string | null; "organization_id": string | null; "permission_name": string | null }; result: boolean | null };
   "supaoauth.authorize": { args: { "permission_name": string | null; "target_organization_id"?: string | null }; result: boolean | null };
+  "supaoauth.current_permission_claims": { args: { "target_organization_id"?: string | null }; result: unknown | null };
   "supaoauth.current_project_claims": { args: Record<string, never>; result: unknown | null };
   "supaoauth.has_org_permission": { args: { "organization_id": string | null; "permission_name": string | null }; result: boolean | null };
   "supaoauth.has_permission": { args: { "permission_name": string | null; "target_organization_id"?: string | null }; result: boolean | null };

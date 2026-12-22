@@ -13,7 +13,7 @@ export interface PostgresAcceptanceResult {
 }
 
 export const POSTGRES_IMAGE = 'postgres@sha256:882236b897e39051d2368c5ccc6cda944904723506b2dfc97f2a8f5bc9afa382';
-export const OVERLAY_CASES = 10;
+export const OVERLAY_CASES = 11;
 const LABEL = 'io.supauth.real-contract.run';
 const ROOT = resolve(import.meta.dir, '..');
 const DOCKER = '/usr/local/bin/docker';

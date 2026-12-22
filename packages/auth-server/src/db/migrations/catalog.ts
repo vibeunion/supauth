@@ -115,4 +115,10 @@ export const HOSTED_MIGRATION_CATALOG = [
     sha256: '13ba35148644ab0922a817e974d12a4680a16a05810104b357584f741f9ba2e5',
     checksum: 'd45e232d45450dda83302b79e5519f35c681b5d55717183b115bb7b21650bc5a',
   },
+  {
+    name: 'supauth-overlay-rls-runtime-hardening-v22',
+    version: '22',
+    sha256: '9339b347d53fb07f4523e520c614a60deea8079c7bd79d12e930acf477c7c2b1',
+    checksum: 'f7144bb7c06927a4752f8cba182a963e10b0ecbcd6e95f278e9a5951d83c0d3e',
+  },
 ] as const;

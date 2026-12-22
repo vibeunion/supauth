@@ -160,7 +160,7 @@ describe('real PostgreSQL acceptance safety', () => {
   test('successful lifecycle runs the two required suites and removes only its verified ID', async () => {
     const fake = fakeRuntime();
     expect(await executePostgresAcceptance(run, fake.runtime)).toEqual({
-      phase: 'postgres', status: 'passed', checks: 25, code: 'postgres_contracts_passed',
+      phase: 'postgres', status: 'passed', checks: 26, code: 'postgres_contracts_passed',
     });
     expect(fake.verified()).toBe(true);
     const create = fake.calls.find(call => call.args[3] === 'create');
@@ -253,7 +253,7 @@ describe('real PostgreSQL acceptance safety', () => {
   test('cleanup failure overrides successful checks and never reports passed', async () => {
     const fake = fakeRuntime((args, result) => args[3] === 'rm' ? { ...result, exitCode: 1 } : result);
     expect(await executePostgresAcceptance(run, fake.runtime)).toEqual({
-      phase: 'postgres', status: 'failed', checks: 25, code: 'cleanup_failed',
+      phase: 'postgres', status: 'failed', checks: 26, code: 'cleanup_failed',
     });
   });
 

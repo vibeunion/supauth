@@ -30,6 +30,7 @@ import {
   MIGRATION_V19_SQL,
   MIGRATION_V20_SQL,
   MIGRATION_V21_SQL,
+  MIGRATION_V22_SQL,
 } from '../db/migrate.js';
 
 const __dirname2 = dirname(fileURLToPath(import.meta.url));
@@ -362,6 +363,7 @@ describe('Hosted migration chain', () => {
       { name: 'supauth-overlay-organization-template-permissions-v19', sql: MIGRATION_V19_SQL },
       { name: 'supauth-overlay-organization-template-permissions-v20', sql: MIGRATION_V20_SQL },
       { name: 'supauth-overlay-organization-template-permissions-v21', sql: MIGRATION_V21_SQL },
+      { name: 'supauth-overlay-rls-runtime-hardening-v22', sql: MIGRATION_V22_SQL },
     ]);
     expect(migrateSrc).toContain('for (const migration of HOSTED_MIGRATIONS)');
     expect(migrateSrc).toContain('await sql.unsafe(migration.sql)');
@@ -417,6 +419,23 @@ describe('Hosted migration chain', () => {
     expect(MIGRATION_V8_SQL).not.toContain("namespace -> 'permissions'");
     expect(MIGRATION_V8_SQL).toContain('supaoauth.current_project_claims()');
     expect(MIGRATION_V8_SQL).toContain('GRANT EXECUTE ON FUNCTION supaoauth.current_project_claims() TO authenticated');
+  });
+
+  it('enforces forced RLS with a runtime-only policy and hardens helper search paths', () => {
+    expect(MIGRATION_V22_SQL).toContain('CREATE ROLE supaoauth_overlay_runtime');
+    expect(MIGRATION_V22_SQL).toContain('NOBYPASSRLS');
+    expect(MIGRATION_V22_SQL).toContain('ALTER TABLE supaoauth.api_resources ENABLE ROW LEVEL SECURITY');
+    expect(MIGRATION_V22_SQL).toContain('ALTER TABLE supaoauth.api_resources FORCE ROW LEVEL SECURITY');
+    expect(MIGRATION_V22_SQL).toContain('CREATE POLICY supaoauth_overlay_runtime_all ON supaoauth.api_resources');
+    expect(MIGRATION_V22_SQL).toContain('FROM PUBLIC, anon, authenticated');
+    expect(MIGRATION_V22_SQL).toContain("ALTER FUNCTION supaoauth.current_project_claims() SET search_path = ''");
+    expect(MIGRATION_V22_SQL).toContain("ALTER FUNCTION supaoauth.current_permission_claims(UUID) SET search_path = ''");
+    expect(MIGRATION_V22_SQL).not.toMatch(/GRANT\s+[^;]+\s+TO\s+PUBLIC/i);
+    const policySource = readFileSync(
+      join(root, 'packages/auth-server/src/db/policies/supauth_overlay_rls.sql'),
+      'utf8',
+    );
+    expect(MIGRATION_V22_SQL.startsWith(policySource)).toBe(true);
   });
 
   it('selects schema-v2 permissions across project, application, and organization contexts', () => {

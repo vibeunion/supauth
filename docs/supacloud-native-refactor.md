@@ -439,6 +439,34 @@ The manifest records delegated domain ownership, not a second schema authority.
   environments without Management API context; committed checks still run
   `app:compile:check --strict` without remote access.
 
+### Database Governance Migration (2026-12-22)
+
+- Overlay 表不再依赖“平台默认策略”假设：`src/db/modules.ts` 现在显式声明
+  16 张现行 `supaoauth` 归属表、16 条 RLS 策略、7 个 RPC 函数与 6 条
+  `authenticated` EXECUTE 授权；策略 SQL 源与测试位于
+  `src/db/policies/supauth_overlay_rls.sql` / `.test.sql`。
+- 追加式迁移 V22（`supauth-overlay-rls-runtime-hardening-v22`，快照
+  `0022_supauth-overlay-rls-runtime-hardening-v22.sql`）创建集群级 NOLOGIN /
+  NOBYPASSRLS 角色 `supaoauth_overlay_runtime`，授予当前项目角色
+  `role_<projectRef>`，对 16 张 overlay 表执行 `ENABLE ROW LEVEL SECURITY`、
+  `FORCE ROW LEVEL SECURITY`、撤销 `PUBLIC`/`anon`/`authenticated` 表权限，
+  并只建立面向运行时角色的 `supaoauth_overlay_runtime_all` 策略；历史上存在
+  的 `application_secrets` / `provisioning_records` / `user_consents` 存在时同样
+  纳入边界。`anon`/`authenticated` 默认无表权限且无匹配策略，访问 fail closed。
+- V22 同时把全部权限投影函数的 `search_path` 固定为空，并显式撤销
+  `PUBLIC`/`anon` 执行权限、只向 `authenticated` 授予已验证的权限投影入口；
+  维护函数源文件、`rpc-catalog.json` 与 `rpc-types.ts` 已由
+  `supacloud-db generate` 重新生成（`current_permission_claims` 现为 callable）。
+- `supacloud.config.ts` 日常固定 `databaseGovernance.mode = check`，发布门禁仅在
+  显式设置 `SUPACLOUD_DATABASE_GOVERNANCE=enforce` 时通过 Management API 项目
+  上下文执行 Catalog 对账；应用配置不再声明 `databaseUrlEnv`，数据库凭据不进入
+  应用构建或运行时。
+- overlay 表当前由 auth-server Function 内的 Drizzle SQL 直接访问，不属于
+  `postrust-data-api` / `durable-command` / `governed-sql-rpc` / `legacy-rpc`
+  四类公开入口，因此暂不虚构 `operationOwnership`，也不启用 ownership 强制模式。
+- 安装器的只读 Catalog 证明扩展为校验全部 `supaoauth` 表已启用并强制 RLS、
+  运行时角色属性与策略角色集合、以及 SECURITY DEFINER 函数的空 `search_path`。
+
 ## Release Boundary
 
 The local artifact and installed-app verifier are part of the release gate.

@@ -1,10 +1,10 @@
 import { defineSupacloudConfig } from '@supacloud/compiler';
 
-// 正常构建默认 enforce；离线测试或显式 SUPACLOUD_DATABASE_GOVERNANCE=check 时只校验源契约。
+// 日常编译固定使用可离线运行的源契约校验；发布门禁显式设置
+// SUPACLOUD_DATABASE_GOVERNANCE=enforce，由 Management API 使用项目上下文执行 Catalog 对账。
+// 不在应用配置中绑定数据库连接环境变量，避免把连接凭据带入构建或运行时。
 const databaseGovernanceMode =
-  process.env.NODE_ENV === 'test' || process.env['SUPACLOUD_DATABASE_GOVERNANCE'] === 'check'
-    ? 'check'
-    : 'enforce';
+  process.env['SUPACLOUD_DATABASE_GOVERNANCE'] === 'enforce' ? 'enforce' : 'check';
 
 export default defineSupacloudConfig({
   root: 'src/app',
@@ -17,7 +17,6 @@ export default defineSupacloudConfig({
     mode: databaseGovernanceMode,
     projectRoot: '.',
     moduleFile: 'src/db/modules.ts',
-    databaseUrlEnv: 'SUPACLOUD_DATABASE_URL',
     schemas: ['supaoauth'],
   },
   generateClient: false,

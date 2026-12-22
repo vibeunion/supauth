@@ -3,7 +3,7 @@ RETURNS BOOLEAN
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = supaoauth, public, auth
+SET search_path = ''
 AS $$
   SELECT COALESCE(
     (supaoauth.current_permission_claims(target_organization_id) -> 'permissions') ? permission_name,
@@ -11,5 +11,5 @@ AS $$
   );
 $$;
 
-REVOKE ALL ON FUNCTION supaoauth.authorize(TEXT, UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION supaoauth.authorize(TEXT, UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION supaoauth.authorize(TEXT, UUID) TO authenticated;
