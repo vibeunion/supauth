@@ -111,6 +111,10 @@ class FakeElement {
     return this.descendants().find((element) => element.tagName === 'BUTTON') || null;
   }
 
+  querySelectorAll(selector: string): FakeElement[] {
+    return [this, ...this.descendants()].filter((element) => element.matches(selector));
+  }
+
   closest(selector: string): FakeElement | null {
     if (selector === 'button[data-action]' && this.tagName === 'BUTTON' && this.dataset["action"]) return this;
     return this.parent?.closest(selector) || null;
@@ -142,8 +146,10 @@ interface FakeEvent {
 interface HarnessOptions {
   accountConfigPayload?: unknown;
   brandingPayload?: unknown;
+  experiencePayload?: Record<string, unknown>;
   pageUrl?: string;
   signOutError?: unknown;
+  confirmResult?: boolean;
 }
 
 class FakeDocument {
@@ -247,6 +253,8 @@ async function createHarness(
   const document = new FakeDocument();
   const requests: Array<{ path: string; method: string }> = [];
   const signOutScopes: unknown[] = [];
+  const confirmCalls: string[] = [];
+  const clipboardCalls: string[] = [];
   const hostedAuth = {
     authenticatedFetch: async (url: string, init: RequestInit = {}) => {
       const path = new URL(url, 'https://auth.example.com').pathname.replace('/v1/public', '');
@@ -266,6 +274,10 @@ async function createHarness(
   const window = {
     __SUPAOAUTH_PUBLIC_API_BASE__: '/v1/public',
     SupaOAuthHostedAuth: hostedAuth,
+    confirm: (message: string) => {
+      confirmCalls.push(message);
+      return options.confirmResult !== false;
+    },
     location: {
       href: pageUrl.href,
       protocol: pageUrl.protocol,
@@ -282,11 +294,19 @@ async function createHarness(
       branding: options.brandingPayload ?? {}, sign_in_methods: ['password'], sign_up_enabled: true,
       password_policy: { min_length: 8, require_uppercase: false, require_lowercase: false, require_numbers: false, require_symbols: false },
       connectors: [],
+      ...(options.experiencePayload ?? {}),
     });
   };
  const context = {
    Headers, Promise, Response, TypeError, URL, URLSearchParams, console, document, fetch: publicFetch,
    HTMLElement: FakeElement, Element: FakeElement, HTMLButtonElement: FakeElement,
+   navigator: {
+     clipboard: {
+       writeText: async (text: string) => {
+         clipboardCalls.push(text);
+       },
+     },
+   },
    globalThis: {}, window,
    brand: document.getElementById('brand'),
   };
@@ -304,6 +324,8 @@ async function createHarness(
       return result;
     },
     element: (id: string) => strictDefined(document.getElementById(id)),
+    confirmCalls,
+    clipboardCalls,
     requests,
     signOutScopes,
   };
@@ -605,6 +627,46 @@ describe('hosted account page behavior', () => {
     expect(harness.element('grants-list').querySelector('button')).not.toBeNull();
   });
 
+  test('TOTP enrollment exposes a clickable otpauth link and clears it after verification', async () => {
+    const otpauthUri = 'otpauth://totp/SupaOAuth:user?secret=JBSWY3DPEHPK3PXP&issuer=SupaOAuth';
+    const harness = await createHarness(async (path, init) => {
+      if (path === '/account/mfa/totp/enroll' && init.method === 'POST') {
+        return jsonResponse({
+          success: true,
+          enrollment: {
+            factor_id: 'factor-1',
+            id: 'factor-1',
+            type: 'totp',
+            status: 'unverified',
+            totp: { qr_code: 'data:image/svg+xml;utf-8,<svg></svg>', uri: otpauthUri },
+          },
+        });
+      }
+      if (path === '/account/mfa/factor-1/verify' && init.method === 'POST') {
+        return jsonResponse({
+          success: true,
+          session: { access_token: 'aal2-access', refresh_token: 'aal2-refresh' },
+        });
+      }
+      return defaultAccountResponder(path);
+    });
+    await loadAccount(harness);
+
+    await harness.element('start-totp-enroll').dispatch('click');
+
+    const link = harness.element('totp-otpauth');
+    expect(link.hidden).toBe(false);
+    expect(link.href).toBe(otpauthUri);
+    expect(harness.element('totp-qr').src).toBe('data:image/svg+xml;utf-8,<svg></svg>');
+
+    harness.element('totp-code').value = '123456';
+    await harness.element('totp-verify-form').dispatch('submit');
+
+    expect(link.hidden).toBe(true);
+    expect(link.href).toBe('');
+    expect(harness.element('account-message').className).toContain('ok');
+  });
+
   for (const actionCase of [
     { action: 'revoke-grant', listId: 'grants-list', path: '/account/grants', id: 'grant-1' },
     { action: 'unlink-identity', listId: 'identities-list', path: '/account/identities', id: 'identity-1' },
@@ -672,4 +734,170 @@ describe('hosted account page behavior', () => {
       expect(harness.element(actionCase.listId).querySelector('button')).toBeNull();
     });
   }
+
+  test('disables TOTP enrollment and shows a localized hint when the runtime flag is false', async () => {
+    const harness = await createHarness(defaultAccountResponder, {
+      experiencePayload: {
+        mfa: {
+          policy_mode: 'off',
+          prompt_trigger: 'sign_in_only',
+          prompt_cooldown_days: 7,
+          totp_enroll_enabled: false,
+          totp_verify_enabled: false,
+          phone_enroll_enabled: false,
+          phone_verify_enabled: false,
+          max_enrolled_factors: 10,
+        },
+      },
+    });
+    await Bun.sleep(0);
+    await Bun.sleep(0);
+
+    expect(harness.element('start-totp-enroll').disabled).toBe(true);
+    expect(harness.element('start-totp-enroll-hint').hidden).toBe(false);
+    expect(harness.element('start-totp-enroll-hint').textContent).toContain('TOTP 绑定');
+
+    await harness.element('start-totp-enroll').dispatch('click');
+    expect(harness.requests.filter((request) => request.path === '/account/mfa/totp/enroll')).toEqual([]);
+  });
+
+  test('TOTP enrollment uses the friendly-name input and displays and copies the manual setup key', async () => {
+    const otpauthUri = 'otpauth://totp/SupaOAuth:user?secret=JBSWY3DPEHPK3PXP&issuer=SupaOAuth';
+    let enrollBody: unknown = null;
+    const harness = await createHarness(async (path, init) => {
+      if (path === '/account/mfa/totp/enroll' && init.method === 'POST') {
+        enrollBody = JSON.parse(String(init.body));
+        return jsonResponse({
+          success: true,
+          enrollment: {
+            factor_id: 'factor-1',
+            id: 'factor-1',
+            type: 'totp',
+            status: 'unverified',
+            totp: {
+              qr_code: 'data:image/svg+xml;utf-8,<svg></svg>',
+              uri: otpauthUri,
+              secret: 'JBSWY3DPEHPK3PXP',
+            },
+          },
+        });
+      }
+      return defaultAccountResponder(path);
+    });
+    await loadAccount(harness);
+
+    harness.element('totp-friendly-name').value = 'Work phone';
+    await harness.element('start-totp-enroll').dispatch('click');
+
+    expect(enrollBody).toMatchObject({ friendly_name: 'Work phone' });
+    expect(harness.element('totp-secret-wrap').hidden).toBe(false);
+    expect(harness.element('totp-secret').hidden).toBe(false);
+    expect(harness.element('totp-secret').textContent).toBe('JBSWY3DPEHPK3PXP');
+
+    await harness.element('totp-copy-secret').dispatch('click');
+    expect(harness.clipboardCalls).toEqual(['JBSWY3DPEHPK3PXP']);
+  });
+
+  test('canceling or restarting TOTP enrollment cleans up abandoned unverified factors', async () => {
+    let enrollCount = 0;
+    const deletedPaths: string[] = [];
+    const harness = await createHarness(async (path, init) => {
+      if (path === '/account/mfa/totp/enroll' && init.method === 'POST') {
+        enrollCount += 1;
+        return jsonResponse({
+          success: true,
+          enrollment: {
+            factor_id: `factor-${enrollCount}`,
+            id: `factor-${enrollCount}`,
+            type: 'totp',
+            status: 'unverified',
+            totp: { qr_code: 'data:image/svg+xml;utf-8,<svg></svg>', uri: 'otpauth://totp/mock' },
+          },
+        });
+      }
+      if (path.startsWith('/account/mfa/factor-') && init.method === 'DELETE') {
+        deletedPaths.push(path);
+        return jsonResponse({ success: true });
+      }
+      return defaultAccountResponder(path);
+    });
+    await loadAccount(harness);
+
+    await harness.element('start-totp-enroll').dispatch('click');
+    await harness.element('start-totp-enroll').dispatch('click');
+
+    expect(enrollCount).toBe(2);
+    expect(deletedPaths).toEqual(['/account/mfa/factor-1']);
+
+    await harness.element('totp-cancel-enroll').dispatch('click');
+
+    expect(deletedPaths).toEqual(['/account/mfa/factor-1', '/account/mfa/factor-2']);
+    expect(harness.element('totp-qr').hidden).toBe(true);
+    expect(harness.element('account-message').textContent).toContain('已取消 MFA 绑定');
+  });
+
+  test('appends an NTP clock-sync hint when TOTP verification fails', async () => {
+    const harness = await createHarness(async (path, init) => {
+      if (path === '/account/mfa/totp/enroll' && init.method === 'POST') {
+        return jsonResponse({
+          success: true,
+          enrollment: {
+            factor_id: 'factor-1',
+            id: 'factor-1',
+            type: 'totp',
+            status: 'unverified',
+            totp: { qr_code: 'data:image/svg+xml;utf-8,<svg></svg>', uri: 'otpauth://totp/mock' },
+          },
+        });
+      }
+      if (path === '/account/mfa/factor-1/verify' && init.method === 'POST') {
+        return jsonResponse({ success: false, error: { message: 'invalid code' } }, 400);
+      }
+      return defaultAccountResponder(path);
+    });
+    await loadAccount(harness);
+    await harness.element('start-totp-enroll').dispatch('click');
+    harness.element('totp-code').value = '000000';
+
+    await harness.element('totp-verify-form').dispatch('submit');
+
+    expect(harness.element('account-message').className).toContain('error');
+    expect(harness.element('account-message').textContent).toContain('NTP');
+  });
+
+  test('confirms MFA unenroll and warns when removing the last verified factor', async () => {
+    const declined = await createHarness(defaultAccountResponder, { confirmResult: false });
+    await loadAccount(declined);
+    const lastButton = actionButton(declined, 'mfa-list');
+
+    await declined.element('module-grid').dispatch('click', lastButton);
+
+    expect(declined.confirmCalls).toHaveLength(1);
+    expect(declined.confirmCalls[0]).toContain('最后一个已验证');
+    expect(declined.requests.filter((request) => request.method === 'DELETE')).toEqual([]);
+    expect(declined.element('mfa-list').querySelector('button')).not.toBeNull();
+
+    const multiple = await createHarness(async (path, init) => {
+      if (path === '/account/mfa/mfa-1' && init.method === 'DELETE') {
+        return jsonResponse({ success: true });
+      }
+      if (path === '/account/mfa') {
+        return jsonResponse({
+          success: true,
+          items: [
+            { id: 'mfa-1', status: 'verified' },
+            { id: 'mfa-2', status: 'verified' },
+          ],
+          total: 2,
+        });
+      }
+      return defaultAccountResponder(path);
+    }, { confirmResult: true });
+    await loadAccount(multiple);
+    await multiple.element('module-grid').dispatch('click', actionButton(multiple, 'mfa-list'));
+
+    expect(multiple.confirmCalls).toHaveLength(1);
+    expect(multiple.confirmCalls[0]).not.toContain('最后一个已验证');
+    expect(multiple.requests).toContainEqual({ path: '/account/mfa/mfa-1', method: 'DELETE' });
+  });
 });

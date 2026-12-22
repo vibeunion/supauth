@@ -1,7 +1,7 @@
 import { requiredElement, htmlElements, errorRecord, textValue } from "./dom.js";
 import {
   sdkEndpoints, readContract, decodeSchema, AccountConfigSchema, AccountConfigResponseSchema,
-  accountResponses, validateAccountRequest, type AccountConfig, type ProviderLinking,
+  accountResponses, validateAccountRequest, type AccountConfig, type AccountItem, type ProviderLinking,
   type Branding, type AccountUser, type Enrollment,
 } from './contracts.js';
 import type { Static, TSchema } from '@supauth/shared';
@@ -65,6 +65,13 @@ const startTotpEnrollButton = requiredElement("#start-totp-enroll", "button");
 const totpEnroll = requiredElement("#totp-enroll", "div");
 const totpQr = requiredElement("#totp-qr", "img");
 const totpUri = requiredElement("#totp-uri", "div");
+const totpOtpauth = requiredElement("#totp-otpauth", "a");
+const totpFriendlyNameInput = requiredElement("#totp-friendly-name", "input");
+const totpSecretWrap = requiredElement("#totp-secret-wrap", "div");
+const totpSecret = requiredElement("#totp-secret", "code");
+const totpCopySecretButton = requiredElement("#totp-copy-secret", "button");
+const totpCancelEnrollButton = requiredElement("#totp-cancel-enroll", "button");
+const startTotpEnrollHint = requiredElement("#start-totp-enroll-hint", "p");
 const totpVerifyForm = requiredElement("#totp-verify-form", "form");
 const totpCodeInput = requiredElement("#totp-code", "input");
 const emailForm = requiredElement("#email-form", "form");
@@ -76,6 +83,8 @@ const deleteConfirmationInput = requiredElement("#delete-confirmation", "input")
 const deleteAccountLinkWrap = requiredElement("#delete-account-link-wrap", "p");
 const deleteAccountLink = requiredElement("#delete-account-link", "a");
 let pendingTotpFactorId = '';
+let loadedMfaItems: AccountItem[] = [];
+let mfaTotpEnrollEnabled = true;
 let accountConfigLoaded = false;
 let loadedBranding: Branding | null = null;
 let currentStatusKey: AccountMessageKey | null = null;
@@ -107,6 +116,18 @@ function applyBranding(branding: Branding | null) {
     brandMark,
     customStyle: requiredElement('#custom-style', 'style'),
   }, currentLocale);
+}
+
+function applyMfaEnrollAvailability() {
+  startTotpEnrollButton.disabled = !mfaTotpEnrollEnabled;
+  startTotpEnrollHint.hidden = mfaTotpEnrollEnabled;
+  startTotpEnrollHint.textContent = mfaTotpEnrollEnabled ? '' : t('mfaEnrollDisabledHint');
+}
+
+function applyMfaExperience(mfa: { totp_enroll_enabled?: boolean } | null | undefined) {
+  if (mfa && mfa.totp_enroll_enabled === false) mfaTotpEnrollEnabled = false;
+  if (mfa && mfa.totp_enroll_enabled === true) mfaTotpEnrollEnabled = true;
+  applyMfaEnrollAvailability();
 }
 
 function moduleEnabled(name: string | null) {
@@ -240,6 +261,7 @@ function resetAccountView() {
   profileDetails.classList.remove('active');
   profileForm.classList.remove('active');
   moduleGrid.classList.remove('active');
+  loadedMfaItems = [];
   resetTotpEnrollment();
 }
 
@@ -283,11 +305,56 @@ function displayUser(user: AccountUser) {
 
 function resetTotpEnrollment() {
   pendingTotpFactorId = '';
-  resetTotpEnrollmentDom({ totpEnroll, totpQr, totpUri, totpCodeInput });
+  totpFriendlyNameInput.value = '';
+  resetTotpEnrollmentDom({
+    totpEnroll,
+    totpQr,
+    totpUri,
+    totpCodeInput,
+    totpOtpauth,
+    totpSecretWrap,
+    totpSecret,
+  });
 }
 
 function showTotpEnrollment(enrollment: Enrollment) {
-  pendingTotpFactorId = showTotpEnrollmentDom(enrollment, { totpEnroll, totpQr, totpUri, totpCodeInput });
+  pendingTotpFactorId = showTotpEnrollmentDom(enrollment, {
+    totpEnroll,
+    totpQr,
+    totpUri,
+    totpCodeInput,
+    totpOtpauth,
+    totpSecretWrap,
+    totpSecret,
+  });
+}
+
+async function discardPendingTotpEnrollment(): Promise<void> {
+  const factorId = pendingTotpFactorId;
+  resetTotpEnrollment();
+  if (!factorId) return;
+  try {
+    await accountFetch(`/account/mfa/${encodeURIComponent(factorId)}`, accountResponses.mutation, {
+      method: 'DELETE',
+    });
+  } catch {
+    // Best-effort cleanup so abandoned unverified factors do not accumulate.
+  }
+}
+
+function copyTextWithFeedback(button: HTMLButtonElement, text: string): Promise<void> {
+  if (!text) return Promise.resolve();
+  const clipboard = (typeof navigator !== 'undefined' && navigator.clipboard)
+    || (typeof window !== 'undefined' && window.navigator && window.navigator.clipboard);
+  if (!clipboard || typeof clipboard.writeText !== 'function') return Promise.resolve();
+  return clipboard.writeText(text).then(() => {
+    button.textContent = t('copied');
+    if (typeof setTimeout === 'function') {
+      setTimeout(() => {
+        button.textContent = t('copy');
+      }, 1500);
+    }
+  }).catch(() => {});
 }
 
 function endAccountSession() {
@@ -474,6 +541,7 @@ async function loadAccountModules() {
     const moduleDefinition = accountModules[index];
     if (!moduleDefinition) throw new Error('Account module outcome has no definition');
     if (outcome.status === 'fulfilled') {
+      if (moduleDefinition.path === '/account/mfa') loadedMfaItems = outcome.value;
       renderAccountModuleList(moduleDefinition.list, outcome.value, moduleDefinition.emptyText, moduleDefinition.action, currentLocale);
     } else {
       failedModules.push(moduleDefinition.name);
@@ -490,6 +558,7 @@ function accountModuleForAction(action: string | undefined) {
 async function removeAccountModuleItem(moduleDefinition: AccountModule, id: string) {
   await accountFetch(`${moduleDefinition.path}/${encodeURIComponent(id)}`, accountResponses.mutation, { method: 'DELETE' });
   const items = await loadAccountModule(moduleDefinition);
+  if (moduleDefinition.path === '/account/mfa') loadedMfaItems = items;
   renderAccountModuleList(moduleDefinition.list, items, moduleDefinition.emptyText, moduleDefinition.action, currentLocale);
   if (items.some((item) => itemId(item) === id)) {
     throw new AccountRequestError('mutation_not_confirmed', t('removalNotConfirmed'));
@@ -527,11 +596,20 @@ async function startIdentityLink(event: Event) {
 
 async function startTotpEnrollment() {
   clearMessage();
+  if (!mfaTotpEnrollEnabled) {
+    setMessage('error', t('mfaEnrollDisabledHint'));
+    return;
+  }
+  const requestedFriendlyName = totpFriendlyNameInput.value.trim();
   startTotpEnrollButton.disabled = true;
   try {
+    if (pendingTotpFactorId) await discardPendingTotpEnrollment();
     const data = await accountFetch('/account/mfa/totp/enroll', accountResponses.enrollment, {
       method: 'POST',
-      body: JSON.stringify({ friendly_name: 'Authenticator app', issuer: document.title || 'SupaOAuth' }),
+      body: JSON.stringify({
+        friendly_name: requestedFriendlyName || 'Authenticator app',
+        issuer: document.title || 'SupaOAuth',
+      }),
     });
     if (!data.enrollment) {
       throw new AccountRequestError('invalid_response', t('mfaEnrollmentMissing'));
@@ -541,7 +619,7 @@ async function startTotpEnrollment() {
   } catch (error) {
     reportAccountFailure(error, t('mfaStartFailed'));
   } finally {
-    startTotpEnrollButton.disabled = false;
+    startTotpEnrollButton.disabled = !mfaTotpEnrollEnabled;
   }
 }
 
@@ -585,10 +663,19 @@ async function verifyTotpEnrollment(event: Event) {
     }
     setMessage('ok', t('mfaBoundUpgraded'));
   } catch (error) {
-    reportAccountFailure(error, t('mfaVerifyFailed'));
+    const baseMessage = error instanceof AccountRequestError ? error.message : t('mfaVerifyFailed');
+    setMessage('error', `${baseMessage} ${t('mfaClockSyncHint')}`);
   } finally {
     verifyButton.disabled = false;
   }
+}
+
+function isLastVerifiedMfaFactor(factorId: string): boolean {
+  const target = loadedMfaItems.find((item) => itemId(item) === factorId);
+  const targetStatus = target ? target.status : undefined;
+  if (targetStatus !== undefined && targetStatus !== 'verified') return false;
+  const verifiedItems = loadedMfaItems.filter((item) => item.status === undefined || item.status === 'verified');
+  return verifiedItems.length <= 1;
 }
 
 async function handleModuleAction(event: Event) {
@@ -596,8 +683,18 @@ async function handleModuleAction(event: Event) {
   const button = event.target.closest('button[data-action]');
   if (!(button instanceof HTMLButtonElement) || button.disabled) return;
   const id = button.dataset["id"];
-  const moduleDefinition = accountModuleForAction(button.dataset["action"]);
+  const action = button.dataset["action"];
+  const moduleDefinition = accountModuleForAction(action);
   if (!id || !moduleDefinition) return;
+  if (action === 'unenroll-mfa') {
+    const confirmationText = isLastVerifiedMfaFactor(id)
+      ? t('mfaUnenrollLastFactorConfirm')
+      : t('mfaUnenrollConfirm');
+    const confirmWindow = typeof window !== 'undefined' && typeof window.confirm === 'function'
+      ? window.confirm.bind(window)
+      : null;
+    if (confirmWindow && !confirmWindow(confirmationText)) return;
+  }
   button.disabled = true;
   try {
     await removeAccountModuleItem(moduleDefinition, id);
@@ -722,12 +819,7 @@ function handleProfileCopyClick(event: Event) {
   const targetId = button.dataset['copyTarget'];
   if (!targetId) return;
   const sourceText = document.getElementById(targetId)?.textContent || '';
-  navigator.clipboard?.writeText(sourceText).then(() => {
-    button.textContent = t('copied');
-    setTimeout(() => {
-      button.textContent = t('copy');
-    }, 1500);
-  }).catch(() => {});
+  copyTextWithFeedback(button, sourceText);
 }
 
 function switchAccountLocale(nextValue: unknown) {
@@ -742,6 +834,7 @@ function switchAccountLocale(nextValue: unknown) {
     // Ignore storage quota or private mode restrictions.
   }
   applyInitialAccountLocaleDom(currentLocale);
+  applyMfaEnrollAvailability();
   if (loadedBranding) {
     applyBranding(loadedBranding);
     if (loadedBranding.page_title) {
@@ -777,6 +870,7 @@ fetch(`${apiBase}/sign-in-experience/resolve`, { credentials: 'include' })
   .then((experience) => {
     const branding = experience && experience.branding ? experience.branding : null;
     if (experience) {
+      applyMfaExperience(experience.mfa);
       const resolved = applyResolvedVisualTheme(experience, ({ logoUrl, primaryColor }) => {
         if (primaryColor) {
           document.documentElement.style.setProperty('--brand', primaryColor);
@@ -807,6 +901,12 @@ profileForm.addEventListener('submit', saveProfile);
 identityLinkForm.addEventListener('submit', startIdentityLink);
 moduleGrid.addEventListener('click', handleModuleAction);
 startTotpEnrollButton.addEventListener('click', startTotpEnrollment);
+totpCancelEnrollButton.addEventListener('click', async () => {
+  clearMessage();
+  await discardPendingTotpEnrollment();
+  setMessage('info', t('mfaEnrollmentCancelled'));
+});
+totpCopySecretButton.addEventListener('click', () => copyTextWithFeedback(totpCopySecretButton, totpSecret.textContent || ''));
 totpVerifyForm.addEventListener('submit', verifyTotpEnrollment);
 emailForm.addEventListener('submit', updateEmail);
 phoneForm.addEventListener('submit', updatePhone);

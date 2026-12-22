@@ -186,12 +186,24 @@ export function resetTotpEnrollmentDom(elements: {
   totpQr: HTMLImageElement;
   totpUri: HTMLElement;
   totpCodeInput: HTMLInputElement;
+  totpOtpauth?: HTMLAnchorElement | null;
+  totpSecretWrap?: HTMLElement | null;
+  totpSecret?: HTMLElement | null;
 }): void {
   elements.totpEnroll.classList.remove('active');
   elements.totpQr.hidden = true;
   elements.totpQr.removeAttribute('src');
   elements.totpUri.hidden = true;
   elements.totpUri.textContent = '';
+  if (elements.totpOtpauth) {
+    elements.totpOtpauth.hidden = true;
+    elements.totpOtpauth.removeAttribute('href');
+  }
+  if (elements.totpSecretWrap) elements.totpSecretWrap.hidden = true;
+  if (elements.totpSecret) {
+    elements.totpSecret.hidden = true;
+    elements.totpSecret.textContent = '';
+  }
   elements.totpCodeInput.value = '';
 }
 
@@ -202,6 +214,9 @@ export function showTotpEnrollmentDom(
     totpQr: HTMLImageElement;
     totpUri: HTMLElement;
     totpCodeInput: HTMLInputElement;
+    totpOtpauth?: HTMLAnchorElement | null;
+    totpSecretWrap?: HTMLElement | null;
+    totpSecret?: HTMLElement | null;
   },
 ): string {
   const factorId = enrollment.factor_id || enrollment.id || '';
@@ -219,6 +234,29 @@ export function showTotpEnrollmentDom(
     elements.totpUri.hidden = false;
   } else {
     elements.totpUri.hidden = true;
+  }
+  if (elements.totpOtpauth) {
+    // The otpauth URI stays in the DOM only for the active enrollment ceremony.
+    const safeOtpauth = uri.startsWith('otpauth://') ? uri : '';
+    if (safeOtpauth) {
+      elements.totpOtpauth.href = safeOtpauth;
+      elements.totpOtpauth.hidden = false;
+    } else {
+      elements.totpOtpauth.hidden = true;
+      elements.totpOtpauth.removeAttribute('href');
+    }
+  }
+  if (elements.totpSecretWrap && elements.totpSecret) {
+    const secret = typeof totp.secret === 'string' ? totp.secret.trim() : '';
+    if (secret) {
+      elements.totpSecret.textContent = secret;
+      elements.totpSecret.hidden = false;
+      elements.totpSecretWrap.hidden = false;
+    } else {
+      elements.totpSecret.hidden = true;
+      elements.totpSecret.textContent = '';
+      elements.totpSecretWrap.hidden = true;
+    }
   }
   elements.totpEnroll.classList.add('active');
   elements.totpCodeInput.focus();

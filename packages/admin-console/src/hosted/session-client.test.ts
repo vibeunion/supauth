@@ -393,6 +393,73 @@ describe('hosted session client', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  test('forwards TOTP enrollment parameters to the GoTrue client', async () => {
+    const enroll = mock(async (_params: unknown) => ({
+      data: {
+        id: 'factor-1',
+        type: 'totp',
+        totp: { qr_code: 'data:image/svg+xml;utf-8,<svg/>', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/example' },
+      },
+      error: null,
+    }));
+    const hosted = createHostedAuthApi(client({
+      mfa: {
+        enroll,
+        getAuthenticatorAssuranceLevel: mock(async () => ({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null })),
+        listFactors: mock(async () => ({ data: { all: [], totp: [] }, error: null })),
+        challenge: mock(async () => ({ data: { id: 'challenge-1' }, error: null })),
+        verify: mock(async () => ({ data: null, error: null })),
+      } as never,
+    }));
+
+    await hosted.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator app', issuer: 'SupaOAuth' });
+
+    expect(enroll).toHaveBeenCalledTimes(1);
+    expect(enroll).toHaveBeenCalledWith({
+      factorType: 'totp',
+      friendlyName: 'Authenticator app',
+      issuer: 'SupaOAuth',
+    });
+  });
+
+  test('exposes phone factors and forwards MFA unenroll requests to GoTrue', async () => {
+    const phoneFactor = {
+      id: 'phone-factor-1',
+      factor_type: 'phone',
+      status: 'verified',
+      friendly_name: 'Mobile SMS',
+    };
+    const listFactors = mock(async () => ({
+      data: { all: [phoneFactor], totp: [], phone: [phoneFactor] },
+      error: null,
+    }));
+    const unenroll = mock(async (_params: { factorId: string }) => ({
+      data: { id: 'phone-factor-1' },
+      error: null,
+    }));
+    const hosted = createHostedAuthApi(client({
+      mfa: {
+        enroll: mock(async () => ({ data: null, error: null })),
+        getAuthenticatorAssuranceLevel: mock(async () => ({
+          data: { currentLevel: 'aal1', nextLevel: 'aal2' },
+          error: null,
+        })),
+        listFactors,
+        challenge: mock(async () => ({ data: { id: 'challenge-1' }, error: null })),
+        verify: mock(async () => ({ data: null, error: null })),
+        unenroll,
+      } as never,
+    }));
+
+    const listed = await hosted.mfa.listFactors();
+    expect(listed.data?.phone?.[0]).toMatchObject({ id: 'phone-factor-1', factor_type: 'phone' });
+
+    const removed = await hosted.mfa.unenroll({ factorId: 'phone-factor-1' });
+    expect(unenroll).toHaveBeenCalledTimes(1);
+    expect(unenroll).toHaveBeenCalledWith({ factorId: 'phone-factor-1' });
+    expect(removed.data?.id).toBe('phone-factor-1');
+  });
+
   test('signs out only the current browser session', async () => {
     const signOut = mock(async () => ({ error: null }));
     const api = createHostedAuthApi(client({ signOut }));

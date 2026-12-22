@@ -53,6 +53,16 @@ export const ACCOUNT_MESSAGES = {
     mfaBoundPartialRefresh: 'Authenticator 已绑定，但部分账号项目刷新失败，请重新加载。',
     mfaBoundUpgraded: 'Authenticator 已绑定，当前登录状态已升级。',
     mfaVerifyFailed: '动态码验证失败，请重试。',
+    mfaClockSyncHint: '若动态码持续失效，请确认设备已通过 NTP 同步时间。',
+    mfaEnrollDisabledHint: '当前未开启 TOTP 绑定功能，请联系管理员。',
+    mfaFriendlyNameLabel: '身份验证器名称（可选）',
+    mfaFriendlyNamePlaceholder: '例如：我的手机',
+    mfaSecretLabel: '配置密钥',
+    mfaCopySecret: '复制密钥',
+    mfaCancelEnrollment: '取消绑定',
+    mfaEnrollmentCancelled: '已取消 MFA 绑定。',
+    mfaUnenrollConfirm: '确认解绑该 MFA 因子？',
+    mfaUnenrollLastFactorConfirm: '确认解绑该 MFA 因子？这是你最后一个已验证的 MFA 因子，解绑后将无法使用双重验证。',
     moduleItemUpdated: '账号项目已更新。',
     moduleItemUpdateFailed: '无法更新账号项目，请稍后重试。',
     enterNewEmail: '请输入新邮箱。',
@@ -121,6 +131,16 @@ export const ACCOUNT_MESSAGES = {
     mfaBoundPartialRefresh: 'Authenticator enrolled, but refreshing some account items failed. Please reload.',
     mfaBoundUpgraded: 'Authenticator enrolled and your current session has been upgraded.',
     mfaVerifyFailed: 'Verification code check failed. Please try again.',
+    mfaClockSyncHint: 'If codes keep failing, make sure your device clock is synced via NTP.',
+    mfaEnrollDisabledHint: 'TOTP enrollment is currently disabled. Contact your administrator.',
+    mfaFriendlyNameLabel: 'Authenticator name (optional)',
+    mfaFriendlyNamePlaceholder: 'e.g. My phone',
+    mfaSecretLabel: 'Setup key',
+    mfaCopySecret: 'Copy setup key',
+    mfaCancelEnrollment: 'Cancel enrollment',
+    mfaEnrollmentCancelled: 'MFA enrollment cancelled.',
+    mfaUnenrollConfirm: 'Remove this MFA factor?',
+    mfaUnenrollLastFactorConfirm: 'Remove this MFA factor? This is your last verified factor; you will no longer have two-factor authentication.',
     moduleItemUpdated: 'Account item updated.',
     moduleItemUpdateFailed: 'Unable to update account item. Please try again later.',
     enterNewEmail: 'Enter a new email address.',
@@ -227,7 +247,13 @@ export function applyInitialAccountLocaleDom(locale: HostedLocale): void {
   setElementAttributeIfPresent('#phone-input', 'placeholder', isEn ? 'New phone' : '新手机号');
   setElementTextIfPresent('#phone-form button', isEn ? 'Verify phone' : '验证手机号');
   setElementTextIfPresent('#start-totp-enroll', isEn ? 'Add Authenticator' : '绑定 Authenticator');
+  setElementTextIfPresent('#totp-friendly-name-label', isEn ? 'Authenticator name (optional)' : '身份验证器名称（可选）');
+  setElementAttributeIfPresent('#totp-friendly-name', 'placeholder', isEn ? 'e.g. My phone' : '例如：我的手机');
   setElementAttributeIfPresent('#totp-qr', 'alt', isEn ? 'QR code for Authenticator' : 'Authenticator 二维码');
+  setElementTextIfPresent('#totp-secret-label', isEn ? 'Setup key' : '配置密钥');
+  setElementTextIfPresent('#totp-copy-secret', isEn ? 'Copy' : '复制');
+  setElementTextIfPresent('#totp-otpauth', isEn ? 'Open in authenticator app' : '在验证器 App 中打开');
+  setElementTextIfPresent('#totp-cancel-enroll', isEn ? 'Cancel enrollment' : '取消绑定');
   setElementAttributeIfPresent('#totp-code', 'placeholder', isEn ? '6-digit code' : '6 位动态码');
   setElementTextIfPresent('#totp-verify-form button', isEn ? 'Verify & link' : '确认绑定');
   setElementTextIfPresent('#delete-account-form button', isEn ? 'Delete account' : '注销');

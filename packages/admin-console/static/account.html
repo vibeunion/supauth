@@ -458,6 +458,70 @@
       margin: 0 auto;
     }
 
+    .mfa-otpauth-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--brand);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .mfa-otpauth-link:hover { background: #f8fafc; }
+    .mfa-otpauth-link[hidden] { display: none; }
+
+    .mfa-field-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .mfa-field-input {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .mfa-secret {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .mfa-secret[hidden] { display: none; }
+
+    .mfa-secret code {
+      flex: 1 1 auto;
+      min-width: 0;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      overflow-wrap: anywhere;
+    }
+
+    .mfa-hint {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
     .mfa-uri {
       max-height: 80px;
       overflow: auto;
@@ -685,14 +749,24 @@
             <ul id="mfa-list" class="module-list">
               <li>加载账号后显示。</li>
             </ul>
+            <label id="totp-friendly-name-label" class="mfa-field-label" for="totp-friendly-name">身份验证器名称（可选）</label>
+            <input id="totp-friendly-name" class="mfa-field-input" name="friendly_name" type="text" autocomplete="off" placeholder="例如：我的手机">
             <button id="start-totp-enroll" class="secondary" type="button">绑定 Authenticator</button>
+            <p id="start-totp-enroll-hint" class="mfa-hint" hidden></p>
             <div id="totp-enroll" class="mfa-enroll" aria-live="polite">
               <img id="totp-qr" class="mfa-qr" alt="Authenticator 二维码" hidden>
+              <div id="totp-secret-wrap" class="mfa-secret" hidden>
+                <span id="totp-secret-label">配置密钥</span>
+                <code id="totp-secret" hidden></code>
+                <button id="totp-copy-secret" class="copy-btn" type="button" data-copy-target="totp-secret">复制</button>
+              </div>
+              <a id="totp-otpauth" class="mfa-otpauth-link" href="#" hidden>在验证器 App 中打开</a>
               <div id="totp-uri" class="mfa-uri" hidden></div>
               <form id="totp-verify-form" class="inline-form">
                 <input id="totp-code" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位动态码">
                 <button class="primary" type="submit">确认绑定</button>
               </form>
+              <button id="totp-cancel-enroll" class="secondary" type="button">取消绑定</button>
             </div>
           </section>
         <section class="module-card danger-card" aria-label="注销账号" data-module="delete-account">

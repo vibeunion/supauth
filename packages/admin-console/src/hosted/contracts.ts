@@ -82,6 +82,8 @@ export const AccountItemSchema = Type.Object({
   id: Type.Optional(Type.String()), identity_id: Type.Optional(Type.String()),
   name: Type.Optional(Type.String()), display_name: Type.Optional(Type.String()),
   email: Type.Optional(Type.String()), provider: Type.Optional(Type.String()),
+  factor_type: Type.Optional(Type.String()), status: Type.Optional(Type.String()),
+  friendly_name: Type.Optional(Type.String()),
   client: Type.Optional(Type.Object({ id: Type.Optional(Type.String()), name: Type.Optional(Type.String()) })),
 });
 export type AccountItem = Static<typeof AccountItemSchema>;

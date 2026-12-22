@@ -569,6 +569,79 @@
         border: 1px solid #cbd5e1;
         font-size: 14px;
       }
+      .mfa-enroll-qr {
+        display: block;
+        width: 180px;
+        height: 180px;
+        margin: 0 auto 14px;
+        padding: 8px;
+        border-radius: 10px;
+        background: #fff;
+      }
+      .mfa-enroll-qr[hidden] { display: none; }
+      .mfa-otpauth-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 44px;
+        margin: 0 0 14px;
+        border-radius: 9px;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        color: #0f172a;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        box-sizing: border-box;
+      }
+      .mfa-otpauth-link:hover { background: #f8fafc; }
+      .mfa-otpauth-link[hidden] { display: none; }
+      .mfa-panel select {
+        width: 100%;
+        height: 46px;
+        margin: 0 0 16px;
+        padding: 0 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 9px;
+        background: #f8fafc;
+        color: #1f2937;
+        font-size: 15px;
+      }
+      .mfa-factor-select-wrap[hidden] { display: none; }
+      .mfa-secret-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 14px;
+        padding: 10px 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 9px;
+        background: #f8fafc;
+      }
+      .mfa-secret-row[hidden] { display: none; }
+      .mfa-secret-row code {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: #0f172a;
+        overflow-wrap: anywhere;
+      }
+      .mfa-secret-row button {
+        width: auto;
+        height: 36px;
+        margin: 0;
+        padding: 0 12px;
+        flex: 0 0 auto;
+        font-size: 13px;
+      }
+      .mfa-prompt-actions {
+        display: grid;
+        gap: 10px;
+      }
+      .mfa-prompt-actions .mfa-cancel-btn { margin-top: 0; }
       .consent-resource {
         margin: 8px 0 0;
         font-size: 12.5px;
@@ -702,12 +775,45 @@
         <section id="mfa-challenge-panel" class="mfa-panel" hidden>
           <h2 id="mfa-title">Two-Factor Authentication</h2>
           <p id="mfa-description">Enter the 6-digit code from your authenticator app to continue.</p>
+          <div id="mfa-factor-select-wrap" class="mfa-factor-select-wrap" hidden>
+            <label id="mfa-factor-select-label" for="mfa-factor-select">Authentication method</label>
+            <select id="mfa-factor-select" name="factor"></select>
+          </div>
           <form id="mfa-challenge-form" novalidate>
             <label id="mfa-code-label" for="mfa-code">Authenticator Code</label>
             <input id="mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" required>
             <button id="mfa-submit" type="submit">Verify</button>
           </form>
           <button id="mfa-cancel" type="button" class="mfa-cancel-btn">Use another account</button>
+        </section>
+
+        <section id="mfa-enroll-panel" class="mfa-panel" hidden>
+          <h2 id="mfa-enroll-title">Set up two-factor authentication</h2>
+          <p id="mfa-enroll-description">Scan the QR code with your authenticator app, or open the otpauth link on this device.</p>
+          <label id="mfa-enroll-name-label" for="mfa-enroll-name">Authenticator name (optional)</label>
+          <input id="mfa-enroll-name" name="friendly_name" type="text" autocomplete="off" placeholder="Authenticator app">
+          <img id="mfa-enroll-qr" class="mfa-enroll-qr" alt="Authenticator QR code" hidden>
+          <div id="mfa-enroll-secret-wrap" class="mfa-secret-row" hidden>
+            <span id="mfa-enroll-secret-label">Setup key</span>
+            <code id="mfa-enroll-secret" hidden></code>
+            <button id="mfa-enroll-copy-secret" type="button">Copy setup key</button>
+          </div>
+          <a id="mfa-enroll-otpauth" class="mfa-otpauth-link" href="#" hidden>Open in authenticator app</a>
+          <form id="mfa-enroll-form" novalidate>
+            <label id="mfa-enroll-code-label" for="mfa-enroll-code">Authenticator Code</label>
+            <input id="mfa-enroll-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" required>
+            <button id="mfa-enroll-submit" type="submit">Verify &amp; Continue</button>
+          </form>
+          <button id="mfa-enroll-cancel" type="button" class="mfa-cancel-btn">Use another account</button>
+        </section>
+
+        <section id="mfa-prompt-panel" class="mfa-panel" hidden>
+          <h2 id="mfa-prompt-title">Add two-factor authentication</h2>
+          <p id="mfa-prompt-description">Protect your account with an authenticator app. You can set it up now or skip for now.</p>
+          <div class="mfa-prompt-actions">
+            <button id="mfa-prompt-enroll" type="button">Set up now</button>
+            <button id="mfa-prompt-skip" type="button" class="mfa-cancel-btn">Skip for now</button>
+          </div>
         </section>
 
         <section id="consent-panel" class="consent-panel" hidden>

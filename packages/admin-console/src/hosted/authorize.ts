@@ -8,6 +8,7 @@ import type {
   PublicCaptchaConfig,
   PublicEffectiveSignInExperience,
   PublicEnterpriseSsoDomain,
+  PublicMfaConfig,
   PublicProfileField,
   PublicSignInConnector,
 } from '@supauth/shared';
@@ -84,6 +85,18 @@ declare global {
   let captchaWidgetId: string | number | undefined = undefined;
   let pendingMfaFactorId = '';
   let pendingMfaChallengeId = '';
+  let pendingMfaFactorType: 'totp' | 'phone' = 'totp';
+  let pendingMfaEnrollFactorId = '';
+  let pendingMfaFlowAccessToken = '';
+  let mfaPolicyMode: PublicMfaConfig['policy_mode'] = 'off';
+  let mfaTotpEnrollEnabled = false;
+  let mfaTotpVerifyEnabled = true;
+  let mfaPhoneVerifyEnabled = false;
+  let mfaPromptTrigger: PublicMfaConfig['prompt_trigger'] = 'sign_in_only';
+  let mfaPromptCooldownDays = 7;
+  let mfaVerifiedFactors: Array<{ id: string; type: 'totp' | 'phone'; friendlyName: string }> = [];
+  let mfaEnrollCancelMode: 'abort' | 'skip' = 'abort';
+  let mfaPromptDismissed = false;
   // ─── i18n defaults with phrase override support ─────────────────
   const LOCALE_STORAGE_KEY = 'supaoauth.locale';
 
@@ -152,10 +165,29 @@ declare global {
     requiredElement("#phone-verify-btn", "button").textContent = t('verifyOtpSubmit');
     requiredElement("#mfa-title", "h2").textContent = t('mfaTitle');
     requiredElement("#mfa-description", "p").textContent = t('mfaDescription');
+    requiredElement("#mfa-factor-select-label", "label").textContent = t('mfaFactorSelectLabel');
     requiredElement("#mfa-code-label", "label").textContent = t('mfaCodeLabel');
     requiredElement("#mfa-code", "input").placeholder = t('otpCodePlaceholder');
     requiredElement("#mfa-submit", "button").textContent = t('mfaSubmit');
     requiredElement("#mfa-cancel", "button").textContent = t('mfaCancel');
+    requiredElement("#mfa-enroll-title", "h2").textContent = t('mfaEnrollTitle');
+    requiredElement("#mfa-enroll-description", "p").textContent = t('mfaEnrollDescription');
+    requiredElement("#mfa-enroll-name-label", "label").textContent = t('mfaEnrollNameLabel');
+    requiredElement("#mfa-enroll-name", "input").placeholder = t('mfaEnrollNamePlaceholder');
+    requiredElement("#mfa-enroll-qr", "img").alt = t('mfaEnrollQrAlt');
+    requiredElement("#mfa-enroll-secret-label", "span").textContent = t('mfaEnrollSecretLabel');
+    requiredElement("#mfa-enroll-copy-secret", "button").textContent = t('mfaEnrollCopySecret');
+    requiredElement("#mfa-enroll-otpauth", "a").textContent = t('mfaEnrollOpenApp');
+    requiredElement("#mfa-enroll-code-label", "label").textContent = t('mfaEnrollCodeLabel');
+    requiredElement("#mfa-enroll-code", "input").placeholder = t('otpCodePlaceholder');
+    requiredElement("#mfa-enroll-submit", "button").textContent = t('mfaEnrollSubmit');
+    requiredElement("#mfa-enroll-cancel", "button").textContent = mfaEnrollCancelMode === 'skip'
+      ? t('mfaPromptSkip')
+      : t('mfaCancel');
+    requiredElement("#mfa-prompt-title", "h2").textContent = t('mfaPromptTitle');
+    requiredElement("#mfa-prompt-description", "p").textContent = t('mfaPromptDescription');
+    requiredElement("#mfa-prompt-enroll", "button").textContent = t('mfaPromptEnroll');
+    requiredElement("#mfa-prompt-skip", "button").textContent = t('mfaPromptSkip');
     requiredElement("#or-text", "span").textContent = t('or');
     requiredElement("#consent-title", "h2").textContent = t('consentTitle');
     requiredElement("#consent-description", "p").textContent = t('consentDescription');
@@ -457,15 +489,25 @@ declare global {
     return names.length > 0 ? names : [t('consentNoScopes')];
   }
 
-  function showConsent(authorization: AuthorizationDetails, accessToken: string) {
-    authorizationAccessToken = accessToken;
+  function hideMfaPanels() {
+    requiredElement("#mfa-challenge-panel", "section").hidden = true;
+    requiredElement("#mfa-enroll-panel", "section").hidden = true;
+    requiredElement("#mfa-prompt-panel", "section").hidden = true;
+  }
+
+  function hideAuthChrome() {
     requiredElement("#tabs-nav", "div").hidden = true;
     document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
-    requiredElement("#mfa-challenge-panel", "section").hidden = true;
     requiredElement("#captcha-wrapper", "div").hidden = true;
     requiredElement("#legal-links", "div").hidden = true;
     requiredElement("#social-divider", "div").style.display = 'none';
     requiredElement("#social-section", "div").style.display = 'none';
+    hideMfaPanels();
+  }
+
+  function showConsent(authorization: AuthorizationDetails, accessToken: string) {
+    authorizationAccessToken = accessToken;
+    hideAuthChrome();
 
     const client = authorization.client;
     requiredElement("#consent-client-name", "strong").textContent = client.name || t('consentUnknownClient');
@@ -511,6 +553,64 @@ declare global {
     showConsent(authorization, accessToken);
   }
 
+  interface HostedMfaFactorOption {
+    id: string;
+    type: 'totp' | 'phone';
+    friendlyName: string;
+  }
+
+  function mfaFactorLabel(factor: HostedMfaFactorOption): string {
+    const base = factor.friendlyName || (factor.type === 'phone' ? 'Phone' : 'Authenticator app');
+    return `${base} (${factor.type === 'phone' ? 'Phone' : 'TOTP'})`;
+  }
+
+  function collectVerifiedMfaFactors(data: {
+    all?: Array<{ id?: string; status?: string; friendly_name?: string; factor_type?: string; type?: string } | null>;
+    totp?: Array<{ id?: string; status?: string; friendly_name?: string } | null>;
+    phone?: Array<{ id?: string; status?: string; friendly_name?: string } | null>;
+  } | null): HostedMfaFactorOption[] {
+    const factors: HostedMfaFactorOption[] = [];
+    const seen = new Set<string>();
+    const add = (
+      candidate: { id?: string; status?: string; friendly_name?: string } | null | undefined,
+      type: 'totp' | 'phone',
+    ) => {
+      if (!candidate || candidate.status !== 'verified') return;
+      if (typeof candidate.id !== 'string' || !candidate.id || seen.has(candidate.id)) return;
+      seen.add(candidate.id);
+      factors.push({
+        id: candidate.id,
+        type,
+        friendlyName: typeof candidate.friendly_name === 'string' ? candidate.friendly_name : '',
+      });
+    };
+    if (mfaTotpVerifyEnabled) {
+      for (const factor of data?.totp || []) add(factor, 'totp');
+    }
+    if (mfaPhoneVerifyEnabled) {
+      for (const factor of data?.phone || []) add(factor, 'phone');
+    }
+    for (const factor of data?.all || []) {
+      const factorType = factor?.factor_type || factor?.type;
+      if (factorType === 'totp' && mfaTotpVerifyEnabled) add(factor, 'totp');
+      if (factorType === 'phone' && mfaPhoneVerifyEnabled) add(factor, 'phone');
+    }
+    return factors;
+  }
+
+  async function issueMfaChallenge(factor: HostedMfaFactorOption): Promise<boolean> {
+    if (!hostedAuth?.mfa) return false;
+    const { data: challengeData, error: challengeError } = await hostedAuth.mfa.challenge({ factorId: factor.id });
+    if (challengeError || !challengeData?.id) {
+      setMessage('error', responseMessage(challengeError, t('mfaFailed')));
+      return false;
+    }
+    pendingMfaFactorId = factor.id;
+    pendingMfaFactorType = factor.type;
+    pendingMfaChallengeId = challengeData.id;
+    return true;
+  }
+
   async function showMfaChallenge(): Promise<boolean> {
     if (!hostedAuth?.mfa) return false;
     const { data: factorsData, error: factorsError } = await hostedAuth.mfa.listFactors();
@@ -518,24 +618,30 @@ declare global {
       setMessage('error', responseMessage(factorsError, t('mfaFailed')));
       return true;
     }
-    const verifiedTotp = (factorsData?.totp || []).find((factor) => factor.status === 'verified');
-    if (!verifiedTotp) {
+    const verifiedFactors = collectVerifiedMfaFactors(factorsData);
+    if (verifiedFactors.length === 0) {
       setMessage('error', t('mfaNoFactor'));
       return true;
     }
-    const { data: challengeData, error: challengeError } = await hostedAuth.mfa.challenge({ factorId: verifiedTotp.id });
-    if (challengeError || !challengeData?.id) {
-      setMessage('error', responseMessage(challengeError, t('mfaFailed')));
+    const firstFactor = verifiedFactors[0];
+    if (!firstFactor) {
+      setMessage('error', t('mfaNoFactor'));
       return true;
     }
-    pendingMfaFactorId = verifiedTotp.id;
-    pendingMfaChallengeId = challengeData.id;
-    requiredElement("#tabs-nav", "div").hidden = true;
-    document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
-    requiredElement("#captcha-wrapper", "div").hidden = true;
-    requiredElement("#legal-links", "div").hidden = true;
-    requiredElement("#social-divider", "div").style.display = 'none';
-    requiredElement("#social-section", "div").style.display = 'none';
+    mfaVerifiedFactors = verifiedFactors;
+    const selectWrap = requiredElement("#mfa-factor-select-wrap", "div");
+    const select = requiredElement("#mfa-factor-select", "select");
+    select.replaceChildren();
+    for (const factor of verifiedFactors) {
+      const option = document.createElement('option');
+      option.value = factor.id;
+      option.textContent = mfaFactorLabel(factor);
+      select.appendChild(option);
+    }
+    select.value = firstFactor.id;
+    selectWrap.hidden = verifiedFactors.length <= 1;
+    if (!(await issueMfaChallenge(firstFactor))) return true;
+    hideAuthChrome();
     requiredElement("#mfa-code", "input").value = '';
     requiredElement("#mfa-challenge-panel", "section").hidden = false;
     clearMessage();
@@ -543,24 +649,246 @@ declare global {
     return true;
   }
 
+  async function handleMfaFactorChange(): Promise<void> {
+    const select = requiredElement("#mfa-factor-select", "select");
+    const factor = mfaVerifiedFactors.find((candidate) => candidate.id === select.value);
+    if (!factor) return;
+    clearMessage();
+    if (!(await issueMfaChallenge(factor))) return;
+    const codeInput = requiredElement("#mfa-code", "input");
+    codeInput.value = '';
+    codeInput.focus();
+  }
+
+  requiredElement("#mfa-factor-select", "select").addEventListener('change', () => handleMfaFactorChange());
+
+  function canSelfEnrollTotp(): boolean {
+    return mfaTotpEnrollEnabled && mfaTotpVerifyEnabled;
+  }
+
+  async function hasVerifiedTotpFactor(): Promise<boolean | null> {
+    if (!hostedAuth?.mfa || typeof hostedAuth.mfa.listFactors !== 'function') return null;
+    try {
+      const { data, error } = await hostedAuth.mfa.listFactors();
+      if (error || !data) return null;
+      const factors = Array.isArray(data.totp) ? data.totp : [];
+      return factors.some((factor) => factor && factor.status === 'verified');
+    } catch {
+      return null;
+    }
+  }
+
+  function mfaEnrollmentErrorMessage(error: unknown): string {
+    return `${responseMessage(error, t('mfaFailed'))} ${t('mfaClockSyncHint')}`;
+  }
+
+  function copyHostedText(value: string): Promise<void> {
+    const clipboard = (typeof navigator !== 'undefined' && navigator.clipboard)
+      || (typeof window !== 'undefined' && window.navigator && window.navigator.clipboard);
+    if (!clipboard || typeof clipboard.writeText !== 'function') {
+      return Promise.reject(new Error('Clipboard is unavailable'));
+    }
+    return clipboard.writeText(value);
+  }
+
+  async function resolveMfaEnrollmentFriendlyName(): Promise<string> {
+    const input = requiredElement("#mfa-enroll-name", "input");
+    const requested = input.value.trim();
+    if (requested) return requested;
+    const base = 'Authenticator app';
+    if (!hostedAuth?.mfa || typeof hostedAuth.mfa.listFactors !== 'function') return base;
+    let existingNames: string[] = [];
+    try {
+      const { data, error } = await hostedAuth.mfa.listFactors();
+      if (!error && data) {
+        const allFactors = [
+          ...(Array.isArray(data.all) ? data.all : []),
+          ...(Array.isArray(data.totp) ? data.totp : []),
+          ...(Array.isArray(data.phone) ? data.phone : []),
+        ];
+        existingNames = allFactors
+          .map((factor) => (factor && typeof factor.friendly_name === 'string' ? factor.friendly_name : ''))
+          .filter(Boolean);
+      }
+    } catch {
+      existingNames = [];
+    }
+    if (!existingNames.includes(base)) return base;
+    let suffix = 2;
+    while (existingNames.includes(`${base} ${suffix}`)) suffix += 1;
+    return `${base} ${suffix}`;
+  }
+
+  function resetMfaEnrollmentState() {
+    pendingMfaEnrollFactorId = '';
+    const qr = requiredElement("#mfa-enroll-qr", "img");
+    qr.hidden = true;
+    qr.removeAttribute('src');
+    const otpauth = requiredElement("#mfa-enroll-otpauth", "a");
+    otpauth.hidden = true;
+    otpauth.removeAttribute('href');
+    const secretWrap = requiredElement("#mfa-enroll-secret-wrap", "div");
+    secretWrap.hidden = true;
+    const secret = requiredElement("#mfa-enroll-secret", "code");
+    secret.textContent = '';
+    secret.hidden = true;
+    requiredElement("#mfa-enroll-name", "input").value = '';
+    requiredElement("#mfa-enroll-code", "input").value = '';
+  }
+
+  async function showMfaEnrollment(cancelMode: 'abort' | 'skip', accessToken: string): Promise<boolean> {
+    if (!hostedAuth?.mfa || typeof hostedAuth.mfa.enroll !== 'function') {
+      setMessage('error', t('mfaEnrollFailed'));
+      return true;
+    }
+    pendingMfaFlowAccessToken = accessToken;
+    mfaEnrollCancelMode = cancelMode;
+    try {
+      const friendlyName = await resolveMfaEnrollmentFriendlyName();
+      requiredElement("#mfa-enroll-name", "input").value = friendlyName;
+      const { data, error } = await hostedAuth.mfa.enroll({
+        factorType: 'totp',
+        friendlyName,
+        issuer: systemName || 'SupaOAuth',
+      });
+      const totp = data && data.totp ? data.totp : null;
+      const factorId = data && typeof data.id === 'string' ? data.id : '';
+      const uri = totp && typeof totp.uri === 'string' ? totp.uri : '';
+      if (error || !totp || !factorId || !uri.startsWith('otpauth://')) {
+        setMessage('error', responseMessage(error, t('mfaEnrollFailed')));
+        return true;
+      }
+      pendingMfaEnrollFactorId = factorId;
+      const qrCode = typeof totp.qr_code === 'string' ? totp.qr_code : '';
+      const qrElement = requiredElement("#mfa-enroll-qr", "img");
+      if (qrCode.startsWith('data:image/')) {
+        qrElement.src = qrCode;
+        qrElement.hidden = false;
+      } else {
+        qrElement.hidden = true;
+        qrElement.removeAttribute('src');
+      }
+      const secretValue = typeof totp.secret === 'string' ? totp.secret : '';
+      const secretWrap = requiredElement("#mfa-enroll-secret-wrap", "div");
+      const secretElement = requiredElement("#mfa-enroll-secret", "code");
+      if (secretValue) {
+        secretElement.textContent = secretValue;
+        secretElement.hidden = false;
+        secretWrap.hidden = false;
+      } else {
+        secretElement.textContent = '';
+        secretElement.hidden = true;
+        secretWrap.hidden = true;
+      }
+      const otpauthElement = requiredElement("#mfa-enroll-otpauth", "a");
+      otpauthElement.href = uri;
+      otpauthElement.hidden = false;
+      requiredElement("#mfa-enroll-code", "input").value = '';
+      requiredElement("#mfa-enroll-cancel", "button").textContent = cancelMode === 'skip'
+        ? t('mfaPromptSkip')
+        : t('mfaCancel');
+      hideAuthChrome();
+      requiredElement("#mfa-enroll-panel", "section").hidden = false;
+      clearMessage();
+      requiredElement("#mfa-enroll-code", "input").focus();
+      return true;
+    } catch (error) {
+      setMessage('error', responseMessage(error, t('mfaEnrollFailed')));
+      return true;
+    }
+  }
+
+  function showMfaPrompt(accessToken: string) {
+    pendingMfaFlowAccessToken = accessToken;
+    hideAuthChrome();
+    requiredElement("#mfa-prompt-panel", "section").hidden = false;
+    clearMessage();
+  }
+
+  const MFA_PROMPT_SKIP_STORAGE_PREFIX = 'supaoauth.mfa.prompt_skip';
+
+  function mfaPromptSkipKey(userId: string): string {
+    return `${MFA_PROMPT_SKIP_STORAGE_PREFIX}:${userId || 'anonymous'}`;
+  }
+
+  async function currentMfaPromptUserId(): Promise<string> {
+    try {
+      const result = hostedAuth?.getSession ? await hostedAuth.getSession() : null;
+      const userId = result?.data?.session?.user?.id;
+      return typeof userId === 'string' ? userId : '';
+    } catch {
+      return '';
+    }
+  }
+
+  async function isMfaPromptSkippedRecently(): Promise<boolean> {
+    if (mfaPromptCooldownDays <= 0) return false;
+    try {
+      const skippedAt = Number(localStorage.getItem(mfaPromptSkipKey(await currentMfaPromptUserId())));
+      if (!Number.isFinite(skippedAt) || skippedAt <= 0) return false;
+      return Date.now() - skippedAt < mfaPromptCooldownDays * 24 * 60 * 60 * 1000;
+    } catch {
+      return false;
+    }
+  }
+
+  async function recordMfaPromptSkip(): Promise<void> {
+    if (mfaPromptCooldownDays <= 0) return;
+    try {
+      localStorage.setItem(mfaPromptSkipKey(await currentMfaPromptUserId()), String(Date.now()));
+    } catch {
+      // Ignore storage failures in restricted browser modes.
+    }
+  }
+
+  async function shouldPromptMfaEnrollment(): Promise<boolean> {
+    if (mfaPolicyMode !== 'prompt_only' || mfaPromptDismissed) return false;
+    if (!canSelfEnrollTotp()) return false;
+    if (await isMfaPromptSkippedRecently()) return false;
+    return (await hasVerifiedTotpFactor()) === false;
+  }
+
   async function continueAuthorization(accessToken: string) {
-    if (hostedAuth?.mfa && typeof hostedAuth.mfa.getAuthenticatorAssuranceLevel === 'function') {
+    const requiresStepUp = requestedAcrValues.includes('aal2') || organizationMfaRequired;
+    const mfaApi = hostedAuth?.mfa;
+    if (mfaApi && typeof mfaApi.getAuthenticatorAssuranceLevel === 'function') {
       try {
-        const { data: aalData } = await hostedAuth.mfa.getAuthenticatorAssuranceLevel();
-        const requiresStepUp = requestedAcrValues.includes('aal2') || organizationMfaRequired;
-        const needsStepUp = aalData && aalData.currentLevel !== 'aal2'
-          && (aalData.nextLevel === 'aal2' || requiresStepUp);
-        if (needsStepUp) {
-          if (organizationMfaRequired && aalData.nextLevel !== 'aal2') {
-            setMessage('error', t('mfaOrgRequiredHint'));
+        const { data: aalData, error: aalError } = await mfaApi.getAuthenticatorAssuranceLevel();
+        if (aalError || !aalData) {
+          if (requiresStepUp) {
+            setMessage('error', aalError ? responseMessage(aalError, t('mfaCheckFailed')) : t('mfaCheckFailed'));
             return;
           }
-          const handled = await showMfaChallenge();
-          if (handled) return;
+        } else {
+          const needsStepUp = aalData.currentLevel !== 'aal2'
+            && (aalData.nextLevel === 'aal2' || requiresStepUp);
+          if (needsStepUp) {
+            if (aalData.nextLevel === 'aal2') {
+              const handled = await showMfaChallenge();
+              if (handled) return;
+            } else if (requiresStepUp) {
+              if (!canSelfEnrollTotp()) {
+                setMessage('error', t('mfaEnrollUnavailable'));
+                return;
+              }
+              const handled = await showMfaEnrollment('abort', accessToken);
+              if (handled) return;
+            }
+          }
         }
-      } catch {
-        // Ignore AAL check errors on non-MFA mock clients.
+      } catch (error) {
+        if (requiresStepUp) {
+          setMessage('error', responseMessage(error, t('mfaCheckFailed')));
+          return;
+        }
       }
+    } else if (requiresStepUp) {
+      setMessage('error', t('mfaCheckFailed'));
+      return;
+    }
+    if (await shouldPromptMfaEnrollment()) {
+      showMfaPrompt(accessToken);
+      return;
     }
     await finalizeAuthentication(accessToken);
   }
@@ -723,6 +1051,19 @@ declare global {
       configuredProfileFields = experience.profile_fields || [];
       configuredLegal = experience.legal;
       organizationMfaRequired = experience.organization_mfa_required === true;
+      mfaPolicyMode = experience.mfa?.policy_mode ?? 'off';
+      mfaTotpEnrollEnabled = experience.mfa?.totp_enroll_enabled === true;
+      mfaTotpVerifyEnabled = experience.mfa?.totp_verify_enabled !== false;
+      mfaPhoneVerifyEnabled = experience.mfa?.phone_verify_enabled === true;
+      mfaPromptTrigger = experience.mfa?.prompt_trigger === 'sign_in_and_sign_up'
+        ? 'sign_in_and_sign_up'
+        : 'sign_in_only';
+      const promptCooldownDays = experience.mfa?.prompt_cooldown_days;
+      mfaPromptCooldownDays = typeof promptCooldownDays === 'number'
+        && Number.isFinite(promptCooldownDays)
+        && promptCooldownDays >= 0
+        ? promptCooldownDays
+        : 7;
       applySignInMethods(experience.sign_in_methods);
       renderCustomProfileFieldsDom(requiredElement("#signup-custom-fields", "div"), configuredProfileFields);
       renderLegalLinksDom(
@@ -1015,6 +1356,17 @@ declare global {
   });
 
   // ─── MFA Challenge ────────────────────────────────────────────────
+  function mfaChallengeErrorMessage(error: unknown): string {
+    const base = responseMessage(error, t('mfaFailed'));
+    return pendingMfaFactorType === 'phone' ? base : `${base} ${t('mfaClockSyncHint')}`;
+  }
+
+  function resetMfaCodeInput() {
+    const input = requiredElement("#mfa-code", "input");
+    input.value = '';
+    input.focus();
+  }
+
   requiredElement("#mfa-challenge-form", "form").addEventListener('submit', async (event) => {
     event.preventDefault();
     const code = requiredElement("#mfa-code", "input").value.trim();
@@ -1028,24 +1380,47 @@ declare global {
     button.textContent = t('mfaVerifying');
     try {
       if (!hostedAuth?.mfa) throw new Error(t('hostedAuthUnavailable'));
-      const { error } = await hostedAuth.mfa.verify({
+      const verifyResult = await hostedAuth.mfa.verify({
         factorId: pendingMfaFactorId,
         challengeId: pendingMfaChallengeId,
         code,
       });
-      if (error) {
-        setMessage('error', responseMessage(error, t('mfaFailed')));
+      if (verifyResult.error) {
+        setMessage('error', mfaChallengeErrorMessage(verifyResult.error));
+        resetMfaCodeInput();
         return;
       }
-      const { data: sessionData, error: sessionError } = await hostedAuth.getSession();
-      if (sessionError || !sessionData.session?.access_token) {
-        setMessage('error', t('loginFailed'));
-        return;
+      let accessToken = '';
+      const verifiedSession = verifyResult.data;
+      if (verifiedSession
+        && typeof verifiedSession.access_token === 'string'
+        && typeof verifiedSession.refresh_token === 'string') {
+        const saved = await hostedAuth.setSession({
+          access_token: verifiedSession.access_token,
+          refresh_token: verifiedSession.refresh_token,
+        });
+        if (saved.error) {
+          setMessage('error', responseMessage(saved.error, t('loginFailed')));
+          return;
+        }
+        accessToken = verifiedSession.access_token;
+      }
+      if (!accessToken) {
+        const { data: sessionData, error: sessionError } = await hostedAuth.getSession();
+        if (sessionError || !sessionData.session?.access_token) {
+          setMessage('error', t('loginFailed'));
+          return;
+        }
+        accessToken = sessionData.session.access_token;
       }
       requiredElement("#mfa-challenge-panel", "section").hidden = true;
-      await finalizeAuthentication(sessionData.session.access_token);
+      pendingMfaFactorId = '';
+      pendingMfaChallengeId = '';
+      pendingMfaFactorType = 'totp';
+      await finalizeAuthentication(accessToken);
     } catch (error) {
-      setMessage('error', responseMessage(error, t('mfaFailed')));
+      setMessage('error', mfaChallengeErrorMessage(error));
+      resetMfaCodeInput();
     } finally {
       button.disabled = false;
       button.textContent = originalText;
@@ -1059,7 +1434,150 @@ declare global {
     window.location.reload();
   });
 
+  // ─── MFA Inline Enrollment & Skippable Prompt ─────────────────────
+  requiredElement("#mfa-prompt-skip", "button").addEventListener('click', async () => {
+    mfaPromptDismissed = true;
+    await recordMfaPromptSkip();
+    requiredElement("#mfa-prompt-panel", "section").hidden = true;
+    const accessToken = pendingMfaFlowAccessToken;
+    if (!accessToken) {
+      setMessage('error', t('loginFailed'));
+      return;
+    }
+    await finalizeAuthentication(accessToken);
+  });
+
+  requiredElement("#mfa-prompt-enroll", "button").addEventListener('click', async () => {
+    requiredElement("#mfa-prompt-panel", "section").hidden = true;
+    const accessToken = pendingMfaFlowAccessToken;
+    if (!accessToken) {
+      setMessage('error', t('loginFailed'));
+      return;
+    }
+    await showMfaEnrollment('skip', accessToken);
+  });
+
+  requiredElement("#mfa-enroll-form", "form").addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const code = requiredElement("#mfa-enroll-code", "input").value.trim();
+    if (!code) {
+      setMessage('error', t('otpCodeRequired'));
+      return;
+    }
+    const button = requiredElement("#mfa-enroll-submit", "button");
+    button.disabled = true;
+    const originalText = button.textContent;
+    button.textContent = t('mfaVerifying');
+    try {
+      if (!hostedAuth?.mfa || !pendingMfaEnrollFactorId) {
+        throw new Error(t('hostedAuthUnavailable'));
+      }
+      const { data: challengeData, error: challengeError } = await hostedAuth.mfa.challenge({
+        factorId: pendingMfaEnrollFactorId,
+      });
+      if (challengeError || !challengeData?.id) {
+        setMessage('error', responseMessage(challengeError, t('mfaFailed')));
+        return;
+      }
+      const verifyResult = await hostedAuth.mfa.verify({
+        factorId: pendingMfaEnrollFactorId,
+        challengeId: challengeData.id,
+        code,
+      });
+      if (verifyResult.error) {
+        setMessage('error', mfaEnrollmentErrorMessage(verifyResult.error));
+        const enrollCodeInput = requiredElement("#mfa-enroll-code", "input");
+        enrollCodeInput.value = '';
+        enrollCodeInput.focus();
+        return;
+      }
+      let accessToken = '';
+      const verifiedSession = verifyResult.data;
+      if (verifiedSession
+        && typeof verifiedSession.access_token === 'string'
+        && typeof verifiedSession.refresh_token === 'string') {
+        const saved = await hostedAuth.setSession({
+          access_token: verifiedSession.access_token,
+          refresh_token: verifiedSession.refresh_token,
+        });
+        if (saved.error) {
+          setMessage('error', responseMessage(saved.error, t('loginFailed')));
+          return;
+        }
+        accessToken = verifiedSession.access_token;
+      }
+      if (!accessToken) {
+        const { data: sessionData, error: sessionError } = await hostedAuth.getSession();
+        if (sessionError || !sessionData.session?.access_token) {
+          setMessage('error', t('loginFailed'));
+          return;
+        }
+        accessToken = sessionData.session.access_token;
+      }
+      mfaPromptDismissed = true;
+      requiredElement("#mfa-enroll-panel", "section").hidden = true;
+      resetMfaEnrollmentState();
+      await finalizeAuthentication(accessToken);
+    } catch (error) {
+      setMessage('error', mfaEnrollmentErrorMessage(error));
+    } finally {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  });
+
+  requiredElement("#mfa-enroll-cancel", "button").addEventListener('click', async () => {
+    const cancelMode = mfaEnrollCancelMode;
+    const accessToken = pendingMfaFlowAccessToken;
+    const factorId = pendingMfaEnrollFactorId;
+    requiredElement("#mfa-enroll-panel", "section").hidden = true;
+    if (factorId && hostedAuth?.mfa && typeof hostedAuth.mfa.unenroll === 'function') {
+      try {
+        await hostedAuth.mfa.unenroll({ factorId });
+      } catch {
+        // Best-effort cleanup so abandoned unverified factors do not accumulate.
+      }
+    }
+    resetMfaEnrollmentState();
+    mfaPromptDismissed = true;
+    if (cancelMode === 'skip' && accessToken) {
+      await recordMfaPromptSkip();
+      await finalizeAuthentication(accessToken);
+      return;
+    }
+    if (hostedAuth) {
+      await hostedAuth.signOut({ scope: 'local' }).catch(() => {});
+    }
+    window.location.reload();
+  });
+
+  requiredElement("#mfa-enroll-copy-secret", "button").addEventListener('click', async () => {
+    const button = requiredElement("#mfa-enroll-copy-secret", "button");
+    const secret = requiredElement("#mfa-enroll-secret", "code").textContent || '';
+    if (!secret) return;
+    try {
+      await copyHostedText(secret);
+      button.textContent = t('mfaEnrollSecretCopied');
+      if (typeof setTimeout === 'function') {
+        setTimeout(() => {
+          button.textContent = t('mfaEnrollCopySecret');
+        }, 1500);
+      }
+    } catch {
+      // Clipboard access is best effort.
+    }
+  });
+
   // ─── Sign Up ──────────────────────────────────────────────────────
+  function signupSessionFromResult(result: unknown): { access_token: string; refresh_token: string } | null {
+    if (!result || typeof result !== 'object') return null;
+    const record = result as Record<string, unknown>;
+    return typeof record["access_token"] === 'string' && record["access_token"]
+      && typeof record["refresh_token"] === 'string' && record["refresh_token"]
+      ? { access_token: record["access_token"], refresh_token: record["refresh_token"] }
+      : null;
+  }
+
   function syncSignupPasswordStrength() {
     const strengthBox = typeof document !== 'undefined' && typeof document.getElementById === 'function'
       ? document.getElementById('signup-password-strength')
@@ -1153,8 +1671,20 @@ declare global {
         setMessage('error', responseMessage(data, t('signUpFailed')));
         return;
       }
-      await readContract(res, SignupResultSchema);
+      const signupResult = await readContract(res, SignupResultSchema);
       resetCaptchaWidget();
+      const activeSession = signupSessionFromResult(signupResult);
+      if (activeSession && mfaPromptTrigger === 'sign_in_and_sign_up' && hostedAuth) {
+        if (typeof hostedAuth.setSession === 'function') {
+          const saved = await hostedAuth.setSession(activeSession);
+          if (saved?.error) {
+            setMessage('error', responseMessage(saved.error, t('signUpFailed')));
+            return;
+          }
+        }
+        await continueAuthorization(activeSession.access_token);
+        return;
+      }
       setMessage('ok', t('signUpSuccess'));
       // Switch to sign-in tab after successful sign-up
       setTimeout(() => {

@@ -464,6 +464,17 @@ describe('hostedPageRoutes', () => {
       expectHosted(body).toContain('class="account-section-card active"');
       expectHosted(body).toContain('<section class="account-section-grid" aria-label="账户中心功能区" hidden>');
       expectHosted(body).toContain('<img id="totp-qr" class="mfa-qr" alt="Authenticator 二维码" hidden>');
+      expectHosted(body).toContain('id="totp-otpauth"');
+      expectHosted(body).toContain('totpOtpauth');
+      expectHosted(body).toContain('id="totp-friendly-name"');
+      expectHosted(body).toContain('id="totp-secret"');
+      expectHosted(body).toContain('id="totp-copy-secret"');
+      expectHosted(body).toContain('id="totp-cancel-enroll"');
+      expectHosted(body).toContain('id="start-totp-enroll-hint"');
+      expectHosted(body).toContain('applyMfaExperience(experience.mfa);');
+      expectHosted(body).toContain('mfaUnenrollLastFactorConfirm');
+      expectHosted(body).toContain('window.confirm.bind(window)');
+      expectHosted(body).toContain('discardPendingTotpEnrollment()');
       expectHosted(body).not.toContain('Account center sections');
       expectHosted(body).not.toContain('Authenticator QR code');
       expectHosted(body).toContain('<form id="profile-form" class="profile-form" hidden>');
@@ -597,6 +608,39 @@ describe('hostedPageRoutes', () => {
     expectHosted(body).toContain('id="consent-deny"');
     expectHosted(body).not.toContain('authorizationAvailable');
     expectHosted(body).not.toContain('experience.authorization');
+  });
+
+  test('hosted login page ships inline TOTP enrollment and skippable prompt panels', async () => {
+    const response = await request('http://localhost/login.html');
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expectHosted(body).toContain('id="mfa-enroll-panel"');
+    expectHosted(body).toContain('id="mfa-enroll-qr"');
+    expectHosted(body).toContain('id="mfa-enroll-otpauth"');
+    expectHosted(body).toContain('id="mfa-enroll-form"');
+    expectHosted(body).toContain('id="mfa-enroll-cancel"');
+    expectHosted(body).toContain('id="mfa-prompt-panel"');
+    expectHosted(body).toContain('id="mfa-prompt-enroll"');
+    expectHosted(body).toContain('id="mfa-prompt-skip"');
+    expectHosted(body).toContain('id="mfa-enroll-name"');
+    expectHosted(body).toContain('id="mfa-enroll-secret"');
+    expectHosted(body).toContain('id="mfa-enroll-copy-secret"');
+    expectHosted(body).toContain('id="mfa-factor-select"');
+    expectHosted(body).toContain('mfa-factor-select-wrap');
+    expectHosted(body).toContain("uri.startsWith('otpauth://')");
+    expectHosted(body).toContain('mfaPolicyMode = experience.mfa?.policy_mode ?? \'off\'');
+    expectHosted(body).toContain('experience.mfa?.prompt_trigger');
+    expectHosted(body).toContain('experience.mfa?.prompt_cooldown_days');
+    expectHosted(body).toContain('experience.mfa?.phone_verify_enabled');
+    expectHosted(body).toContain('mfaPromptCooldownDays');
+    expectHosted(body).toContain('hostedAuth.mfa.enroll({');
+    expectHosted(body).toContain('hostedAuth.mfa.unenroll({ factorId })');
+    expectHosted(body).toContain('await hostedAuth.setSession({');
+    expectHosted(body).toContain('mfaEnrollUnavailable');
+    expectHosted(body).toContain('mfaClockSyncHint');
+    expectHosted(body).toContain('NTP');
+    expectHosted(body).not.toContain('challengeAndVerifyTotp');
   });
 
   test('GET / serves the same authorize page', async () => {

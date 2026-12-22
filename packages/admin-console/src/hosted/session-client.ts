@@ -102,14 +102,51 @@ export function clearLegacyAccountTokensFromUrl(
   );
 }
 
+export interface HostedAuthMfaTotpEnrollment {
+  id: string;
+  type: string;
+  friendly_name?: string;
+  totp: {
+    qr_code: string;
+    secret?: string;
+    uri: string;
+  };
+}
+
+export interface HostedAuthMfaFactor {
+  id: string;
+  factor_type?: string;
+  type?: string;
+  status?: string;
+  friendly_name?: string;
+  created_at?: string;
+  updated_at?: string;
+  last_challenged_at?: string;
+}
+
+export interface HostedAuthMfaFactorsData {
+  all?: HostedAuthMfaFactor[];
+  totp?: HostedAuthMfaFactor[];
+  phone?: HostedAuthMfaFactor[];
+  [key: string]: unknown;
+}
+
 export interface HostedAuthMfaApi {
   getAuthenticatorAssuranceLevel(jwt?: string): ReturnType<GoTrueClient['mfa']['getAuthenticatorAssuranceLevel']>;
-  listFactors(): ReturnType<GoTrueClient['mfa']['listFactors']>;
+  listFactors(): Promise<{
+    data: HostedAuthMfaFactorsData | null;
+    error: { message?: string } | null;
+  }>;
+  enroll(params: { factorType: 'totp'; friendlyName?: string; issuer?: string }): Promise<{
+    data: HostedAuthMfaTotpEnrollment | null;
+    error: { message?: string } | null;
+  }>;
   challenge(params: { factorId: string }): Promise<{
     data: { id: string } | null;
     error: { message?: string } | null;
   }>;
   verify(params: { factorId: string; challengeId: string; code: string }): ReturnType<GoTrueClient['mfa']['verify']>;
+  unenroll(params: { factorId: string }): ReturnType<GoTrueClient['mfa']['unenroll']>;
 }
 
 export interface HostedAuthClient {
@@ -333,6 +370,10 @@ export function createHostedAuthApi(
         if (!client.mfa) throw new Error('mfa is unavailable on this auth client');
         return client.mfa.listFactors();
       },
+      enroll: (params: { factorType: 'totp'; friendlyName?: string; issuer?: string }) => {
+        if (!client.mfa) throw new Error('mfa is unavailable on this auth client');
+        return client.mfa.enroll(params);
+      },
       challenge: (params: { factorId: string }) => {
         if (!client.mfa) throw new Error('mfa is unavailable on this auth client');
         return client.mfa.challenge(params);
@@ -340,6 +381,10 @@ export function createHostedAuthApi(
       verify: (params: { factorId: string; challengeId: string; code: string }) => {
         if (!client.mfa) throw new Error('mfa is unavailable on this auth client');
         return client.mfa.verify(params);
+      },
+      unenroll: (params: { factorId: string }) => {
+        if (!client.mfa) throw new Error('mfa is unavailable on this auth client');
+        return client.mfa.unenroll(params);
       },
     },
     getSession: () => client.getSession(),
