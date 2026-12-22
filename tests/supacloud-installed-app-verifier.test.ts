@@ -371,6 +371,21 @@ describe('SupaCloud installed app verifier', () => {
     expect(verification.errors.some((error) => error.includes('expected application/json'))).toBe(true);
   });
 
+  it('accepts a Realtime WebSocket upgrade (HTTP 101) as a preserved runtime route', async () => {
+    const { root, artifactDir } = createFixture();
+
+    const result = await verifySupacloudInstalledApp({
+      root,
+      artifactDir,
+      baseUrl: 'https://auth.example.test',
+      runtimeUrl: 'https://project.example.test',
+      fetchImpl: mockFetch({ '/realtime/v1/websocket': 101 }),
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.probes.find(probe => probe.name === 'realtime_preserved')?.status).toBe(101);
+  });
+
   it('rejects missing PostgREST, Storage, or Realtime runtime routes instead of accepting generic 404s', async () => {
     const { root, artifactDir } = createFixture();
 
@@ -390,7 +405,7 @@ describe('SupaCloud installed app verifier', () => {
     expect(result.ok).toBe(false);
     expect(result.errors).toContain('postgrest_preserved failed: expected HTTP status in [200, 401, 403, 406], got HTTP 404');
     expect(result.errors).toContain('storage_preserved failed: expected HTTP status in [200, 401], got HTTP 404');
-    expect(result.errors).toContain('realtime_preserved failed: expected HTTP status in [400, 401, 403, 426], got HTTP 404');
+    expect(result.errors).toContain('realtime_preserved failed: expected HTTP status in [101, 400, 401, 403, 426], got HTTP 404');
     expect(result.errors.some((error) => error.includes('functions_preserved'))).toBe(false);
   });
 

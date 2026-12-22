@@ -364,7 +364,8 @@ export async function verifySupacloudInstalledApp(input: {
       name: 'realtime_preserved',
       url: joinUrl(runtimeUrl, '/realtime/v1/websocket?vsn=1.0.0'),
       expectation: 'runtime-preserved',
-      allowedStatuses: [400, 401, 403, 426],
+      // Nova/Realtime 会先完成 WebSocket 升级再校验密钥，101 同样证明路由存活。
+      allowedStatuses: [101, 400, 401, 403, 426],
       headers: realtimeWebsocketHeaders,
     },
     { name: 'functions_preserved', url: joinUrl(runtimeUrl, '/functions/v1/'), expectation: 'runtime-preserved', allowedStatuses: [200, 400, 401, 404] },
