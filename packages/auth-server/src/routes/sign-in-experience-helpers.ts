@@ -724,7 +724,16 @@ export async function completeGoTrueConsent(
   const decisionContext = consentDecisionContext(authorization.payload);
   const consent = await submitGoTrueConsent(authorizationId, accessToken, action);
   if (consent.response.ok) {
-    await recordConsentDecision(authorizationId, action, decisionContext);
+    // GoTrue 已作出权威授权决定；overlay/审计写入失败不能阻断回跳，
+    // 否则用户会看到「服务不可用」，重试时授权请求已不可再处理。
+    try {
+      await recordConsentDecision(authorizationId, action, decisionContext);
+    } catch (error: unknown) {
+      const detail = error instanceof Error
+        ? { name: error.name, message: error.message.slice(0, 300) }
+        : { name: typeof error };
+      console.error(`[oauth-consent] decision recording failed ${JSON.stringify({ authorization_id: authorizationId, action, ...detail })}`);
+    }
   }
   return consent;
 }

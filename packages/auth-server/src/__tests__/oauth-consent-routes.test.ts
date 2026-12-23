@@ -1,6 +1,6 @@
 import { strictRecord } from './helpers/strict-values.js';
 import { strictFetch } from './helpers/strict-fetch.js';
-import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
 import { Elysia } from 'elysia';
 import { operationTestPlugin } from './http-fixture.js';
 
@@ -94,6 +94,45 @@ describe('stock GoTrue OAuth consent BFF', () => {
       decision: 'approved',
     });
     expect(logAudit).toHaveBeenCalledTimes(1);
+  });
+
+  it('still returns the GoTrue redirect when overlay or audit recording fails', async () => {
+    const errorSpy = spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const redirectUrl = 'https://client.example.test/callback?code=recorded-best-effort';
+      for (const failure of ['overlay', 'audit'] as const) {
+        globalThis.fetch = strictFetch(mock(async (_input: string | URL | Request, init?: RequestInit) => {
+          if (init?.method === 'POST') return Response.json({ redirect_url: redirectUrl });
+          return Response.json({
+            client: { id: '11111111-1111-4111-8111-111111111111', name: 'Client One' },
+            user: { id: '22222222-2222-4222-8222-222222222222' },
+            scope: 'openid profile',
+          });
+        }));
+        if (failure === 'overlay') {
+          recordOAuthConsentDecision.mockImplementationOnce(async () => {
+            throw new Error('permission denied for table oauth_consent_decisions');
+          });
+        } else {
+          logAudit.mockImplementationOnce(async () => {
+            throw new Error('audit storage unavailable');
+          });
+        }
+
+        const response = await oauthRequest(`/authorizations/${failure}-record-failure/consent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'approve' }),
+        });
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ redirect_url: redirectUrl });
+      }
+      expect(errorSpy).toHaveBeenCalledTimes(2);
+      expect(String(errorSpy.mock.calls[0]?.[0])).not.toContain('secret');
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it('returns GoTrue auto-approval without posting another consent decision', async () => {

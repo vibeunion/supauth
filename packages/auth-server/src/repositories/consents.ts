@@ -23,7 +23,9 @@ export async function recordOAuthConsentDecision(input: OAuthConsentDecisionInpu
     decision: input.decision,
     requestId: getCurrentRequestId() || null,
     details: { source: 'gotrue_oauth_consent' },
-  }).onConflictDoNothing({ target: oauthConsentDecisions.authorizationId });
+  // 运行时角色仅有 INSERT 权限（无 SELECT）；带冲突列的 ON CONFLICT 需要 SELECT。
+  // 该表只有 authorization_id 唯一约束，使用无目标 DO NOTHING 即可保持幂等。
+  }).onConflictDoNothing();
 }
 
 export async function listLegacyUserConsentDecisions(userId: string) {
