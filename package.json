@@ -81,6 +81,6 @@
     "bits-ui@2.22.0": "patches/bits-ui@2.22.0.patch",
     "@tanstack/svelte-table@9.3.1": "patches/@tanstack%2Fsvelte-table@9.3.1.patch",
     "elysia@2.0.0-rc.9": "patches/elysia@2.0.0-rc.9.patch",
-    "@svadmin/core@0.92.2": "patches/@svadmin%2Fcore@0.92.2.patch"
+    "@svadmin/core@0.94.0": "patches/@svadmin%2Fcore@0.94.0.patch"
   }
 }

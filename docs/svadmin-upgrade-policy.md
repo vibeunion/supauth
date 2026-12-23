@@ -55,7 +55,7 @@ peer 版本后，才能提交 UI/SSO 的升级。
 
 - `@tanstack/svelte-table@9.3.1`：`patches/@tanstack%2Fsvelte-table@9.3.1.patch` 为
   `createTable`、`createTableHook`、`createTableState` 补齐 `.d.svelte.ts` 声明转发。
-- `@svadmin/core@0.92.2`：`patches/@svadmin%2Fcore@0.92.2.patch` 在
+- `@svadmin/core@0.94.0`：`patches/@svadmin%2Fcore@0.94.0.patch` 在
   `src/scoped-draft-store.ts` 的 `Object.freeze({ status: 'restored' | 'conflict', ... })`
   返回字面量上补齐 `as const`，以通过 `svelte-check --tsgo-experimental-api` 严格字面量联合类型校验（`@svadmin/ui@0.152.0` 零本地补丁）。
 
