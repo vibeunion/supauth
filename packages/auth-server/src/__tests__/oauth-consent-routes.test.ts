@@ -155,6 +155,23 @@ describe('stock GoTrue OAuth consent BFF', () => {
     });
   });
 
+  it('maps GoTrue non-pending authorization 400 responses to the restartable not-found contract', async () => {
+    for (const message of ['authorization request cannot be processed', 'authorization request is no longer pending']) {
+      globalThis.fetch = strictFetch(mock(() => Promise.resolve(Response.json({
+        code: 400,
+        error_code: 'validation_failed',
+        msg: message,
+      }, { status: 400 }))));
+
+      const response = await oauthRequest('/authorizations/already-approved');
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({
+        error: 'oauth_authorization_not_found',
+        error_description: 'This sign-in request is no longer available. Please return to the application and sign in again.',
+      });
+    }
+  });
+
   it('sanitizes the same upstream response matrix for lookup and consent', async () => {
     const failureCases = [
       { status: 400, expectedStatus: 400, lookupCode: 'gotrue_authorization_lookup_failed', consentCode: 'gotrue_consent_failed' },
