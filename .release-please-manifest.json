@@ -2,9 +2,9 @@
   "packages/authorization-core": "0.5.1",
   "packages/authorization-postgres": "0.6.1",
   "packages/authorization-conformance": "0.6.1",
-  "packages/auth-server": "0.15.1",
-  "packages/admin-console": "0.17.0",
-  "packages/shared": "0.12.1",
-  "packages/sdks/typescript": "0.11.1",
+  "packages/auth-server": "0.16.0",
+  "packages/admin-console": "0.18.0",
+  "packages/shared": "0.13.0",
+  "packages/sdks/typescript": "0.12.0",
   "packages/sdks/auth-ui": "0.8.1"
 }
