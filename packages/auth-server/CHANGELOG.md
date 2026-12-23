@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.16.0](https://github.com/vibeunion/supauth/compare/auth-server-v0.15.1...auth-server-v0.16.0) (2026-12-23)
+
+
+### Features
+
+* **auth-server:** add SupaCloud delivery HTTP host and align svadmin 0.94.0 patch ([24e0a9b](https://github.com/vibeunion/supauth/commit/24e0a9bc2418b69e6277fee2f295002218de5859))
+* **db:** enforce forced RLS and harden overlay helper grants ([4363215](https://github.com/vibeunion/supauth/commit/43632154b4f09f96c3d31605cad29c92a92e0110))
+* **hosted-mfa:** add inline TOTP enrollment, prompt cooldown, multi-factor challenge and /account MFA hardening ([d9ca475](https://github.com/vibeunion/supauth/commit/d9ca475d34eeeac53a80cec2c637be783a898542))
+* **mfa:** add Logto-aligned MFA control plane, policy contracts, SDK and /mfa console ([b1e124e](https://github.com/vibeunion/supauth/commit/b1e124e1755a6e8f891f993754db84894d9915f1))
+
+
+### Bug Fixes
+
+* **oauth:** keep consent approval working with insert-only overlay role ([73acc7a](https://github.com/vibeunion/supauth/commit/73acc7a2ebc0d7b68a53d14c9e2da47f91d35bb6))
+* **oauth:** map GoTrue terminal authorization 400 to restartable 404 ([44cd5c6](https://github.com/vibeunion/supauth/commit/44cd5c6296c7be895d1819f2a20cd6eb84a826dc))
+
+
+### Miscellaneous Chores
+
+* **deps:** 升级 SVAdmin 与 SupaCloud 至最新版并完成兼容迁移 ([d16aa13](https://github.com/vibeunion/supauth/commit/d16aa13ebaa63e57a2fd97ed916e2881f6803eb1))
+
 ## [0.15.1](https://github.com/vibeunion/supauth/compare/auth-server-v0.15.0...auth-server-v0.15.1) (2026-12-20)
 
 

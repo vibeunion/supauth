@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/vibeunion/supauth/compare/shared-v0.12.1...shared-v0.13.0) (2026-12-23)
+
+
+### Features
+
+* **mfa:** add Logto-aligned MFA control plane, policy contracts, SDK and /mfa console ([b1e124e](https://github.com/vibeunion/supauth/commit/b1e124e1755a6e8f891f993754db84894d9915f1))
+
 ## [0.12.1](https://github.com/vibeunion/supauth/compare/shared-v0.12.0...shared-v0.12.1) (2026-12-20)
 
 
