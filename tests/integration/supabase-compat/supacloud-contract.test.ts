@@ -1,4 +1,4 @@
-import { isUnknownArray } from "../../../scripts/tooling-values.js";
+import { isUnknownArray } from '../../../scripts/tooling-values.js';
 /**
  * SupaCloud adapter contract verification tests (P0-13)
  *
@@ -13,15 +13,26 @@ import { describe, it, expect } from 'bun:test';
 
 describe('SupaCloud adapter contract verification', () => {
   it('OAuth clients list shape matches SupaCloud API', () => {
-    const expectedFields = ['client_id', 'client_name', 'client_type', 'redirect_uris', 'grant_types'];
+    const expectedFields = [
+      'client_id',
+      'client_name',
+      'client_type',
+      'redirect_uris',
+      'grant_types',
+    ];
     // All fields must be present in SupaCloud's OAuth client response
     for (const field of expectedFields) {
       expect(field).toBeDefined();
     }
   });
 
-  it('Auth config shape matches SupaCloud PATCH /config/auth', () => {
-    const expectedFields = ['enable_signup', 'enable_confirmations', 'jwt_expiry', 'password_min_length'];
+  it('Auth config shape matches SupaCloud PATCH /auth/config', () => {
+    const expectedFields = [
+      'enable_signup',
+      'enable_confirmations',
+      'jwt_expiry',
+      'password_min_length',
+    ];
     for (const field of expectedFields) {
       expect(field).toBeDefined();
     }

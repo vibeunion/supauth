@@ -16,20 +16,20 @@
 
 ## 历史行为与更正范围
 
-| 范围 | 历史证据与处理 |
-| --- | --- |
-| 通用参数 | 本轮新增的 opaque ID 非空/非点限制已恢复为旧服务端 string 域。SDK/管理台仍拒绝空路径段和点路径段，并进行编码。不是通过记录豁免新增的服务端限制。 |
-| 存储路径、图片 MIME | 旧处理器已有 bucket、asset type 白名单及图片 MIME 检查；只补全对应参数声明，保留原上传规则。 |
-| 登出与签名 hook | scope 原本无默认值；Standard Webhooks 原本要求三个签名头。签名仍先验证原始字节，不能因为补全 body 声明就提前解析并改变签名语义。 |
-| 公共账号、用户与模板 | 原处理器已有对象/必需业务字段验证。另行修复 suspend 无 body、MFA challenge 别名、导入非数组默认、同步默认 active；TOTP enroll 无 body 仍可用。 |
-| 应用、资源、配置 | 原 handler/仓储需要对象；资源更新无 body 是已证明的例外，已恢复。OAuth type 扩展、consent null 默认、scope description 清空、factory/SSO null 默认、SIE null 容器均按旧行为保留。 |
-| 角色、组织与协作者 | 对象校验、赋权目标约束保持。协作者 trim/lowercase/空 status 归一化已恢复。branding/permission 请求已由下述固定上游源码确认，不用返回成功的 mock 代替上游证据。 |
-| 运维接口 | RLS/API version/provisioning 无 body 原本不是成功默认；compiler 无 body、RBAC/audit null、compiler 缺字段 warning、API version 旧字符串域均已恢复。 |
-| 租户配置 type/key | type 的十类白名单早已存在；key 的多个 anyOf 分支都是同一个 string 域。声明更正不改变实际取值范围。 |
-| 应用更新 minProperties | 旧文档写了 1，但旧对象校验允许 `{}`。删除的是文档虚构的约束，不新增运行时非空要求。 |
-| 六个非 200 状态 | connector authorize 和两个 SSO authorize 别名早已返回 302；webhook test/replay 早已返回 202；custom-ui-assets 早已固定返回 501。移除旧生成器的伪 200 并登记真实状态，不新增假成功分支。 |
-| 空响应 description | 对仍存在的旧 `{}` 响应，只补必需的说明元数据，不在该节点更正中替换整个响应 Schema。新响应内容由完整类型化快照单独保护。 |
-| 递归 JSON 定义 | 新 Schema 引用的 `SupAuthJsonValue` 有具体递归定义；不允许悬空引用，也不以任意宿主对象替代 JSON wire 值。 |
+| 范围                   | 历史证据与处理                                                                                                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 通用参数               | 本轮新增的 opaque ID 非空/非点限制已恢复为旧服务端 string 域。SDK/管理台仍拒绝空路径段和点路径段，并进行编码。不是通过记录豁免新增的服务端限制。                                        |
+| 存储路径、图片 MIME    | 旧处理器已有 bucket、asset type 白名单及图片 MIME 检查；只补全对应参数声明，保留原上传规则。                                                                                            |
+| 登出与签名 hook        | scope 原本无默认值；Standard Webhooks 原本要求三个签名头。签名仍先验证原始字节，不能因为补全 body 声明就提前解析并改变签名语义。                                                        |
+| 公共账号、用户与模板   | 原处理器已有对象/必需业务字段验证。另行修复 suspend 无 body、MFA challenge 别名、导入非数组默认、同步默认 active；TOTP enroll 无 body 仍可用。                                          |
+| 应用、资源、配置       | 原 handler/仓储需要对象；资源更新无 body 是已证明的例外，已恢复。OAuth type 扩展、consent null 默认、scope description 清空、factory/SSO null 默认、SIE null 容器均按旧行为保留。       |
+| 角色、组织与协作者     | 对象校验、赋权目标约束保持。协作者 trim/lowercase/空 status 归一化已恢复。branding/permission 请求已由下述固定上游源码确认，不用返回成功的 mock 代替上游证据。                          |
+| 运维接口               | RLS/API version/provisioning 无 body 原本不是成功默认；compiler 无 body、RBAC/audit null、compiler 缺字段 warning、API version 旧字符串域均已恢复。                                     |
+| 租户配置 type/key      | type 的十类白名单早已存在；key 的多个 anyOf 分支都是同一个 string 域。声明更正不改变实际取值范围。                                                                                      |
+| 应用更新 minProperties | 旧文档写了 1，但旧对象校验允许 `{}`。删除的是文档虚构的约束，不新增运行时非空要求。                                                                                                     |
+| 六个非 200 状态        | connector authorize 和两个 SSO authorize 别名早已返回 302；webhook test/replay 早已返回 202；custom-ui-assets 早已固定返回 501。移除旧生成器的伪 200 并登记真实状态，不新增假成功分支。 |
+| 空响应 description     | 对仍存在的旧 `{}` 响应，只补必需的说明元数据，不在该节点更正中替换整个响应 Schema。新响应内容由完整类型化快照单独保护。                                                                 |
+| 递归 JSON 定义         | 新 Schema 引用的 `SupAuthJsonValue` 有具体递归定义；不允许悬空引用，也不以任意宿主对象替代 JSON wire 值。                                                                               |
 
 各操作的精确范围以逐 Pointer 记录为准。表格不是按路径前缀放行的规则，也不授权忽略未来新增的限制。
 
@@ -83,3 +83,21 @@
   `packages/auth-server/src/__tests__/tenant-config.test.ts`，门禁 `bun run check:openapi-additive`。
 - 回滚：还原 `tests/fixtures/openapi-typed-baseline.json.gz` 与
   `tests/fixtures/openapi-document-corrections.json` 的上一版即可，不影响运行时代码。
+
+### tenant-config 新增 `mfa_policy`
+
+- 触发变更：`b1e124e feat(mfa): add Logto-aligned MFA control plane, policy contracts, SDK and /mfa console`。
+- 变更性质：`tenantConfigurationValues`（`TenantConfigSchema` 与 `TenantConfigInputSchema`）新增
+  `mfa_policy: MfaPolicyConfigSchema` 分支，因此 `PUT /v1/tenant-config/{type}/{key}` 的 `type`/`key`
+  参数、请求体，以及 `GET`/`PUT`/`DELETE` 响应和列表项的联合体分支数分别从 11→12 与 12→13。
+  OpenAPI 版本仍为 3.0.3，HTTP 协议版本、鉴权方式与既有 11 类分支的字段语义均未改变。
+- 本次同样只原位刷新固定完整类型化基线的上述 8 个 `tenant-config` `anyOf` 节点，其余基线节点保持原样以确保通用 additive 检查继续生效。
+- 更正台账同步：更新 `reviewedSha256`，并重算 `PUT requestBody`、`PUT parameters/0/schema`、
+  `PUT parameters/1/schema` 三条更正的 `after.digest`；`before` 与 `legacySha256` 保持不变。
+- 消费者：Admin Console `/mfa` 控制台、SDK 与服务端 `mfa-config` / `tenant-config` 共享同一
+  `MfaPolicyConfigSchema`；既有分支请求与响应形状不变，未知分支按旧行为拒绝。
+- 证据：`packages/shared/src/sdk-models.ts`、`packages/shared/src/mfa-policy.ts`、
+  `packages/auth-server/src/routes/tenant-config.ts`、`tests/reviewed-openapi-files.test.ts`、
+  `packages/auth-server/src/__tests__/mfa-config.test.ts`，门禁 `bun run check:openapi-additive`。
+- 回滚：还原 `tests/fixtures/openapi-typed-baseline.json.gz` 与
+  `tests/fixtures/openapi-document-corrections.json` 的上一版即可。

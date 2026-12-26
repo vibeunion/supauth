@@ -81,4 +81,42 @@ describe('SupAuth Function zero-eval & zero-Elysia bundle gate', () => {
     );
     expect(summary.runtimeImports.length).toBeGreaterThan(0);
   });
+
+  test('allows literal runtime dynamic imports when disallowDynamicImport is false while still rejecting forbidden modules and eval', () => {
+    const allowedLiteralDynamic = `
+      export async function loadPath() {
+        return await import(/* comment */ 'node:path');
+      }
+    `;
+    expect(
+      verifySupAuthZeroEvalBundle(allowedLiteralDynamic, 'literal-dynamic.js', {
+        disallowDynamicImport: false,
+      }).runtimeImports,
+    ).toEqual(['node:path']);
+
+    for (const [badCode, expectedCode] of [
+      ['export const loadVm = () => import("node:vm");', 'VM_CODEGEN_IMPORT'],
+      [
+        'export const loadPkg = () => import("elysia");',
+        'EXTERNAL_PACKAGE_IMPORT',
+      ],
+      [
+        'export const make = (s) => Function("a", s);',
+        'DYNAMIC_FUNCTION_CONSTRUCTOR',
+      ],
+    ] as const) {
+      let caught: unknown;
+      try {
+        verifySupAuthZeroEvalBundle(badCode, 'bad-dynamic.js', {
+          disallowDynamicImport: false,
+        });
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(ZeroEvalBundleVerificationError);
+      expect((caught as ZeroEvalBundleVerificationError).code).toBe(
+        expectedCode,
+      );
+    }
+  });
 });

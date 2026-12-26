@@ -1,4 +1,4 @@
-import { createZenStackDatabase } from '@supacloud/db/zenstack';
+import { createZenStackDatabase } from '@supacloud/db-zenstack';
 import { getSql } from './index.js';
 import { schema } from '../../zenstack/generated/schema.js';
 
@@ -7,8 +7,11 @@ const API_VERSION_ADMIN_IDENTITY = {
   canManage: true,
 } as const;
 
-let database: ReturnType<typeof createZenStackDatabase<typeof schema>> | null = null;
-type ApiVersionScope = ReturnType<ReturnType<typeof createZenStackDatabase<typeof schema>>['forIdentity']>;
+let database: ReturnType<typeof createZenStackDatabase<typeof schema>> | null =
+  null;
+type ApiVersionScope = ReturnType<
+  ReturnType<typeof createZenStackDatabase<typeof schema>>['forIdentity']
+>;
 
 function getDatabase() {
   database ??= createZenStackDatabase(schema, getSql(), {});

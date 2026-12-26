@@ -1,21 +1,15 @@
 diff --git a/src/scoped-draft-store.ts b/src/scoped-draft-store.ts
 --- a/src/scoped-draft-store.ts
 +++ b/src/scoped-draft-store.ts
-@@ -549,7 +549,7 @@
-           value: decoded.value,
+@@ -547,4 +547,4 @@
            revision: chosen.revision,
            savedAt: chosen.savedAt,
 -        });
 +        } as const);
        }
- 
-       return Object.freeze({
-@@ -558,7 +558,7 @@
-         draftRevision: chosen.revision,
+@@ -556,4 +556,4 @@
          serverRevision,
          savedAt: chosen.savedAt,
 -      });
 +      } as const);
      },
- 
-     async remove(identity: ScopedStorageIdentity): Promise<boolean> {

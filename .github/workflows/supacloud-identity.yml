@@ -30,13 +30,14 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: vibeunion/supacloud
-          ref: f4239f33a7fafca8eb672d28f6b5077d1a9b38e8
+          ref: 69d9295028df89740b52cc79a1f4ead63d37a57b
           path: .contract-upstream/supacloud
           persist-credentials: false
       - name: Build the pinned runtime
-        working-directory: .contract-upstream/supacloud/packages/host
+        working-directory: .contract-upstream/supacloud
         run: |
-          bun --no-env-file install --frozen-lockfile --ignore-scripts
-          bun --no-env-file run build
+          for pkg in contracts app commands host; do
+            (cd "packages/$pkg" && bun --no-env-file install --frozen-lockfile --ignore-scripts && bun --no-env-file run build)
+          done
       - name: Verify hook, signed identity and application-local authorization
         run: bun --no-env-file run scripts/check-supacloud-identity.ts .contract-upstream/supacloud/packages/host

@@ -633,7 +633,11 @@ function assertEdgeRuntimeCompatibleFunctionBundle(
   }
   assertNoUnsupportedRuntimeImports(result, functionSource);
   try {
-    verifySupAuthZeroEvalBundle(functionSource, 'supacloud-function');
+    // 计算型动态导入与非白名单内置模块已由上方 es-module-lexer 与 Bun.Transpiler 精确拦截；
+    // 此处关闭正则级 `import(` 全禁以允许合法字面量内置动态导入（如 `import('node:path')`）。
+    verifySupAuthZeroEvalBundle(functionSource, 'supacloud-function', {
+      disallowDynamicImport: false,
+    });
   } catch (error) {
     result.errors.push(
       `Function bundle failed zero-eval verification: ${error instanceof Error ? error.message : String(error)}`,

@@ -114,7 +114,7 @@
     }
   ],
   "outputs": {
-    "rpc-catalog.json": "299b9db4d0fe52b22d58c205e464f9df30c4794df2b7eaf6856270fdc6247910",
+    "rpc-catalog.json": "a1e5658d3408729c2ed534a53e3d9b56526cf45b750fb356146ab0a53780f882",
     "rpc-types.ts": "23ca125e990d68e211cb2fa265f1c4da454a6e9488099a5cd565f32c59fea26c"
   }
 }

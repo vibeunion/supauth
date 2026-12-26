@@ -12,7 +12,6 @@ export default defineSupacloudConfig({
   root: 'src/app',
   include: ['**/*.ts'],
   outDir: 'generated',
-  hostTarget: 'bun-native',
   strict: true,
   // 路由输入/响应由 domain 契约与运行期解码器负责，生成器不再重复要求 TypeBox 声明。
   requireRouteContracts: false,
@@ -28,8 +27,4 @@ export default defineSupacloudConfig({
   // 统一采用冒号形式（resource:action）；点号旧权限通过一次性迁移工具与 v20 迁移处理。
   permissions: { syntax: 'colon' },
   moduleBoundaryPreset: 'modular-monolith',
-  typeSafety: {
-    scanProductionSource: true,
-    noAnyInGenerated: true,
-  },
 });

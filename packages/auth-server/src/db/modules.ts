@@ -3,7 +3,7 @@ import {
   type FunctionDecl,
   type GrantDecl,
   type PolicyDecl,
-} from '@supacloud/db';
+} from '@supacloud/db/governance';
 
 /**
  * SupaAuth 数据库治理清单。

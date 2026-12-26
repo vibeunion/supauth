@@ -1342,7 +1342,7 @@ describe('SupaCloud Management API facade routes', () => {
       calls.every(
         (call) =>
           call.method === 'GET' &&
-          new URL(call.url).pathname.endsWith('/config/auth'),
+          new URL(call.url).pathname.endsWith('/auth/config'),
       ),
     ).toBe(true);
   });
@@ -1409,7 +1409,7 @@ describe('SupaCloud Management API facade routes', () => {
         new Set(['GET']),
       );
       for (const call of calls) {
-        expect(new URL(call.url).pathname).toEndWith('/config/auth');
+        expect(new URL(call.url).pathname).toEndWith('/auth/config');
       }
     }
   });
@@ -1431,7 +1431,7 @@ describe('SupaCloud Management API facade routes', () => {
           method,
           body: typeof init?.body === 'string' ? init.body : undefined,
         });
-        if (pathname.endsWith('/config/auth')) {
+        if (pathname.endsWith('/auth/config')) {
           configPaths.push(pathname);
           return Promise.resolve(
             Response.json({

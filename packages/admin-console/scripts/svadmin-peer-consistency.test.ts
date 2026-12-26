@@ -12,7 +12,8 @@ function parseVersion(value: string): Semver | null {
 
 function compare(left: Semver, right: Semver): number {
   for (const index of [0, 1, 2] as const) {
-    if (left[index] !== right[index]) return left[index] < right[index] ? -1 : 1;
+    if (left[index] !== right[index])
+      return left[index] < right[index] ? -1 : 1;
   }
   return 0;
 }
@@ -75,13 +76,28 @@ interface PackageManifest {
 
 function installedManifest(name: string): PackageManifest {
   // Some SVAdmin packages restrict package.json exports; locate the installed manifest directly under node_modules.
-  const packageDirectory = join(import.meta.dir, '..', 'node_modules', ...name.split('/'));
-  const manifest = JSON.parse(readFileSync(join(packageDirectory, 'package.json'), 'utf8')) as PackageManifest;
-  if (manifest.name !== name) throw new Error(`Unexpected installed manifest for ${name}: ${manifest.name}`);
+  const packageDirectory = join(
+    import.meta.dir,
+    '..',
+    'node_modules',
+    ...name.split('/'),
+  );
+  const manifest = JSON.parse(
+    readFileSync(join(packageDirectory, 'package.json'), 'utf8'),
+  ) as PackageManifest;
+  if (manifest.name !== name)
+    throw new Error(
+      `Unexpected installed manifest for ${name}: ${manifest.name}`,
+    );
   return manifest;
 }
 
-const svadminPackages = ['@svadmin/core', '@svadmin/ui', '@svadmin/sso', '@svadmin/sveltekit'] as const;
+const svadminPackages = [
+  '@svadmin/core',
+  '@svadmin/ui',
+  '@svadmin/sso',
+  '@svadmin/sveltekit',
+] as const;
 
 describe('SVAdmin installed peer consistency', () => {
   test('every installed SVAdmin package peer range accepts the resolved versions', () => {
@@ -92,18 +108,32 @@ describe('SVAdmin installed peer consistency', () => {
       manifests.set(name, manifest);
       versions.set(name, manifest.version);
     }
-    for (const peer of ['svelte', '@sveltejs/kit', '@tanstack/svelte-query'] as const) {
+    for (const peer of [
+      'svelte',
+      '@sveltejs/kit',
+      '@tanstack/svelte-query',
+    ] as const) {
       versions.set(peer, installedManifest(peer).version);
     }
 
     const violations: string[] = [];
     for (const [name, manifest] of manifests) {
-      for (const [peer, range] of Object.entries(manifest.peerDependencies ?? {})) {
+      for (const [peer, range] of Object.entries(
+        manifest.peerDependencies ?? {},
+      )) {
         const resolved = versions.get(peer);
         // Validate only peers actually installed and bundled in this workspace; optional editor/media peers are excluded.
-        if (!resolved || peer.startsWith('@codemirror') || peer === 'codemirror') continue;
+        if (
+          !resolved ||
+          peer.startsWith('@codemirror') ||
+          peer === 'codemirror'
+        )
+          continue;
         if (/^[a-z]+:/.test(range)) continue;
-        if (!satisfies(resolved, range)) violations.push(`${name}@${manifest.version} peer ${peer}@${resolved} not in ${range}`);
+        if (!satisfies(resolved, range))
+          violations.push(
+            `${name}@${manifest.version} peer ${peer}@${resolved} not in ${range}`,
+          );
       }
     }
     expect(violations).toEqual([]);
@@ -149,7 +179,7 @@ describe('SVAdmin installed peer consistency', () => {
     expect(satisfies('0.150.0', '^0.150.0')).toBe(true);
     expect(satisfies('0.14.4', '0.14.4')).toBe(true);
     expect(satisfies('0.15.2', '^0.15.2')).toBe(true);
-    // Active 0.92.2 / 0.152.0 / 0.14.6 / 0.15.4 upgrade matrix boundary assertions.
+    // Historical 0.92.2 / 0.152.0 / 0.14.6 / 0.15.4 upgrade matrix boundary assertions.
     expect(satisfies('0.92.0', '^0.92.2')).toBe(false);
     expect(satisfies('0.92.2', '^0.92.2')).toBe(true);
     expect(satisfies('0.92.2', '>=0.32.2 <0.93.0')).toBe(true);
@@ -157,5 +187,15 @@ describe('SVAdmin installed peer consistency', () => {
     expect(satisfies('0.152.0', '^0.152.0')).toBe(true);
     expect(satisfies('0.14.6', '0.14.6')).toBe(true);
     expect(satisfies('0.15.4', '^0.15.4')).toBe(true);
+    // Active 0.95.0 / 0.166.0 / 0.14.9 / 0.16.2 upgrade matrix boundary assertions.
+    expect(satisfies('0.94.0', '^0.95.0')).toBe(false);
+    expect(satisfies('0.95.0', '^0.95.0')).toBe(true);
+    expect(satisfies('0.32.1', '>=0.32.2 <0.96.0')).toBe(false);
+    expect(satisfies('0.32.2', '>=0.32.2 <0.96.0')).toBe(true);
+    expect(satisfies('0.95.0', '>=0.32.2 <0.96.0')).toBe(true);
+    expect(satisfies('0.96.0', '>=0.32.2 <0.96.0')).toBe(false);
+    expect(satisfies('0.166.0', '^0.166.0')).toBe(true);
+    expect(satisfies('0.14.9', '0.14.9')).toBe(true);
+    expect(satisfies('0.16.2', '^0.16.2')).toBe(true);
   });
 });

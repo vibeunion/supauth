@@ -55,19 +55,19 @@ All HTTP execution must go through the exported SupaCloud Function handler from
 
 ## Source of Truth
 
-| Domain | Target owner | SupAuth responsibility |
-| --- | --- | --- |
-| Applications metadata | SupaCloud API | Facade, UI mapping and application-level hosted auth overlay |
-| OAuth clients / client secret rotation | GoTrue | Delegated facade; no multi-secret store |
-| `auth.users` / Identity / OAuth Grants | GoTrue | Admin user CRUD plus current-user Grant/opt-in identity actions only; no unsupported admin facade or copied source table |
-| Session / Refresh Token / MFA | GoTrue | Scoped logout, user-token TOTP and supported admin MFA reset only; no session inventory or local factor, credential or session state |
-| Providers / connectors | SupaCloud API | Login-page visibility, display order, tenant copy, safe defaults |
-| Organizations / RBAC | SupaCloud API | UI facade and Supabase compatibility helpers |
-| Audit | SupaCloud platform audit | SupAuth-only product events and correlation |
-| Webhooks | SupaCloud platform webhooks | SupAuth-only event templates and UI facade |
-| Branding / phrases / custom UI | SupAuth overlay on SupaCloud storage/config | Hosted page resolution and static assets |
-| Runtime auth protocol / JWT / JWKS / `/auth/v1/*` | GoTrue | Preserve and verify; no token signing or authorization-code reimplementation |
-| Connector/CAPTCHA/Webhook/Auth Hook secrets | SupaCloud Secret Manager | Masked state only; no browser disclosure |
+| Domain                                            | Target owner                                | SupAuth responsibility                                                                                                               |
+| ------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Applications metadata                             | SupaCloud API                               | Facade, UI mapping and application-level hosted auth overlay                                                                         |
+| OAuth clients / client secret rotation            | GoTrue                                      | Delegated facade; no multi-secret store                                                                                              |
+| `auth.users` / Identity / OAuth Grants            | GoTrue                                      | Admin user CRUD plus current-user Grant/opt-in identity actions only; no unsupported admin facade or copied source table             |
+| Session / Refresh Token / MFA                     | GoTrue                                      | Scoped logout, user-token TOTP and supported admin MFA reset only; no session inventory or local factor, credential or session state |
+| Providers / connectors                            | SupaCloud API                               | Login-page visibility, display order, tenant copy, safe defaults                                                                     |
+| Organizations / RBAC                              | SupaCloud API                               | UI facade and Supabase compatibility helpers                                                                                         |
+| Audit                                             | SupaCloud platform audit                    | SupAuth-only product events and correlation                                                                                          |
+| Webhooks                                          | SupaCloud platform webhooks                 | SupAuth-only event templates and UI facade                                                                                           |
+| Branding / phrases / custom UI                    | SupAuth overlay on SupaCloud storage/config | Hosted page resolution and static assets                                                                                             |
+| Runtime auth protocol / JWT / JWKS / `/auth/v1/*` | GoTrue                                      | Preserve and verify; no token signing or authorization-code reimplementation                                                         |
+| Connector/CAPTCHA/Webhook/Auth Hook secrets       | SupaCloud Secret Manager                    | Masked state only; no browser disclosure                                                                                             |
 
 ## Migration Rules
 
@@ -419,22 +419,31 @@ decoded by the shared domain schemas. This upgrade does not make every handler
 input/output automatically inferred from the framework-generated manifest.
 The manifest records delegated domain ownership, not a second schema authority.
 
-### Latest Upgrade (2026-12-22)
+### Latest Upgrade (2026-12-26)
 
-- SupaCloud packages upgraded to `@supacloud/compiler@0.92.2`,
-  `@supacloud/js@0.56.0`, `@supacloud/app@0.55.0`, `@supacloud/db@0.42.2`,
-  `@supacloud/db-zenstack@0.9.1`, `@supacloud/elysia@0.60.2`,
-  `@supacloud/model-tooling@0.4.0`, `@supacloud/app-svelte@0.15.0`,
-  `@supacloud/contracts@0.19.0`, and `@supacloud/query@0.12.0`.
-- The adapter tuple is aligned to Elysia `2.0.0-rc.9`, Effect `4.2.1`,
-  and TypeBox `1.4.9`; the regenerated application factories now emit
-  `bun-native` direct invokers and are consumed by the Elysia adapter.
-- `elysia@2.0.0-rc.9` keeps the strict declaration patch and additionally
-  requires a static `typebox/type` mapping for its new
-  `typebox-type-require.mjs` fallback in `scripts/build-supauth-function.ts`,
-  so the Edge Runtime bundle verification rejects no `createRequire` call.
-- SVAdmin packages upgraded to `@svadmin/core@0.92.2`, `@svadmin/ui@0.152.0`,
-  `@svadmin/sso@0.14.6`, and `@svadmin/sveltekit@0.15.4`.
+- SupaCloud packages upgraded to `@supacloud/compiler@0.106.0`,
+  `@supacloud/js@0.57.1`, `@supacloud/cli@0.160.0`, `@supacloud/app@0.64.0`,
+  `@supacloud/db@0.45.2`, `@supacloud/db-zenstack@0.11.2`,
+  `@supacloud/host@0.11.0`, `@supacloud/model-tooling@0.4.1`,
+  `@supacloud/app-svelte@0.15.1`, `@supacloud/contracts@0.19.1`, and
+  `@supacloud/query@0.12.1`.
+- Runtime hosting uses `@supacloud/host@0.11.0` (`bun-native` default target in
+  `@supacloud/compiler@0.106.0`, retiring explicit `hostTarget` and deprecated
+  no-op `typeSafety` flags in `supacloud.config.ts`), with Effect `4.2.1` and
+  TypeBox `1.4.9`; the cross-project identity contract workflow pins
+  `vibeunion/supacloud` at `69d9295028df89740b52cc79a1f4ead63d37a57b`
+  (post-`vibeunion/supacloud#3585` control-bff & zero-eval convergence) and
+  builds `contracts -> app -> commands -> host` in topological order.
+- Database subpath imports align with `@supacloud/db@0.45.2` and
+  `@supacloud/db-zenstack@0.11.2` (`@supacloud/db/governance` for governance
+  declarations and `@supacloud/db-zenstack` for ZenStack runtime creation).
+- Control-plane project auth configuration calls in `SupaCloudAdapter`,
+  `scripts/supacloud-installer/verify.ts`, and
+  `scripts/apply-third-party-auth.ts` now target canonical
+  `GET|PATCH /v1/projects/:ref/auth/config` first and fall back to legacy
+  `/v1/projects/:ref/config/auth` only when upstream responds with HTTP `404`.
+- SVAdmin packages upgraded to `@svadmin/core@0.95.0`, `@svadmin/ui@0.166.0`,
+  `@svadmin/sso@0.14.9`, and `@svadmin/sveltekit@0.16.2`.
 - Generated artifacts must be regenerated with `SUPACLOUD_OFFLINE=1` in
   environments without Management API context; committed checks still run
   `app:compile:check --strict` without remote access.
