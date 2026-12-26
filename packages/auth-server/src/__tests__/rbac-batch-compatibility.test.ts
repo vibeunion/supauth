@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
-import { Elysia } from 'elysia';
 import { ApiContractError } from '../utils/api-contract.js';
 import { operationOutput } from '../utils/operation-contract.js';
-import { operationTestPlugin } from './http-fixture.js';
+import { Elysia, operationTestPlugin } from './http-fixture.js';
 
 const validUsers = [
   { id: 'user-one', app_metadata: { role: 'admin' } },
@@ -19,7 +18,10 @@ const audits: unknown[] = [];
 mock.module('../supacloud/adapter.js', () => ({
   SupaCloudApiError: class extends Error {},
   getSupaCloudAdapter: () => ({
-    listUsers: async () => { inventoryReads++; return users; },
+    listUsers: async () => {
+      inventoryReads++;
+      return users;
+    },
     listRoles: async () => [{ id: 'role-one', name: 'admin' }],
     getUserRoleAssignments: async (userId: string) => {
       assignmentReads.push(userId);
@@ -32,17 +34,21 @@ mock.module('../supacloud/adapter.js', () => ({
   }),
 }));
 mock.module('../repositories/audit.js', () => ({
-  logAudit: async (event: unknown) => { audits.push(event); },
+  logAudit: async (event: unknown) => {
+    audits.push(event);
+  },
 }));
 const { rbacBridgeRoutes } = await import('../routes/rbac-bridge.js');
-const app = new Elysia().onError(({ error, set }) => {
-  if (error instanceof ApiContractError) {
-    set.status = error.status;
-    return { code: error.code };
-  }
-  set.status = 500;
-  return { code: 'unexpected_error' };
-}).use(operationTestPlugin(rbacBridgeRoutes));
+const app = new Elysia()
+  .onError(({ error, set }) => {
+    if (error instanceof ApiContractError) {
+      set.status = error.status;
+      return { code: error.code };
+    }
+    set.status = 500;
+    return { code: 'unexpected_error' };
+  })
+  .use(operationTestPlugin(rbacBridgeRoutes));
 
 beforeEach(() => {
   users = validUsers;
@@ -52,13 +58,21 @@ beforeEach(() => {
 });
 
 function request(batchSize: unknown, dryRun = false) {
-  return app.handle(new Request(`http://localhost/v1/rbac-bridge/${dryRun ? 'dry-run' : 'import'}`, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      mappings: [{ legacyRole: 'admin', supaoauthRole: 'admin' }],
-      autoCreateRoles: false, preserveLegacyRole: true, batchSize,
-    }),
-  }));
+  return app.handle(
+    new Request(
+      `http://localhost/v1/rbac-bridge/${dryRun ? 'dry-run' : 'import'}`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          mappings: [{ legacyRole: 'admin', supaoauthRole: 'admin' }],
+          autoCreateRoles: false,
+          preserveLegacyRole: true,
+          batchSize,
+        }),
+      },
+    ),
+  );
 }
 
 const batchCases = [
@@ -71,18 +85,33 @@ const batchCases = [
   { batchSize: 100, total: 3, userIds: ['user-one', 'user-two', 'user-three'] },
 ];
 
-describe.each([false, true])('legacy numeric batch semantics dryRun=%s', (dryRun) => {
-  test.each(batchCases)('retains HEAD selection and total for $batchSize', async ({ batchSize, total, userIds }) => {
-    const response = await request(batchSize, dryRun);
-    expect(response.status).toBe(200);
-    const result = operationOutput('importRbacMigration', await response.json());
-    expect(result).toMatchObject({ total, migrated: userIds.length, skipped: 0, errors: 0, dryRun });
-    expect(result.details.map(item => item.userId)).toEqual(userIds);
-    expect(assignmentReads).toEqual(userIds);
-    expect(writes).toHaveLength(dryRun ? 0 : userIds.length);
-    expect(audits).toHaveLength(1);
-  });
-});
+describe.each([false, true])(
+  'legacy numeric batch semantics dryRun=%s',
+  (dryRun) => {
+    test.each(batchCases)(
+      'retains HEAD selection and total for $batchSize',
+      async ({ batchSize, total, userIds }) => {
+        const response = await request(batchSize, dryRun);
+        expect(response.status).toBe(200);
+        const result = operationOutput(
+          'importRbacMigration',
+          await response.json(),
+        );
+        expect(result).toMatchObject({
+          total,
+          migrated: userIds.length,
+          skipped: 0,
+          errors: 0,
+          dryRun,
+        });
+        expect(result.details.map((item) => item.userId)).toEqual(userIds);
+        expect(assignmentReads).toEqual(userIds);
+        expect(writes).toHaveLength(dryRun ? 0 : userIds.length);
+        expect(audits).toHaveLength(1);
+      },
+    );
+  },
+);
 
 describe('numeric compatibility retains preflight safety', () => {
   test('validates all inventory items even when the write batch is zero', async () => {
@@ -102,19 +131,25 @@ describe('numeric compatibility retains preflight safety', () => {
     expect(audits).toEqual([]);
   });
 
-  test.each(['0', null, false, {}, []].map(batchSize => ({ batchSize })))('rejects wrong-type batchSize $batchSize before inventory or writes', async ({ batchSize }) => {
-    const response = await request(batchSize);
-    expect(response.status).toBe(400);
-    expect(inventoryReads).toBe(0);
-    expect(writes).toEqual([]);
-    expect(audits).toEqual([]);
-  });
+  test.each(['0', null, false, {}, []].map((batchSize) => ({ batchSize })))(
+    'rejects wrong-type batchSize $batchSize before inventory or writes',
+    async ({ batchSize }) => {
+      const response = await request(batchSize);
+      expect(response.status).toBe(400);
+      expect(inventoryReads).toBe(0);
+      expect(writes).toEqual([]);
+      expect(audits).toEqual([]);
+    },
+  );
 
   test('rejects a JSON number overflowing to Infinity before inventory or writes', async () => {
-    const response = await app.handle(new Request('http://localhost/v1/rbac-bridge/import', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: '{"batchSize":1e309}',
-    }));
+    const response = await app.handle(
+      new Request('http://localhost/v1/rbac-bridge/import', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{"batchSize":1e309}',
+      }),
+    );
     expect(response.status).toBe(400);
     expect(inventoryReads).toBe(0);
     expect(writes).toEqual([]);

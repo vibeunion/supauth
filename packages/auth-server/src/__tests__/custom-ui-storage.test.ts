@@ -1,7 +1,6 @@
 import { strictDefined, strictProperty } from './helpers/strict-values.js';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { createHash, randomUUID } from 'node:crypto';
-import { Elysia } from 'elysia';
 import {
   customUiObjectKey,
   parseCustomUiManifest,
@@ -10,15 +9,16 @@ import {
   type CustomUiManifestFile,
 } from '../utils/custom-ui-assets.js';
 import { ApiContractError } from '../utils/api-contract.js';
-import { operationTestPlugin } from './http-fixture.js';
+import { Elysia, operationTestPlugin } from './http-fixture.js';
 
-process.env["SUPACLOUD_INTERNAL_API_URL"] = 'http://supacloud.internal';
-process.env["SUPACLOUD_INTERNAL_TOKEN"] = 'test-token';
-process.env["SUPAOAUTH_BFF_SIGNING_SECRET"] = 'test-bff-signing-secret-32-characters';
-process.env["SUPACLOUD_PROJECT_REF"] = 'test-project';
-process.env["SUPACLOUD_RUNTIME_URL"] = 'http://runtime.internal';
-process.env["SUPACLOUD_DATABASE_URL"] = 'postgres://test';
-process.env["ADMIN_AUTH_MODE"] = 'token';
+process.env['SUPACLOUD_INTERNAL_API_URL'] = 'http://supacloud.internal';
+process.env['SUPACLOUD_INTERNAL_TOKEN'] = 'test-token';
+process.env['SUPAOAUTH_BFF_SIGNING_SECRET'] =
+  'test-bff-signing-secret-32-characters';
+process.env['SUPACLOUD_PROJECT_REF'] = 'test-project';
+process.env['SUPACLOUD_RUNTIME_URL'] = 'http://runtime.internal';
+process.env['SUPACLOUD_DATABASE_URL'] = 'postgres://test';
+process.env['ADMIN_AUTH_MODE'] = 'token';
 process.env.NODE_ENV = 'test';
 
 interface ConfigRecord {
@@ -30,7 +30,8 @@ interface ConfigRecord {
   updatedAt: Date;
 }
 
-type LegacyUploadAuditSeed = 'none' | 'ready' | 'delivery_unknown_with_readback';
+type LegacyUploadAuditSeed =
+  'none' | 'ready' | 'delivery_unknown_with_readback';
 
 const configRecords = new Map<string, ConfigRecord>();
 let revisionCounter = 0;
@@ -47,20 +48,27 @@ function configStorageKey(configType: string, key: string) {
 }
 
 function activeConfig() {
-  return configRecords.get(configStorageKey('custom_ui_assets', 'active')) || null;
+  return (
+    configRecords.get(configStorageKey('custom_ui_assets', 'active')) || null
+  );
 }
 
-function matchesRevision(record: ConfigRecord | null, revision: {
-  id: string;
-  updatedAt: Date;
-  value: Record<string, unknown> | null;
-  enabled: boolean;
-} | null) {
+function matchesRevision(
+  record: ConfigRecord | null,
+  revision: {
+    id: string;
+    updatedAt: Date;
+    value: Record<string, unknown> | null;
+    enabled: boolean;
+  } | null,
+) {
   if (!record || !revision) return record === null && revision === null;
-  return record.id === revision.id
-    && record.updatedAt.getTime() === revision.updatedAt.getTime()
-    && record.value === revision.value
-    && record.enabled === revision.enabled;
+  return (
+    record.id === revision.id &&
+    record.updatedAt.getTime() === revision.updatedAt.getTime() &&
+    record.value === revision.value &&
+    record.enabled === revision.enabled
+  );
 }
 
 function nextConfigRecord(
@@ -80,33 +88,53 @@ function nextConfigRecord(
 }
 
 const tenantConfigRepository = {
-  getTenantConfig: mock(async (configType: string, key: string) => (
-    configRecords.get(configStorageKey(configType, key)) || null
-  )),
-  compareAndSwapTenantConfig: mock(async (
-    configType: string,
-    key: string,
-    revision: { id: string; updatedAt: Date; value: Record<string, unknown> | null; enabled: boolean } | null,
-    write: { value: Record<string, unknown>; enabled: boolean },
-  ) => {
-    const storageKey = configStorageKey(configType, key);
-    const currentConfig = configRecords.get(storageKey) || null;
-    if (!matchesRevision(currentConfig, revision)) return null;
-    const nextConfig = nextConfigRecord(configType, key, currentConfig, write);
-    configRecords.set(storageKey, nextConfig);
-    return nextConfig;
-  }),
-  deleteTenantConfigIfRevision: mock(async (
-    configType: string,
-    key: string,
-    revision: { id: string; updatedAt: Date; value: Record<string, unknown> | null; enabled: boolean },
-  ) => {
-    const storageKey = configStorageKey(configType, key);
-    const currentConfig = configRecords.get(storageKey) || null;
-    if (!matchesRevision(currentConfig, revision)) return null;
-    configRecords.delete(storageKey);
-    return currentConfig;
-  }),
+  getTenantConfig: mock(
+    async (configType: string, key: string) =>
+      configRecords.get(configStorageKey(configType, key)) || null,
+  ),
+  compareAndSwapTenantConfig: mock(
+    async (
+      configType: string,
+      key: string,
+      revision: {
+        id: string;
+        updatedAt: Date;
+        value: Record<string, unknown> | null;
+        enabled: boolean;
+      } | null,
+      write: { value: Record<string, unknown>; enabled: boolean },
+    ) => {
+      const storageKey = configStorageKey(configType, key);
+      const currentConfig = configRecords.get(storageKey) || null;
+      if (!matchesRevision(currentConfig, revision)) return null;
+      const nextConfig = nextConfigRecord(
+        configType,
+        key,
+        currentConfig,
+        write,
+      );
+      configRecords.set(storageKey, nextConfig);
+      return nextConfig;
+    },
+  ),
+  deleteTenantConfigIfRevision: mock(
+    async (
+      configType: string,
+      key: string,
+      revision: {
+        id: string;
+        updatedAt: Date;
+        value: Record<string, unknown> | null;
+        enabled: boolean;
+      },
+    ) => {
+      const storageKey = configStorageKey(configType, key);
+      const currentConfig = configRecords.get(storageKey) || null;
+      if (!matchesRevision(currentConfig, revision)) return null;
+      configRecords.delete(storageKey);
+      return currentConfig;
+    },
+  ),
 };
 
 const storageAdapter = {
@@ -115,7 +143,8 @@ const storageAdapter = {
     if (!deleteLeavesStoredObjects) {
       for (const objectKey of objectKeys) storedObjects.delete(objectKey);
     }
-    if (rejectDeletionAfterRemovingObjects) throw new Error('/private/runtime/delete response lost');
+    if (rejectDeletionAfterRemovingObjects)
+      throw new Error('/private/runtime/delete response lost');
     return [];
   }),
   downloadFile: mock(async (_bucket: string, objectKey: string) => {
@@ -133,35 +162,43 @@ mock.module('../repositories/audit.js', () => ({
     requestId: 'test-request',
     authorizationSource: 'development_token',
   }),
-  logPersistedAdminAudit: mock(async (
-    identity: { actorId: string; requestId: string },
-    event: Record<string, unknown>,
-  ) => {
-    if (rejectedAuditEventTypes.has(String(event["eventType"]))) return 'rejected';
-    const idempotencyKey = String(event["idempotencyKey"]);
-    if (!auditEventsByIdempotencyKey.has(idempotencyKey)) {
-      const persisted = { ...event, actorId: identity.actorId, requestId: identity.requestId };
-      auditEvents.push(persisted);
-      auditEventsByIdempotencyKey.set(idempotencyKey, persisted);
-    }
-    return 'delivered';
-  }),
+  logPersistedAdminAudit: mock(
+    async (
+      identity: { actorId: string; requestId: string },
+      event: Record<string, unknown>,
+    ) => {
+      if (rejectedAuditEventTypes.has(String(event['eventType'])))
+        return 'rejected';
+      const idempotencyKey = String(event['idempotencyKey']);
+      if (!auditEventsByIdempotencyKey.has(idempotencyKey)) {
+        const persisted = {
+          ...event,
+          actorId: identity.actorId,
+          requestId: identity.requestId,
+        };
+        auditEvents.push(persisted);
+        auditEventsByIdempotencyKey.set(idempotencyKey, persisted);
+      }
+      return 'delivered';
+    },
+  ),
   queryAuditLogs: mock(async (filters: Record<string, unknown>) => {
-    const matching = auditEvents.filter(event => (
-      event["eventType"] === filters["eventType"]
-      && event["resourceType"] === filters["resourceType"]
-      && event["resourceId"] === filters["resourceId"]
-      && event["actorId"] === filters["actorId"]
-    ));
+    const matching = auditEvents.filter(
+      (event) =>
+        event['eventType'] === filters['eventType'] &&
+        event['resourceType'] === filters['resourceType'] &&
+        event['resourceId'] === filters['resourceId'] &&
+        event['actorId'] === filters['actorId'],
+    );
     return {
-      items: matching.map(event => ({
-        event_type: event["eventType"],
-        actor_id: event["actorId"],
+      items: matching.map((event) => ({
+        event_type: event['eventType'],
+        actor_id: event['actorId'],
         actor_type: 'admin',
-        resource_type: event["resourceType"],
-        resource_id: event["resourceId"],
-        details: event["details"],
-        request_id: event["requestId"],
+        resource_type: event['resourceType'],
+        resource_id: event['resourceId'],
+        details: event['details'],
+        request_id: event['requestId'],
         source: 'supauth',
         method: 'EVENT',
         status: 200,
@@ -180,25 +217,33 @@ mock.module('../supacloud/adapter.js', () => ({
   getSupaCloudAdapter: () => storageAdapter,
   getSupaCloudAdapterForProject: () => storageAdapter,
   isSupaCloudApiError: (error: unknown, statuses?: number[]) => {
-    const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
-    return typeof status === 'number' && (!statuses || statuses.includes(status));
+    const status =
+      error && typeof error === 'object' && 'status' in error
+        ? error.status
+        : undefined;
+    return (
+      typeof status === 'number' && (!statuses || statuses.includes(status))
+    );
   },
 }));
 
-const {
-  deleteCustomUiAssets,
-  publicCustomUiRoutes,
-  sieRoutes,
-} = await import('../routes/sign-in-experience.js');
+const { deleteCustomUiAssets, publicCustomUiRoutes, sieRoutes } =
+  await import('../routes/sign-in-experience.js');
 const { hostedPageRoutes } = await import('../routes/hosted-pages.js');
-const customUiApp = new Elysia().use(operationTestPlugin(hostedPageRoutes)).use(operationTestPlugin(publicCustomUiRoutes));
+const customUiApp = new Elysia()
+  .use(operationTestPlugin(hostedPageRoutes))
+  .use(operationTestPlugin(publicCustomUiRoutes));
 const managementApp = new Elysia()
   .onError(({ error, set }) => {
     if (!(error instanceof ApiContractError)) return;
     set.status = error.status;
     return {
       success: false,
-      error: { code: error.code, message: error.message, details: error.details },
+      error: {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+      },
     };
   })
   .use(operationTestPlugin(sieRoutes));
@@ -207,9 +252,12 @@ function sha256(bytes: Uint8Array) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-function manifestContentHash(files: Array<Pick<CustomUiManifestFile, 'path' | 'sha256' | 'size'>>) {
+function manifestContentHash(
+  files: Array<Pick<CustomUiManifestFile, 'path' | 'sha256' | 'size'>>,
+) {
   const hash = createHash('sha256');
-  for (const file of files) hash.update(file.path + '\0' + file.sha256 + '\0' + file.size + '\n');
+  for (const file of files)
+    hash.update(file.path + '\0' + file.sha256 + '\0' + file.size + '\n');
   return hash.digest('hex');
 }
 
@@ -236,11 +284,26 @@ function legacyAssetFixture(
 function legacyManifestFixture(label: string) {
   const assetsId = randomUUID();
   const assets = [
-    legacyAssetFixture(assetsId, 'assets/app.js', "window.theme = '" + label + "';", 'text/javascript; charset=utf-8'),
-    legacyAssetFixture(assetsId, 'assets/site.css', 'body { --theme: ' + label + '; }', 'text/css; charset=utf-8'),
-    legacyAssetFixture(assetsId, 'index.html', '<h1>' + label + '</h1>', 'text/html; charset=utf-8'),
+    legacyAssetFixture(
+      assetsId,
+      'assets/app.js',
+      "window.theme = '" + label + "';",
+      'text/javascript; charset=utf-8',
+    ),
+    legacyAssetFixture(
+      assetsId,
+      'assets/site.css',
+      'body { --theme: ' + label + '; }',
+      'text/css; charset=utf-8',
+    ),
+    legacyAssetFixture(
+      assetsId,
+      'index.html',
+      '<h1>' + label + '</h1>',
+      'text/html; charset=utf-8',
+    ),
   ];
-  const files = assets.map(asset => asset.file);
+  const files = assets.map((asset) => asset.file);
   const manifest: CustomUiManifest = {
     schema_version: 1,
     assets_id: assetsId,
@@ -273,7 +336,10 @@ function legacyUploadedAudit(
   };
 }
 
-function seedAuditReadBack(event: CustomUiAuditPendingEvent, manifest: CustomUiManifest) {
+function seedAuditReadBack(
+  event: CustomUiAuditPendingEvent,
+  manifest: CustomUiManifest,
+) {
   const persisted = {
     idempotencyKey: event.event_id,
     eventType: event.event_type,
@@ -292,9 +358,13 @@ function seedAuditReadBack(event: CustomUiAuditPendingEvent, manifest: CustomUiM
   auditEventsByIdempotencyKey.set(event.event_id, persisted);
 }
 
-function seedLegacyCustomUi(label: string, auditSeed: LegacyUploadAuditSeed = 'none') {
+function seedLegacyCustomUi(
+  label: string,
+  auditSeed: LegacyUploadAuditSeed = 'none',
+) {
   const { assets, manifest } = legacyManifestFixture(label);
-  for (const asset of assets) storedObjects.set(asset.file.object_key, asset.bytes);
+  for (const asset of assets)
+    storedObjects.set(asset.file.object_key, asset.bytes);
   if (auditSeed !== 'none') {
     manifest.audit_pending_event = legacyUploadedAudit(
       manifest,
@@ -319,13 +389,18 @@ function currentManifest() {
 }
 
 function currentObjectKeys() {
-  const files = currentManifest()["files"];
+  const files = currentManifest()['files'];
   if (!Array.isArray(files)) return [];
-  return files.map((file: unknown) => String(strictProperty(file, 'object_key')));
+  return files.map((file: unknown) =>
+    String(strictProperty(file, 'object_key')),
+  );
 }
 
 function cleanupQueue() {
-  return configRecords.get(configStorageKey('custom_ui_assets', 'cleanup'))?.value || null;
+  return (
+    configRecords.get(configStorageKey('custom_ui_assets', 'cleanup'))?.value ||
+    null
+  );
 }
 
 function cleanupAssetsId(index: number) {
@@ -333,15 +408,25 @@ function cleanupAssetsId(index: number) {
 }
 
 function cleanupObjectKey(index: number) {
-  return 'versions/' + cleanupAssetsId(index) + '/' + 'a'.repeat(64) + '/assets/stale-' + index + '.txt';
+  return (
+    'versions/' +
+    cleanupAssetsId(index) +
+    '/' +
+    'a'.repeat(64) +
+    '/assets/stale-' +
+    index +
+    '.txt'
+  );
 }
 
 function invalidActiveManifestWriteCount() {
-  return tenantConfigRepository.compareAndSwapTenantConfig.mock.calls.filter((configWriteCall) => {
-    const [configType, key, , configWrite] = configWriteCall;
-    if (configType !== 'custom_ui_assets' || key !== 'active') return false;
-    return !parseCustomUiManifest(configWrite.value);
-  }).length;
+  return tenantConfigRepository.compareAndSwapTenantConfig.mock.calls.filter(
+    (configWriteCall) => {
+      const [configType, key, , configWrite] = configWriteCall;
+      if (configType !== 'custom_ui_assets' || key !== 'active') return false;
+      return !parseCustomUiManifest(configWrite.value);
+    },
+  ).length;
 }
 
 beforeEach(() => {
@@ -354,18 +439,24 @@ beforeEach(() => {
   auditEvents.length = 0;
   auditEventsByIdempotencyKey.clear();
   rejectedAuditEventTypes.clear();
-  for (const method of Object.values(tenantConfigRepository)) method.mockClear();
+  for (const method of Object.values(tenantConfigRepository))
+    method.mockClear();
   for (const method of Object.values(storageAdapter)) method.mockClear();
 });
 
 describe('Custom UI exposure is disabled', () => {
   it('returns 501 before a management upload can mutate storage or configuration', async () => {
     const form = new FormData();
-    form.append('file', new File(['not parsed'], 'custom-ui.zip', { type: 'application/zip' }));
-    const response = await managementApp.handle(new Request(
-      'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
-      { method: 'POST', body: form },
-    ));
+    form.append(
+      'file',
+      new File(['not parsed'], 'custom-ui.zip', { type: 'application/zip' }),
+    );
+    const response = await managementApp.handle(
+      new Request(
+        'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
+        { method: 'POST', body: form },
+      ),
+    );
 
     expect(response.status).toBe(501);
     expect(await response.json()).toMatchObject({
@@ -379,16 +470,20 @@ describe('Custom UI exposure is disabled', () => {
     });
     expect(storageAdapter.deleteFile).toHaveBeenCalledTimes(0);
     expect(storageAdapter.downloadFile).toHaveBeenCalledTimes(0);
-    expect(tenantConfigRepository.compareAndSwapTenantConfig).toHaveBeenCalledTimes(0);
+    expect(
+      tenantConfigRepository.compareAndSwapTenantConfig,
+    ).toHaveBeenCalledTimes(0);
   });
 
   it('keeps a seeded legacy manifest inert on hosted and public routes', async () => {
     seedLegacyCustomUi('hosted');
     storageAdapter.downloadFile.mockClear();
 
-    const statusResponse = await managementApp.handle(new Request(
-      'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
-    ));
+    const statusResponse = await managementApp.handle(
+      new Request(
+        'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
+      ),
+    );
     expect(statusResponse.status).toBe(200);
     expect(await statusResponse.json()).toMatchObject({
       status: 'blocked_unsafe_origin',
@@ -397,18 +492,23 @@ describe('Custom UI exposure is disabled', () => {
       lifecycle_state: 'active',
     });
 
-    const rootResponse = await customUiApp.handle(new Request('https://auth.example.test/'));
+    const rootResponse = await customUiApp.handle(
+      new Request('https://auth.example.test/'),
+    );
     expect(rootResponse.status).toBe(200);
     expect(await rootResponse.text()).not.toContain('<h1>hosted</h1>');
 
-    const legacyAssetResponse = await customUiApp.handle(new Request(
-      'https://auth.example.test/custom-ui/assets/app.js',
-      { redirect: 'manual' },
-    ));
+    const legacyAssetResponse = await customUiApp.handle(
+      new Request('https://auth.example.test/custom-ui/assets/app.js', {
+        redirect: 'manual',
+      }),
+    );
     expect(legacyAssetResponse.status).toBe(404);
-    const publicAssetResponse = await customUiApp.handle(new Request(
-      'https://auth.example.test/v1/public/custom-ui/assets/app.js',
-    ));
+    const publicAssetResponse = await customUiApp.handle(
+      new Request(
+        'https://auth.example.test/v1/public/custom-ui/assets/app.js',
+      ),
+    );
     expect(publicAssetResponse.status).toBe(404);
     expect(storageAdapter.downloadFile).toHaveBeenCalledTimes(0);
   });
@@ -420,35 +520,46 @@ describe('Custom UI durable deletion', () => {
     const unknownKey = cleanupObjectKey(2);
     storedObjects.set(reservedKey, new Uint8Array([1]));
     storedObjects.set(unknownKey, new Uint8Array([2]));
-    const cleanupConfig = nextConfigRecord('custom_ui_assets', 'cleanup', null, {
-      enabled: true,
-      value: {
-        schema_version: 1,
-        batches: [
-          {
-            assets_id: cleanupAssetsId(1),
-            created_at: new Date(0).toISOString(),
-            state: 'reserved',
-            lease_token: '10000000-0000-4000-8000-000000000001',
-            object_keys: [reservedKey],
-          },
-          {
-            assets_id: cleanupAssetsId(2),
-            created_at: new Date(0).toISOString(),
-            state: 'upload_outcome_unknown',
-            lease_token: '20000000-0000-4000-8000-000000000002',
-            outcome_unknown_at: new Date(0).toISOString(),
-            object_keys: [unknownKey],
-          },
-        ],
+    const cleanupConfig = nextConfigRecord(
+      'custom_ui_assets',
+      'cleanup',
+      null,
+      {
+        enabled: true,
+        value: {
+          schema_version: 1,
+          batches: [
+            {
+              assets_id: cleanupAssetsId(1),
+              created_at: new Date(0).toISOString(),
+              state: 'reserved',
+              lease_token: '10000000-0000-4000-8000-000000000001',
+              object_keys: [reservedKey],
+            },
+            {
+              assets_id: cleanupAssetsId(2),
+              created_at: new Date(0).toISOString(),
+              state: 'upload_outcome_unknown',
+              lease_token: '20000000-0000-4000-8000-000000000002',
+              outcome_unknown_at: new Date(0).toISOString(),
+              object_keys: [unknownKey],
+            },
+          ],
+        },
       },
-    });
-    configRecords.set(configStorageKey('custom_ui_assets', 'cleanup'), cleanupConfig);
+    );
+    configRecords.set(
+      configStorageKey('custom_ui_assets', 'cleanup'),
+      cleanupConfig,
+    );
 
-    await expect(deleteCustomUiAssets()).resolves.toEqual({ status: 'deleted', deleted_file_count: 0 });
+    await expect(deleteCustomUiAssets()).resolves.toEqual({
+      status: 'deleted',
+      deleted_file_count: 0,
+    });
 
     expect(storedObjects.size).toBe(0);
-    expect(cleanupQueue()?.["batches"]).toEqual([]);
+    expect(cleanupQueue()?.['batches']).toEqual([]);
   });
 
   it('deactivates, recursively deletes every managed object, and reads back 404', async () => {
@@ -459,28 +570,35 @@ describe('Custom UI durable deletion', () => {
 
     expect(deleted).toEqual({ status: 'deleted', deleted_file_count: 3 });
     expect(activeConfig()).toBeNull();
-    expect(objectKeys.every(key => !storedObjects.has(key))).toBe(true);
+    expect(objectKeys.every((key) => !storedObjects.has(key))).toBe(true);
   });
 
   it('normalizes a disabled active manifest as blocked and keeps it deletable', async () => {
     seedLegacyCustomUi('disabled-active');
     strictDefined(activeConfig()).enabled = false;
 
-    const statusResponse = await managementApp.handle(new Request(
-      'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
-    ));
+    const statusResponse = await managementApp.handle(
+      new Request(
+        'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
+      ),
+    );
     expect(await statusResponse.json()).toMatchObject({
       status: 'blocked_unsafe_origin',
       enabled: false,
       lifecycle_state: 'active',
     });
 
-    const deletionResponse = await managementApp.handle(new Request(
-      'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
-      { method: 'DELETE' },
-    ));
+    const deletionResponse = await managementApp.handle(
+      new Request(
+        'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
+        { method: 'DELETE' },
+      ),
+    );
     expect(deletionResponse.status).toBe(200);
-    expect(await deletionResponse.json()).toEqual({ status: 'deleted', deleted_file_count: 3 });
+    expect(await deletionResponse.json()).toEqual({
+      status: 'deleted',
+      deleted_file_count: 3,
+    });
     expect(activeConfig()).toBeNull();
     expect(storedObjects.size).toBe(0);
   });
@@ -502,9 +620,11 @@ describe('Custom UI durable deletion', () => {
         delivery_state: 'ready',
       },
     });
-    const pendingStatus = await managementApp.handle(new Request(
-      'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
-    ));
+    const pendingStatus = await managementApp.handle(
+      new Request(
+        'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
+      ),
+    );
     expect(pendingStatus.status).toBe(200);
     expect(await pendingStatus.json()).toMatchObject({
       status: 'blocked_unsafe_origin',
@@ -521,7 +641,10 @@ describe('Custom UI durable deletion', () => {
   });
 
   it('keeps an unknown upload audit valid until disabled active deletion can retry', async () => {
-    seedLegacyCustomUi('disabled-unknown-audit', 'delivery_unknown_with_readback');
+    seedLegacyCustomUi(
+      'disabled-unknown-audit',
+      'delivery_unknown_with_readback',
+    );
     strictDefined(activeConfig()).enabled = false;
 
     await expect(deleteCustomUiAssets()).rejects.toMatchObject({
@@ -536,9 +659,11 @@ describe('Custom UI durable deletion', () => {
         delivery_state: 'delivery_unknown',
       },
     });
-    const pendingStatus = await managementApp.handle(new Request(
-      'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
-    ));
+    const pendingStatus = await managementApp.handle(
+      new Request(
+        'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
+      ),
+    );
     expect(pendingStatus.status).toBe(200);
     expect(await pendingStatus.json()).toMatchObject({
       status: 'blocked_unsafe_origin',
@@ -565,7 +690,10 @@ describe('Custom UI durable deletion', () => {
     expect(activeConfig()?.enabled).toBe(false);
 
     rejectObjectDeletion = false;
-    await expect(deleteCustomUiAssets()).resolves.toEqual({ status: 'deleted', deleted_file_count: 3 });
+    await expect(deleteCustomUiAssets()).resolves.toEqual({
+      status: 'deleted',
+      deleted_file_count: 3,
+    });
     expect(activeConfig()).toBeNull();
     expect(storedObjects.size).toBe(0);
   });
@@ -582,14 +710,20 @@ describe('Custom UI durable deletion', () => {
     expect(storedObjects.size).toBe(3);
 
     deleteLeavesStoredObjects = false;
-    await expect(deleteCustomUiAssets()).resolves.toEqual({ status: 'deleted', deleted_file_count: 3 });
+    await expect(deleteCustomUiAssets()).resolves.toEqual({
+      status: 'deleted',
+      deleted_file_count: 3,
+    });
   });
 
   it('treats a failed delete request as idempotent success when authenticated read-back is all 404', async () => {
     seedLegacyCustomUi('lost-delete-response');
     rejectDeletionAfterRemovingObjects = true;
 
-    await expect(deleteCustomUiAssets()).resolves.toEqual({ status: 'deleted', deleted_file_count: 3 });
+    await expect(deleteCustomUiAssets()).resolves.toEqual({
+      status: 'deleted',
+      deleted_file_count: 3,
+    });
     expect(activeConfig()).toBeNull();
     expect(storedObjects.size).toBe(0);
   });
@@ -598,20 +732,28 @@ describe('Custom UI durable deletion', () => {
     seedLegacyCustomUi('delete-audit-pending');
     rejectedAuditEventTypes.add('sign_in_experience.custom_ui_delete_pending');
 
-    const response = await managementApp.handle(new Request(
-      'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
-      { method: 'DELETE' },
-    ));
+    const response = await managementApp.handle(
+      new Request(
+        'https://auth.example.test/v1/sign-in-experience/custom-ui-assets',
+        { method: 'DELETE' },
+      ),
+    );
     expect(response.status).toBe(202);
-    expect(await response.json()).toMatchObject({ status: 'deactivated', audit_pending: true });
+    expect(await response.json()).toMatchObject({
+      status: 'deactivated',
+      audit_pending: true,
+    });
     expect(activeConfig()?.enabled).toBe(false);
-    expect(currentManifest()["audit_pending_event"]).toMatchObject({
+    expect(currentManifest()['audit_pending_event']).toMatchObject({
       event_type: 'sign_in_experience.custom_ui_delete_pending',
     });
     expect(storedObjects.size).toBe(3);
 
     rejectedAuditEventTypes.clear();
-    await expect(deleteCustomUiAssets()).resolves.toEqual({ status: 'deleted', deleted_file_count: 3 });
+    await expect(deleteCustomUiAssets()).resolves.toEqual({
+      status: 'deleted',
+      deleted_file_count: 3,
+    });
     expect(activeConfig()).toBeNull();
   });
 
@@ -620,13 +762,22 @@ describe('Custom UI durable deletion', () => {
     rejectedAuditEventTypes.add('sign_in_experience.custom_ui_deleted');
 
     const pending = await deleteCustomUiAssets();
-    expect(pending).toMatchObject({ status: 'deleted', audit_pending: true, cleanup_pending: false });
+    expect(pending).toMatchObject({
+      status: 'deleted',
+      audit_pending: true,
+      cleanup_pending: false,
+    });
     expect(activeConfig()?.enabled).toBe(false);
-    expect(currentManifest()).toMatchObject({ lifecycle_state: 'objects_deleted' });
+    expect(currentManifest()).toMatchObject({
+      lifecycle_state: 'objects_deleted',
+    });
     expect(storedObjects.size).toBe(0);
 
     rejectedAuditEventTypes.clear();
-    await expect(deleteCustomUiAssets()).resolves.toEqual({ status: 'deleted', deleted_file_count: 3 });
+    await expect(deleteCustomUiAssets()).resolves.toEqual({
+      status: 'deleted',
+      deleted_file_count: 3,
+    });
     expect(activeConfig()).toBeNull();
   });
 });

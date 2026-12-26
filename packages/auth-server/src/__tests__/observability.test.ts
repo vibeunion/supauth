@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, mock } from 'bun:test';
-import { Elysia } from 'elysia';
+import { Elysia } from './http-fixture.js';
 import { withRequestContext } from '../auth/request-context.js';
 
 describe('Observability — getCurrentRequestId', () => {
@@ -21,7 +21,7 @@ describe('Observability — getCurrentRequestId', () => {
     const { getCurrentRequestId } = await import('../middleware/index.js');
     const observed = await Promise.all([
       withRequestContext({ requestId: 'request-a' }, async () => {
-        await new Promise(resolve => setTimeout(resolve, 5));
+        await new Promise((resolve) => setTimeout(resolve, 5));
         return getCurrentRequestId();
       }),
       withRequestContext({ requestId: 'request-b' }, async () => {
@@ -45,7 +45,9 @@ describe('Observability — request ID format', () => {
   it('generates 16-character hex string', () => {
     // Replicate the generateRequestId logic
     const bytes = crypto.getRandomValues(new Uint8Array(8));
-    const id = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    const id = Array.from(bytes)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
     expect(id).toHaveLength(16);
     expect(id).toMatch(/^[0-9a-f]{16}$/);
   });
@@ -54,7 +56,11 @@ describe('Observability — request ID format', () => {
     const ids = new Set<string>();
     for (let i = 0; i < 100; i++) {
       const bytes = crypto.getRandomValues(new Uint8Array(8));
-      ids.add(Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''));
+      ids.add(
+        Array.from(bytes)
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join(''),
+      );
     }
     // 100 random IDs should all be unique
     expect(ids.size).toBe(100);
@@ -64,11 +70,11 @@ describe('Observability — request ID format', () => {
 describe('Observability — URL privacy', () => {
   afterEach(() => {
     mock.restore();
-    delete process.env["LOG_LEVEL"];
+    delete process.env['LOG_LEVEL'];
   });
 
   it('does not log OAuth query or fragment components', async () => {
-    process.env["LOG_LEVEL"] = 'debug';
+    process.env['LOG_LEVEL'] = 'debug';
     const { observabilityMiddleware } = await import('../middleware/index.js');
     const info = mock(() => {});
     const originalLog = console.log;
@@ -77,9 +83,11 @@ describe('Observability — URL privacy', () => {
       const app = new Elysia()
         .use(observabilityMiddleware)
         .get('/oauth/callback', () => ({ ok: true }));
-      const response = await app.handle(new Request(
-        'https://auth.example.test/oauth/callback?code=secret-code&state=secret-state',
-      ));
+      const response = await app.handle(
+        new Request(
+          'https://auth.example.test/oauth/callback?code=secret-code&state=secret-state',
+        ),
+      );
 
       expect(response.status).toBe(200);
       const entry = JSON.stringify(info.mock.calls);

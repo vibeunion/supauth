@@ -5,35 +5,58 @@
 // with a short TTL cache so that Admin UI changes take effect without restart.
 
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { Elysia } from 'elysia';
 import { runtimeEnv } from '../config/platform-env.js';
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import { getConfig } from '../config/index.js';
-import { BoundedExpiringMap, BoundedFixedWindowLimiter, resolveClientIp } from '../utils/rate-limit.js';
+import {
+  BoundedExpiringMap,
+  BoundedFixedWindowLimiter,
+  resolveClientIp,
+} from '../utils/rate-limit.js';
 import * as secRepo from '../repositories/security-config.js';
 import type { SecurityConfigRow } from '../repositories/security-config.js';
 import { isRecord } from '../utils/api-contract.js';
 import { resolveGoTrueLogoutUrl } from './gotrue-logout-url.js';
-import { isPublicAdminPath, principalHasAction, requiredAdminAction, type AdminPrincipal } from './admin-permissions.js';
+import {
+  isPublicAdminPath,
+  principalHasAction,
+  requiredAdminAction,
+  type AdminPrincipal,
+} from './admin-permissions.js';
 import { enterAdminRequestContext } from './request-context.js';
 import { parseAdminSsoRequireAal2 } from './admin-sso-aal2-policy.js';
 import { AdminLoginInputSchema } from '../../../shared/src/server-hosted.js';
 import { hostedContract, hostedInput } from '../utils/hosted-contract.js';
-import { defineHttpOperation, defineHttpOperations } from '../http/operation.js';
+import {
+  defineHttpOperation,
+  defineHttpOperations,
+} from '../http/operation.js';
 
 // Env-var fallbacks: used before migration has run, or when DB is unreachable.
-const ENV_ADMIN_AUTH_MODE = (runtimeEnv('ADMIN_AUTH_MODE') || 'auto').toLowerCase();
+const ENV_ADMIN_AUTH_MODE = (
+  runtimeEnv('ADMIN_AUTH_MODE') || 'auto'
+).toLowerCase();
 const ENV_SSO_ISSUER = trimTrailingSlash(runtimeEnv('ADMIN_SSO_ISSUER') || '');
 const ENV_SSO_CLIENT_ID = runtimeEnv('ADMIN_SSO_CLIENT_ID') || '';
 const ENV_SSO_AUDIENCES = resolveSsoAudiences({
-  ...(runtimeEnv('ADMIN_SSO_AUDIENCE') === undefined ? {} : { configuredAudience: runtimeEnv('ADMIN_SSO_AUDIENCE') ?? '' }),
+  ...(runtimeEnv('ADMIN_SSO_AUDIENCE') === undefined
+    ? {}
+    : { configuredAudience: runtimeEnv('ADMIN_SSO_AUDIENCE') ?? '' }),
   clientId: ENV_SSO_CLIENT_ID,
   issuer: ENV_SSO_ISSUER,
 });
-const ENV_SSO_JWKS_URI = runtimeEnv('ADMIN_SSO_JWKS_URI') || (ENV_SSO_ISSUER ? `${ENV_SSO_ISSUER}/.well-known/jwks.json` : '');
-const ENV_ALLOWED_EMAILS = parseCsv(runtimeEnv('ADMIN_SSO_ALLOWED_EMAILS')).map((email) => email.toLowerCase());
-const ENV_ALLOWED_DOMAINS = parseCsv(runtimeEnv('ADMIN_SSO_ALLOWED_DOMAINS')).map((domain) => domain.toLowerCase());
-const ENV_SSO_ACCESS_POLICY = { requireAal2: parseAdminSsoRequireAal2(runtimeEnv('ADMIN_SSO_REQUIRE_AAL2')) };
+const ENV_SSO_JWKS_URI =
+  runtimeEnv('ADMIN_SSO_JWKS_URI') ||
+  (ENV_SSO_ISSUER ? `${ENV_SSO_ISSUER}/.well-known/jwks.json` : '');
+const ENV_ALLOWED_EMAILS = parseCsv(runtimeEnv('ADMIN_SSO_ALLOWED_EMAILS')).map(
+  (email) => email.toLowerCase(),
+);
+const ENV_ALLOWED_DOMAINS = parseCsv(
+  runtimeEnv('ADMIN_SSO_ALLOWED_DOMAINS'),
+).map((domain) => domain.toLowerCase());
+const ENV_SSO_ACCESS_POLICY = {
+  requireAal2: parseAdminSsoRequireAal2(runtimeEnv('ADMIN_SSO_REQUIRE_AAL2')),
+};
 const ENV_RATE_LIMIT_RPM = positiveIntEnv('ADMIN_RATE_LIMIT_RPM', 300);
 const ENV_MAX_LOGIN_ATTEMPTS = positiveIntEnv('ADMIN_MAX_LOGIN_ATTEMPTS', 10);
 const ENV_LOGIN_LOCKOUT_SEC = positiveIntEnv('ADMIN_LOGIN_LOCKOUT_SEC', 900);
@@ -74,11 +97,17 @@ interface LoginAttemptState {
 type AdminBearerAccess =
   | { status: 'authenticated'; session: AdminSession }
   | { status: 'unauthenticated' }
-  | { status: 'forbidden'; reason: 'admin_mfa_required' | 'admin_access_forbidden' };
+  | {
+      status: 'forbidden';
+      reason: 'admin_mfa_required' | 'admin_access_forbidden';
+    };
 
-export const ADMIN_SSO_ALLOWLIST_ERROR_CODE = 'admin_sso_allowlist_not_configured';
-export const ADMIN_SSO_ALLOWLIST_ERROR_MESSAGE = 'Admin SSO 已启用，但管理员精确邮箱白名单为空；请配置 ADMIN_SSO_ALLOWED_EMAILS。域名白名单仅保留兼容读取，不授予管理权限。';
-export const ADMIN_SSO_DOMAIN_ALLOWLIST_ERROR_MESSAGE = 'Admin SSO 不接受域名白名单；请清空 ADMIN_SSO_ALLOWED_DOMAINS 和数据库域名条目，仅配置精确管理员邮箱。';
+export const ADMIN_SSO_ALLOWLIST_ERROR_CODE =
+  'admin_sso_allowlist_not_configured';
+export const ADMIN_SSO_ALLOWLIST_ERROR_MESSAGE =
+  'Admin SSO 已启用，但管理员精确邮箱白名单为空；请配置 ADMIN_SSO_ALLOWED_EMAILS。域名白名单仅保留兼容读取，不授予管理权限。';
+export const ADMIN_SSO_DOMAIN_ALLOWLIST_ERROR_MESSAGE =
+  'Admin SSO 不接受域名白名单；请清空 ADMIN_SSO_ALLOWED_DOMAINS 和数据库域名条目，仅配置精确管理员邮箱。';
 
 export function resolveSsoAllowlistConfigurationError(input: {
   enabled: boolean;
@@ -90,9 +119,15 @@ export function resolveSsoAllowlistConfigurationError(input: {
   return input.emails.length > 0 ? null : ADMIN_SSO_ALLOWLIST_ERROR_MESSAGE;
 }
 
-const sessions = new BoundedExpiringMap<AdminSession>({ maxEntries: DEV_SESSION_CAPACITY });
-const jwks = ENV_SSO_JWKS_URI ? createRemoteJWKSet(new URL(ENV_SSO_JWKS_URI)) : null;
-const rateLimits = new BoundedFixedWindowLimiter({ windowMs: RATE_LIMIT_WINDOW_MS });
+const sessions = new BoundedExpiringMap<AdminSession>({
+  maxEntries: DEV_SESSION_CAPACITY,
+});
+const jwks = ENV_SSO_JWKS_URI
+  ? createRemoteJWKSet(new URL(ENV_SSO_JWKS_URI))
+  : null;
+const rateLimits = new BoundedFixedWindowLimiter({
+  windowMs: RATE_LIMIT_WINDOW_MS,
+});
 const loginAttempts = new BoundedExpiringMap<LoginAttemptState>();
 
 // Cached DB security config with TTL so Admin UI policy changes propagate.
@@ -124,7 +159,10 @@ async function effectiveAdminAuthMode(): Promise<string> {
 /** Resolve exact admin emails from DB, falling back to env. Domains are read only for legacy diagnostics. */
 async function effectiveAllowedAdmins(): Promise<AdminAllowlist> {
   const cfg = await getActiveSecurityConfig();
-  if (cfg && (cfg.adminAllowedEmails.length > 0 || cfg.adminAllowedDomains.length > 0)) {
+  if (
+    cfg &&
+    (cfg.adminAllowedEmails.length > 0 || cfg.adminAllowedDomains.length > 0)
+  ) {
     return {
       emails: cfg.adminAllowedEmails.map((e) => e.toLowerCase()),
       domains: cfg.adminAllowedDomains.map((d) => d.toLowerCase()),
@@ -136,16 +174,21 @@ async function effectiveAllowedAdmins(): Promise<AdminAllowlist> {
   };
 }
 
-async function effectiveSsoAllowlistConfigurationError(): Promise<string | null> {
+async function effectiveSsoAllowlistConfigurationError(): Promise<
+  string | null
+> {
   const mode = await effectiveAdminAuthMode();
-  const enabled = mode !== 'token' && Boolean(ENV_SSO_ISSUER && ENV_SSO_CLIENT_ID && jwks);
+  const enabled =
+    mode !== 'token' && Boolean(ENV_SSO_ISSUER && ENV_SSO_CLIENT_ID && jwks);
   const { emails, domains } = await effectiveAllowedAdmins();
   return resolveSsoAllowlistConfigurationError({ enabled, emails, domains });
 }
 
 function generateSessionToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
 function positiveIntEnv(name: string, fallback: number): number {
@@ -162,7 +205,10 @@ function tokensMatch(candidate: string, expected: string): boolean {
 }
 
 function parseCsv(value?: string): string[] {
-  return (value || '').split(',').map((item) => item.trim()).filter(Boolean);
+  return (value || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
 function trimTrailingSlash(value: string): string {
@@ -191,19 +237,22 @@ export function resolveSsoAudiences(input: {
   const clientId = (input.clientId || '').trim();
   const gotrueIssuer = isGoTrueIssuer(input.issuer || '');
 
-  const audiences = configured.length > 0
-    ? configured
-    : unique([clientId]);
+  const audiences = configured.length > 0 ? configured : unique([clientId]);
 
-  if (gotrueIssuer && (configured.length === 0 || configured.includes(clientId))) {
+  if (
+    gotrueIssuer &&
+    (configured.length === 0 || configured.includes(clientId))
+  ) {
     audiences.push('authenticated');
   }
 
   return unique(audiences);
 }
 
-function bearerToken(headers: Record<string, string | undefined>): string | null {
-  const authHeader = headers["authorization"];
+function bearerToken(
+  headers: Record<string, string | undefined>,
+): string | null {
+  const authHeader = headers['authorization'];
   return authHeader?.match(/^Bearer +([^\s]+)$/i)?.[1] || null;
 }
 
@@ -238,7 +287,8 @@ async function recordLoginFailure(ip: string): Promise<boolean> {
   const lockoutSec = cfg?.lockoutDurationSec ?? ENV_LOGIN_LOCKOUT_SEC;
   const now = Date.now();
   const current = loginAttempts.get(ip) || { count: 0, lockedUntil: 0 };
-  const nextCount = current.lockedUntil > now ? current.count : current.count + 1;
+  const nextCount =
+    current.lockedUntil > now ? current.count : current.count + 1;
   const attemptState = {
     count: nextCount,
     lockedUntil: nextCount >= maxAttempts ? now + lockoutSec * 1000 : 0,
@@ -254,12 +304,13 @@ function clearLoginFailures(ip: string): void {
 }
 
 export function adminSessionFromPayload(payload: JWTPayload): AdminSession {
-  const email = typeof payload["email"] === 'string' ? payload["email"] : '';
+  const email = typeof payload['email'] === 'string' ? payload['email'] : '';
   const roles = projectedAdminClaimStrings(payload, 'roles');
   const permissions = projectedAdminClaimStrings(payload, 'permissions');
   const name =
-    (typeof payload["name"] === 'string' && payload["name"]) ||
-    (typeof payload["preferred_username"] === 'string' && payload["preferred_username"]) ||
+    (typeof payload['name'] === 'string' && payload['name']) ||
+    (typeof payload['preferred_username'] === 'string' &&
+      payload['preferred_username']) ||
     email ||
     String(payload.sub || 'admin');
 
@@ -271,12 +322,14 @@ export function adminSessionFromPayload(payload: JWTPayload): AdminSession {
     authenticated: true,
     roles,
     permissions,
-    authorizationSource: hasSupaoauthNamespace(payload) ? 'rbac_projection' : 'admin_allowlist',
+    authorizationSource: hasSupaoauthNamespace(payload)
+      ? 'rbac_projection'
+      : 'admin_allowlist',
   };
 }
 
 function hasSupaoauthNamespace(payload: JWTPayload): boolean {
-  const appMetadata = claimRecord(payload["app_metadata"]);
+  const appMetadata = claimRecord(payload['app_metadata']);
   return Boolean(appMetadata && Object.hasOwn(appMetadata, 'supaoauth'));
 }
 
@@ -284,20 +337,33 @@ function claimRecord(claim: unknown): Record<string, unknown> | null {
   return isRecord(claim) ? claim : null;
 }
 
-function configuredProjectProjection(payload: JWTPayload): Record<string, unknown> | null {
-  const appMetadata = claimRecord(payload["app_metadata"]);
-  const supaoauth = claimRecord(appMetadata?.["supaoauth"]);
+function configuredProjectProjection(
+  payload: JWTPayload,
+): Record<string, unknown> | null {
+  const appMetadata = claimRecord(payload['app_metadata']);
+  const supaoauth = claimRecord(appMetadata?.['supaoauth']);
   if (!supaoauth) return null;
-  if (supaoauth["schema_version"] !== 2) return null;
-  const projects = claimRecord(supaoauth["projects"]);
+  if (supaoauth['schema_version'] !== 2) return null;
+  const projects = claimRecord(supaoauth['projects']);
   if (!projects) return null;
   const projectRef = getConfig().projectRef;
-  return Object.hasOwn(projects, projectRef) ? claimRecord(projects[projectRef]) : null;
+  return Object.hasOwn(projects, projectRef)
+    ? claimRecord(projects[projectRef])
+    : null;
 }
 
-function boundedProjectedStrings(values: unknown, field: 'roles' | 'permissions'): string[] {
+function boundedProjectedStrings(
+  values: unknown,
+  field: 'roles' | 'permissions',
+): string[] {
   if (!Array.isArray(values)) return [];
-  if (!values.every((entry: unknown): entry is string => typeof entry === 'string' && entry.length > 0)) return [];
+  if (
+    !values.every(
+      (entry: unknown): entry is string =>
+        typeof entry === 'string' && entry.length > 0,
+    )
+  )
+    return [];
   if (new Set(values).size !== values.length) return [];
   return values.length <= ADMIN_CLAIM_PROJECTION_LIMITS[field] ? values : [];
 }
@@ -308,20 +374,30 @@ export function projectedAdminClaimStrings(
 ): string[] {
   const projectProjection = configuredProjectProjection(payload);
   if (!projectProjection) return [];
-  if (projectProjection["projection_unavailable"] === true) return [];
+  if (projectProjection['projection_unavailable'] === true) return [];
   if (projectProjection[`${field}_truncated`] === true) return [];
   return boundedProjectedStrings(projectProjection[field], field);
 }
 
-export function adminPrincipalFromSession(session: AdminSession): AdminPrincipal {
+export function adminPrincipalFromSession(
+  session: AdminSession,
+): AdminPrincipal {
   const projectedPermissions = session.permissions || [];
   const usesRbacProjection = session.authorizationSource === 'rbac_projection';
   return {
     id: session.id,
     email: session.email,
     name: session.name,
-    roles: session.roles?.length ? session.roles : usesRbacProjection ? [] : [session.role],
-    permissions: projectedPermissions.length ? projectedPermissions : usesRbacProjection ? [] : ['*'],
+    roles: session.roles?.length
+      ? session.roles
+      : usesRbacProjection
+        ? []
+        : [session.role],
+    permissions: projectedPermissions.length
+      ? projectedPermissions
+      : usesRbacProjection
+        ? []
+        : ['*'],
     authorization_source: session.authorizationSource || 'admin_allowlist',
   };
 }
@@ -333,8 +409,10 @@ export function resolveSsoAdminAccess(
   policy: AdminSsoAccessPolicy = ENV_SSO_ACCESS_POLICY,
 ): AdminBearerAccess {
   const email = session.email.toLowerCase();
-  if (!allowlist.emails.includes(email)) return { status: 'forbidden', reason: 'admin_access_forbidden' };
-  if (policy.requireAal2 && payload["aal"] !== 'aal2') return { status: 'forbidden', reason: 'admin_mfa_required' };
+  if (!allowlist.emails.includes(email))
+    return { status: 'forbidden', reason: 'admin_access_forbidden' };
+  if (policy.requireAal2 && payload['aal'] !== 'aal2')
+    return { status: 'forbidden', reason: 'admin_mfa_required' };
   return { status: 'authenticated', session };
 }
 
@@ -358,12 +436,19 @@ async function verifySsoToken(token: string): Promise<AdminBearerAccess> {
   const payload = await verifiedSsoPayload(token);
   if (!payload) return { status: 'unauthenticated' };
   const session = adminSessionFromPayload(payload);
-  return resolveSsoAdminAccess(payload, session, await effectiveAllowedAdmins());
+  return resolveSsoAdminAccess(
+    payload,
+    session,
+    await effectiveAllowedAdmins(),
+  );
 }
 
 export interface AdminLogoutDependencies {
   logoutUrl: string;
-  fetchImpl: (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+  fetchImpl: (
+    input: string | URL | Request,
+    init?: RequestInit,
+  ) => Promise<Response>;
   verifyToken: (token: string) => Promise<JWTPayload | null>;
 }
 
@@ -374,8 +459,15 @@ function normalizeLogoutScope(value: unknown): SsoLogoutScope {
   return value === 'global' ? 'global' : 'local';
 }
 
-function logoutFailure(status: number, code: string, message: string): Response {
-  return Response.json({ success: false, error: { code, message } }, { status });
+function logoutFailure(
+  status: number,
+  code: string,
+  message: string,
+): Response {
+  return Response.json(
+    { success: false, error: { code, message } },
+    { status },
+  );
 }
 
 function upstreamLogoutUrl(logoutUrl: string, scope: SsoLogoutScope): string {
@@ -391,13 +483,18 @@ async function revokeGoTrueSession(
 ): Promise<Response> {
   let upstream: Response;
   try {
-    upstream = await dependencies.fetchImpl(upstreamLogoutUrl(dependencies.logoutUrl, scope), {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(GOTRUE_LOGOUT_TIMEOUT_MS),
-    });
+    upstream = await dependencies.fetchImpl(
+      upstreamLogoutUrl(dependencies.logoutUrl, scope),
+      {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(GOTRUE_LOGOUT_TIMEOUT_MS),
+      },
+    );
   } catch (error) {
-    const timedOut = error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name);
+    const timedOut =
+      error instanceof Error &&
+      ['AbortError', 'TimeoutError'].includes(error.name);
     return logoutFailure(
       timedOut ? 504 : 502,
       timedOut ? 'gotrue_logout_timeout' : 'gotrue_logout_unavailable',
@@ -405,8 +502,13 @@ async function revokeGoTrueSession(
     );
   }
   if (upstream.ok) return Response.json({ success: true, scope });
-  const status = upstream.status === 401 || upstream.status === 403 ? upstream.status : 502;
-  return logoutFailure(status, 'gotrue_logout_rejected', `认证服务拒绝退出请求（${upstream.status}）。`);
+  const status =
+    upstream.status === 401 || upstream.status === 403 ? upstream.status : 502;
+  return logoutFailure(
+    status,
+    'gotrue_logout_rejected',
+    `认证服务拒绝退出请求（${upstream.status}）。`,
+  );
 }
 
 export async function logoutAdminSession(
@@ -420,21 +522,44 @@ export async function logoutAdminSession(
 ): Promise<Response> {
   const scope = normalizeLogoutScope(options.scope);
   const token = bearerToken(headers);
-  if (!token) return logoutFailure(401, 'missing_bearer_token', '退出登录需要 Bearer token。');
+  if (!token)
+    return logoutFailure(
+      401,
+      'missing_bearer_token',
+      '退出登录需要 Bearer token。',
+    );
   if (sessions.delete(token)) return Response.json({ success: true, scope });
   if (!dependencies.logoutUrl) {
-    return logoutFailure(503, 'gotrue_logout_not_configured', '认证服务退出地址未配置。');
+    return logoutFailure(
+      503,
+      'gotrue_logout_not_configured',
+      '认证服务退出地址未配置。',
+    );
   }
   const payload = await dependencies.verifyToken(token);
-  if (!payload) return logoutFailure(401, 'invalid_bearer_token', 'Bearer token 无效或已过期。');
+  if (!payload)
+    return logoutFailure(
+      401,
+      'invalid_bearer_token',
+      'Bearer token 无效或已过期。',
+    );
   // local 退出依赖 session_id 精确定位当前会话；global 退出由上游按账号撤销全部会话。
-  if (scope === 'local' && (typeof payload["session_id"] !== 'string' || !payload["session_id"])) {
-    return logoutFailure(422, 'session_id_required', '当前 token 无法安全执行 local scope 退出。');
+  if (
+    scope === 'local' &&
+    (typeof payload['session_id'] !== 'string' || !payload['session_id'])
+  ) {
+    return logoutFailure(
+      422,
+      'session_id_required',
+      '当前 token 无法安全执行 local scope 退出。',
+    );
   }
   return revokeGoTrueSession(token, dependencies, scope);
 }
 
-export async function verifyAdminBearer(headers: Record<string, string | undefined>): Promise<AdminBearerAccess> {
+export async function verifyAdminBearer(
+  headers: Record<string, string | undefined>,
+): Promise<AdminBearerAccess> {
   const token = bearerToken(headers);
   if (!token) return { status: 'unauthenticated' };
 
@@ -445,38 +570,49 @@ export async function verifyAdminBearer(headers: Record<string, string | undefin
 }
 
 function ssoConfigurationErrorResponse(message: string): Response {
-  return Response.json({
-    success: false,
-    error: {
-      code: ADMIN_SSO_ALLOWLIST_ERROR_CODE,
-      message,
+  return Response.json(
+    {
+      success: false,
+      error: {
+        code: ADMIN_SSO_ALLOWLIST_ERROR_CODE,
+        message,
+      },
     },
-  }, { status: 503 });
+    { status: 503 },
+  );
 }
 
 export async function adminAuthorizationFailureResponse(
   access: Exclude<AdminBearerAccess, { status: 'authenticated' }>,
 ): Promise<Response> {
   if (access.status === 'forbidden' && access.reason === 'admin_mfa_required') {
-    return Response.json({
-      success: false,
-      error: {
-        code: 'admin_mfa_required',
-        required_aal: 'aal2',
-        message: '管理员必须完成双因素认证。请在管理后台的 MFA 绑定页面完成 GoTrue TOTP 验证。',
+    return Response.json(
+      {
+        success: false,
+        error: {
+          code: 'admin_mfa_required',
+          required_aal: 'aal2',
+          message:
+            '管理员必须完成双因素认证。请在管理后台的 MFA 绑定页面完成 GoTrue TOTP 验证。',
+        },
       },
-    }, { status: 403 });
+      { status: 403 },
+    );
   }
   const configurationError = await effectiveSsoAllowlistConfigurationError();
-  if (configurationError) return ssoConfigurationErrorResponse(configurationError);
+  if (configurationError)
+    return ssoConfigurationErrorResponse(configurationError);
   if (access.status === 'forbidden') {
-    return Response.json({
-      success: false,
-      error: {
-        code: 'admin_access_forbidden',
-        message: '当前账号没有访问管理控制台的权限。',
+    return Response.json(
+      {
+        success: false,
+        error: {
+          code: 'admin_access_forbidden',
+          message: '当前账号没有访问管理控制台的权限。',
+        },
       },
-    }, { status: 403 });
+      { status: 403 },
+    );
   }
   return new Response('Unauthorized', { status: 401 });
 }
@@ -494,14 +630,18 @@ export async function deriveAdminRequestAccess(
   headers: Record<string, string | undefined>,
 ): Promise<AdminRequestAccess> {
   const pathname = new URL(request.url).pathname;
-  const adminCorrelationId = request.headers.get('x-request-id') || generateSessionToken().slice(0, 16);
+  const adminCorrelationId =
+    request.headers.get('x-request-id') || generateSessionToken().slice(0, 16);
   if (!pathname.startsWith('/v1/') || publicAdminPath(pathname)) {
     return { adminAccess: null, adminPrincipal: null, adminCorrelationId };
   }
   const adminAccess = await verifyAdminBearer(headers);
   return {
     adminAccess,
-    adminPrincipal: adminAccess.status === 'authenticated' ? adminPrincipalFromSession(adminAccess.session) : null,
+    adminPrincipal:
+      adminAccess.status === 'authenticated'
+        ? adminPrincipalFromSession(adminAccess.session)
+        : null,
     adminCorrelationId,
   };
 }
@@ -527,15 +667,25 @@ async function authorizeDerivedAdminRequest(
   if (options?.routeAuth === 'public') return;
 
   if (!adminAccess || adminAccess.status !== 'authenticated') {
-    return adminAuthorizationFailureResponse(adminAccess || { status: 'unauthenticated' });
+    return adminAuthorizationFailureResponse(
+      adminAccess || { status: 'unauthenticated' },
+    );
   }
   if (adminPrincipal) {
-    enterAdminRequestContext({ requestId: adminCorrelationId, principal: adminPrincipal });
+    enterAdminRequestContext({
+      requestId: adminCorrelationId,
+      principal: adminPrincipal,
+    });
   }
-  const requiredAction = options?.routeAuth === 'authenticated'
-    ? undefined
-    : options?.declaredPermission ?? requiredAdminAction(request.method, pathname);
-  if (requiredAction && (!adminPrincipal || !principalHasAction(adminPrincipal, requiredAction))) {
+  const requiredAction =
+    options?.routeAuth === 'authenticated'
+      ? undefined
+      : (options?.declaredPermission ??
+        requiredAdminAction(request.method, pathname));
+  if (
+    requiredAction &&
+    (!adminPrincipal || !principalHasAction(adminPrincipal, requiredAction))
+  ) {
     return adminPermissionFailureResponse(requiredAction, adminCorrelationId);
   }
 }
@@ -545,86 +695,153 @@ export async function authorizeAdminRequest(
   options?: AuthorizeAdminRequestOptions,
 ): Promise<Response | undefined> {
   const headers = Object.fromEntries(request.headers);
-  return authorizeDerivedAdminRequest(request, headers, await deriveAdminRequestAccess(request, headers), options);
+  return authorizeDerivedAdminRequest(
+    request,
+    headers,
+    await deriveAdminRequestAccess(request, headers),
+    options,
+  );
 }
 
 export { authorizeAdminRequest as guardAdminRequest };
 
-export const adminAuthGuard = new Elysia()
-  .derive(({ request, headers }) => deriveAdminRequestAccess(request, headers))
-  .onBeforeHandle(({ request, headers, adminAccess, adminPrincipal, adminCorrelationId }) => (
-    authorizeDerivedAdminRequest(request, headers, { adminAccess, adminPrincipal, adminCorrelationId })
-  ))
-  .as('global');
-
-export function adminPermissionFailureResponse(requiredAction: string, correlationId: string): Response {
-  return Response.json({
-    success: false,
-    error: {
-      code: 'insufficient_permissions',
-      message: '当前账号没有执行此操作的权限。',
-      correlation_id: correlationId,
-      details: { required_action: requiredAction },
-    },
-  }, { status: 403 });
+export interface SupAuthAdminGuardPlugin {
+  readonly kind: 'admin-auth-guard';
+  readonly fetch: (request: Request) => Promise<Response>;
+  readonly handle: (request: Request) => Promise<Response>;
+  derive(
+    request: Request,
+    headers: Record<string, string | undefined>,
+  ): Promise<AdminRequestAccess>;
+  beforeHandle(
+    request: Request,
+    headers: Record<string, string | undefined>,
+    derived: AdminRequestAccess,
+  ): Promise<Response | undefined>;
 }
 
-export const authRoutes = defineHttpOperations({ prefix: '/v1/auth' }, {
-  postLogin: defineHttpOperation('POST', '/login', async ({ body, headers }) => {
-    const { token } = hostedInput(AdminLoginInputSchema, body);
-    const ip = requestIp(headers);
+async function standaloneGuardFetch(request: Request): Promise<Response> {
+  const headers = Object.fromEntries(request.headers);
+  const derived = await deriveAdminRequestAccess(request, headers);
+  const denied = await authorizeDerivedAdminRequest(request, headers, derived);
+  return denied ?? new Response('Not Found', { status: 404 });
+}
 
-    if (await loginLocked(ip)) {
-      return new Response('Too Many Requests', { status: 429 });
-    }
+export const adminAuthGuard: SupAuthAdminGuardPlugin = {
+  kind: 'admin-auth-guard',
+  fetch: standaloneGuardFetch,
+  handle: standaloneGuardFetch,
+  derive: (request, headers) => deriveAdminRequestAccess(request, headers),
+  beforeHandle: (request, headers, derived) =>
+    authorizeDerivedAdminRequest(request, headers, derived),
+};
 
-    const tokenOk = await tokenAuthAllowed();
-    const adminToken = runtimeEnv('ADMIN_TOKEN') || '';
-    if (tokenOk && adminToken && typeof token === 'string' && tokensMatch(token, adminToken)) {
-      const sessionToken = generateSessionToken();
-      const session: AdminSession = {
-        id: 'admin',
-        email: 'admin@supaoauth.local',
-        name: 'Admin',
-        role: 'admin',
-        authenticated: true,
-        roles: ['admin'],
-        permissions: ['*'],
-        authorizationSource: 'development_token',
-      };
-      if (!sessions.set(sessionToken, session, DEV_SESSION_TTL_MS)) {
-        return new Response('Too Many Requests', { status: 429 });
-      }
-      clearLoginFailures(ip);
-      return { success: true, token: sessionToken };
-    }
+export function adminPermissionFailureResponse(
+  requiredAction: string,
+  correlationId: string,
+): Response {
+  return Response.json(
+    {
+      success: false,
+      error: {
+        code: 'insufficient_permissions',
+        message: '当前账号没有执行此操作的权限。',
+        correlation_id: correlationId,
+        details: { required_action: requiredAction },
+      },
+    },
+    { status: 403 },
+  );
+}
 
-    if (!await recordLoginFailure(ip)) {
-      return new Response('Too Many Requests', { status: 429 });
-    }
-    return { success: false, error: { message: await ssoMessage() || 'Invalid credentials' } };
-  }, hostedContract('adminLogin')),
-  postLogout: defineHttpOperation('POST', '/logout', ({ headers, query }) => (
-    logoutAdminSession(headers, undefined, { scope: query["scope"] })
-  ), hostedContract('adminLogout')),
-  getIdentity: defineHttpOperation('GET', '/identity', async ({ headers }) => {
-    const access = await verifyAdminBearer(headers);
-    if (access.status !== 'authenticated') return adminAuthorizationFailureResponse(access);
-    const { session } = access;
-    const principal = adminPrincipalFromSession(session);
-    return {
-      ...principal,
-      avatar: null,
-    };
-  }, hostedContract('adminIdentity')),
-  getHealth: defineHttpOperation('GET', '/health', () => ({ status: 'ok' }), hostedContract('adminHealth')),
-});
+export const authRoutes = defineHttpOperations(
+  { prefix: '/v1/auth' },
+  {
+    postLogin: defineHttpOperation(
+      'POST',
+      '/login',
+      async ({ body, headers }) => {
+        const { token } = hostedInput(AdminLoginInputSchema, body);
+        const ip = requestIp(headers);
+
+        if (await loginLocked(ip)) {
+          return new Response('Too Many Requests', { status: 429 });
+        }
+
+        const tokenOk = await tokenAuthAllowed();
+        const adminToken = runtimeEnv('ADMIN_TOKEN') || '';
+        if (
+          tokenOk &&
+          adminToken &&
+          typeof token === 'string' &&
+          tokensMatch(token, adminToken)
+        ) {
+          const sessionToken = generateSessionToken();
+          const session: AdminSession = {
+            id: 'admin',
+            email: 'admin@supaoauth.local',
+            name: 'Admin',
+            role: 'admin',
+            authenticated: true,
+            roles: ['admin'],
+            permissions: ['*'],
+            authorizationSource: 'development_token',
+          };
+          if (!sessions.set(sessionToken, session, DEV_SESSION_TTL_MS)) {
+            return new Response('Too Many Requests', { status: 429 });
+          }
+          clearLoginFailures(ip);
+          return { success: true, token: sessionToken };
+        }
+
+        if (!(await recordLoginFailure(ip))) {
+          return new Response('Too Many Requests', { status: 429 });
+        }
+        return {
+          success: false,
+          error: { message: (await ssoMessage()) || 'Invalid credentials' },
+        };
+      },
+      hostedContract('adminLogin'),
+    ),
+    postLogout: defineHttpOperation(
+      'POST',
+      '/logout',
+      ({ headers, query }) =>
+        logoutAdminSession(headers, undefined, { scope: query['scope'] }),
+      hostedContract('adminLogout'),
+    ),
+    getIdentity: defineHttpOperation(
+      'GET',
+      '/identity',
+      async ({ headers }) => {
+        const access = await verifyAdminBearer(headers);
+        if (access.status !== 'authenticated')
+          return adminAuthorizationFailureResponse(access);
+        const { session } = access;
+        const principal = adminPrincipalFromSession(session);
+        return {
+          ...principal,
+          avatar: null,
+        };
+      },
+      hostedContract('adminIdentity'),
+    ),
+    getHealth: defineHttpOperation(
+      'GET',
+      '/health',
+      () => ({ status: 'ok' }),
+      hostedContract('adminHealth'),
+    ),
+  },
+);
 
 async function ssoMessage(): Promise<string | null> {
   const configurationError = await effectiveSsoAllowlistConfigurationError();
   if (configurationError) return configurationError;
   const mode = await effectiveAdminAuthMode();
   if (mode === 'sso') return 'Password login is disabled; use SSO';
-  if (runtimeEnv('NODE_ENV') === 'production') return 'Token login is disabled in production; use SSO';
+  if (runtimeEnv('NODE_ENV') === 'production')
+    return 'Token login is disabled in production; use SSO';
   return null;
 }

@@ -70,12 +70,11 @@
         "@supacloud/app": "0.55.0",
         "@supacloud/db": "0.42.2",
         "@supacloud/db-zenstack": "0.9.1",
-        "@supacloud/elysia": "0.60.2",
+        "@supacloud/host": "0.6.1",
         "@supauth/shared": "workspace:*",
         "@zenstackhq/schema": "3.10.0",
         "drizzle-orm": "0.45.4",
         "effect": "4.2.1",
-        "elysia": "2.0.0-rc.9",
         "fflate": "^0.8.3",
         "file-type": "^22.3.0",
         "jose": "^6.3.0",
@@ -149,10 +148,11 @@
     },
   },
   "patchedDependencies": {
+    "function-bind@1.1.2": "patches/function-bind@1.1.2.patch",
     "@tanstack/svelte-table@9.3.1": "patches/@tanstack%2Fsvelte-table@9.3.1.patch",
     "bits-ui@2.22.0": "patches/bits-ui@2.22.0.patch",
     "@zenstackhq/orm@3.10.0": "patches/@zenstackhq%2Form@3.10.0.patch",
-    "elysia@2.0.0-rc.9": "patches/elysia@2.0.0-rc.9.patch",
+    "@svadmin/core@0.94.0": "patches/@svadmin%2Fcore@0.94.0.patch",
     "@tanstack/svelte-query@6.4.7": "patches/@tanstack%2Fsvelte-query@6.4.7.patch",
     "drizzle-orm@0.45.4": "patches/drizzle-orm@0.45.4.patch",
     "@supabase/auth-js@2.118.0": "patches/@supabase%2Fauth-js@2.118.0.patch",
@@ -365,8 +365,6 @@
     "@supacloud/db-zenstack": ["@supacloud/db-zenstack@0.9.1", "", { "dependencies": { "@supacloud/contracts": "0.19.0", "@supacloud/db": "0.42.2", "@zenstackhq/language": "3.10.0", "@zenstackhq/orm": "3.10.0", "@zenstackhq/plugin-policy": "3.10.0", "@zenstackhq/schema": "3.10.0", "@zenstackhq/sdk": "3.10.0", "kysely": "0.29.0", "pg": "8.23.1" } }, "sha512-FDpjnrjVvNVPqRwh/n+j8HKVmehpCBUn+fMMc4OS96C7hPKUa38yA+Cg2gPHfPgrGCapUmYq2HWanqe72trSiw=="],
 
     "@supacloud/delivery": ["@supacloud/delivery@0.40.0", "", { "dependencies": { "tar-stream": "^3.2.2", "typebox": "1.4.9" } }, "sha512-ARLCGQeSKqEb53VHpbm8VBC7/KO88Q525ismEMDA2V0NXlA9oXHzaUpRH9uFu8zUiPUVOw1gXk0VxMyRKRUr8g=="],
-
-    "@supacloud/elysia": ["@supacloud/elysia@0.60.2", "", { "dependencies": { "@supacloud/app": "0.55.0", "@supacloud/commands": "0.20.0", "@supacloud/contracts": "0.19.0", "@supacloud/host": "0.6.1", "effect": "4.2.1", "exact-mirror": "1.2.8", "jose": "^6.2.13", "typebox": "1.4.9" }, "peerDependencies": { "elysia": "2.0.0-rc.9" } }, "sha512-jC+2/gyyQxN8nsh0fvKf8m2PItrHpweq3N3qoEPKQjiQ/CbBCj/s3nxXD+poJIETcqq0qY+W9RJXpR44CwxFEw=="],
 
     "@supacloud/host": ["@supacloud/host@0.6.1", "", { "dependencies": { "@supacloud/app": "0.55.0", "@supacloud/commands": "0.20.0", "@supacloud/contracts": "0.19.0", "effect": "4.2.1", "jose": "^6.2.13", "typebox": "1.4.9" } }, "sha512-YcnH0UwwIPR4k51iEq1c1/GSx2QlEe14qEApgDl2uR0nsTcvM2cV3ZNt5K/wOqn94Eqj/w6E5VPV12ay1IWYvA=="],
 
@@ -620,8 +618,6 @@
 
     "detect-libc": ["detect-libc@2.1.2", "https://registry.npmmirror.com/detect-libc/-/detect-libc-2.1.2.tgz", {}, ""],
 
-    "deuri": ["deuri@3.0.0", "https://registry.npmmirror.com/deuri/-/deuri-3.0.0.tgz", {}, ""],
-
     "devalue": ["devalue@6.0.4", "https://registry.npmmirror.com/devalue/-/devalue-6.0.4.tgz", {}, ""],
 
     "devframe": ["devframe@1.0.0", "https://registry.npmmirror.com/devframe/-/devframe-1.0.0.tgz", { "dependencies": { "crossws": "^0.4.12", "h3": "^2.0.1-rc.31", "nostics": "^1.2.0", "pathe": "^2.0.3" }, "peerDependencies": { "@devframes/agentic": "1.0.0", "cac": "^7.0.0" }, "optionalPeers": ["@devframes/agentic", "cac"], "bin": { "devframe": "./bin/devframe.mjs" } }, ""],
@@ -633,8 +629,6 @@
     "dunder-proto": ["dunder-proto@1.0.1", "https://registry.npmmirror.com/dunder-proto/-/dunder-proto-1.0.1.tgz", { "dependencies": { "call-bind-apply-helpers": "^1.0.1", "es-errors": "^1.3.0", "gopd": "^1.2.0" } }, ""],
 
     "effect": ["effect@4.2.1", "https://registry.npmmirror.com/effect/-/effect-4.2.1.tgz", {}, "sha512-8iAVVp7ERkoZ/UnvdLryTMv84qJZTdcBHDJgKuPWsfZNrIvcE+otuWtFeEXvobvCmJqoJ++V18Va7ZjNbF2+xw=="],
-
-    "elysia": ["elysia@2.0.0-rc.9", "https://registry.npmmirror.com/elysia/-/elysia-2.0.0-rc.9.tgz", { "dependencies": { "deuri": "^3.0.0", "memoirist": "1.2.4" }, "peerDependencies": { "@types/bun": ">= 1.3.0", "exact-mirror": ">= 1.2.8", "openapi-types": ">= 12.0.0", "typebox": ">= 1.3.35", "typescript": ">= 5.7.0" }, "optionalPeers": ["@types/bun", "typescript"] }, "sha512-oPeYJzQY3chAcQUmlNAYkKqOl+SlrPTubyChQAvbocv2pDiQlhgtFGqkLKSzXsbGGwJ3OE2pOASedrBZ7g0jSQ=="],
 
     "enhanced-resolve": ["enhanced-resolve@5.24.5", "https://registry.npmmirror.com/enhanced-resolve/-/enhanced-resolve-5.24.5.tgz", { "dependencies": { "graceful-fs": "^4.2.4", "tapable": "^2.3.3" } }, ""],
 
@@ -655,8 +649,6 @@
     "esrap": ["esrap@2.4.2", "https://registry.npmmirror.com/esrap/-/esrap-2.4.2.tgz", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.4.15" }, "peerDependencies": { "@typescript-eslint/types": "^8.2.0" }, "optionalPeers": ["@typescript-eslint/types"] }, ""],
 
     "events-universal": ["events-universal@1.0.1", "https://registry.npmmirror.com/events-universal/-/events-universal-1.0.1.tgz", { "dependencies": { "bare-events": "^2.7.0" } }, ""],
-
-    "exact-mirror": ["exact-mirror@1.2.8", "https://registry.npmmirror.com/exact-mirror/-/exact-mirror-1.2.8.tgz", { "peerDependencies": { "typebox": ">= 1.1.0" }, "optionalPeers": ["typebox"] }, ""],
 
     "fast-deep-equal": ["fast-deep-equal@3.1.3", "https://registry.npmmirror.com/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz", {}, ""],
 
@@ -791,8 +783,6 @@
     "map-cache": ["map-cache@0.2.2", "https://registry.npmmirror.com/map-cache/-/map-cache-0.2.2.tgz", {}, ""],
 
     "math-intrinsics": ["math-intrinsics@1.1.0", "https://registry.npmmirror.com/math-intrinsics/-/math-intrinsics-1.1.0.tgz", {}, ""],
-
-    "memoirist": ["memoirist@1.2.4", "https://registry.npmmirror.com/memoirist/-/memoirist-1.2.4.tgz", {}, ""],
 
     "mri": ["mri@1.2.0", "https://registry.npmmirror.com/mri/-/mri-1.2.0.tgz", {}, ""],
 

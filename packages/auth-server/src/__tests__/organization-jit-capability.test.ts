@@ -1,8 +1,7 @@
 import { strictProperty } from './helpers/strict-values.js';
 import { strictRecord } from './helpers/strict-values.js';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
-import { Elysia } from 'elysia';
-import { operationTestPlugin } from './http-fixture.js';
+import { Elysia, operationTestPlugin } from './http-fixture.js';
 
 type JitCapability = {
   available: boolean;
@@ -11,20 +10,28 @@ type JitCapability = {
   reason_code: string | null;
 };
 
-const getCapabilities = mock(async (): Promise<{
-  capabilities: { business_organization_jit_v1: JitCapability };
-}> => ({
-  capabilities: {
-    business_organization_jit_v1: {
-      available: true,
-      source: 'gotrue',
-      version: 'gotrue-custom-access-token-hook-v1',
-      reason_code: null,
+const getCapabilities = mock(
+  async (): Promise<{
+    capabilities: { business_organization_jit_v1: JitCapability };
+  }> => ({
+    capabilities: {
+      business_organization_jit_v1: {
+        available: true,
+        source: 'gotrue',
+        version: 'gotrue-custom-access-token-hook-v1',
+        reason_code: null,
+      },
     },
-  },
+  }),
+);
+const getOrganizationJitSettings = mock(async () => ({
+  enabled: true,
+  domains: ['example.test'],
 }));
-const getOrganizationJitSettings = mock(async () => ({ enabled: true, domains: ['example.test'] }));
-const updateOrganizationJitSettings = mock(async () => ({ enabled: true, domains: ['example.test'] }));
+const updateOrganizationJitSettings = mock(async () => ({
+  enabled: true,
+  domains: ['example.test'],
+}));
 
 mock.module('../supacloud/adapter.js', () => ({
   SupaCloudApiError: class extends Error {},
@@ -34,7 +41,9 @@ mock.module('../supacloud/adapter.js', () => ({
     updateOrganizationJitSettings,
   }),
 }));
-mock.module('../repositories/audit.js', () => ({ logAudit: mock(async () => ({})) }));
+mock.module('../repositories/audit.js', () => ({
+  logAudit: mock(async () => ({})),
+}));
 mock.module('../repositories/webhook-delivery.js', () => ({
   buildEvent: mock(() => ({})),
   dispatchEvent: mock(async () => undefined),
@@ -45,7 +54,10 @@ const app = new Elysia()
   .onError(({ error, set }) => {
     if (error && typeof error === 'object' && 'status' in error) {
       set.status = Number(error.status);
-      return { code: 'code' in error ? error.code : 'error', details: 'details' in error ? error.details : undefined };
+      return {
+        code: 'code' in error ? error.code : 'error',
+        details: 'details' in error ? error.details : undefined,
+      };
     }
   })
   .use(operationTestPlugin(organizationRoutes));
@@ -68,7 +80,9 @@ describe('organization JIT capability gate', () => {
   });
 
   it('opens JIT settings only when runtime evidence marks the capability available', async () => {
-    const response = await app.handle(new Request('http://localhost/v1/organizations/org-one/jit'));
+    const response = await app.handle(
+      new Request('http://localhost/v1/organizations/org-one/jit'),
+    );
 
     expect(response.status).toBe(200);
     expect(getOrganizationJitSettings).toHaveBeenCalledWith('org-one');
@@ -86,12 +100,18 @@ describe('organization JIT capability gate', () => {
       },
     });
 
-    const response = await app.handle(new Request('http://localhost/v1/organizations/org-one/jit'));
+    const response = await app.handle(
+      new Request('http://localhost/v1/organizations/org-one/jit'),
+    );
     const body = strictRecord(await response.json());
 
     expect(response.status).toBe(501);
-    expect(strictProperty(body["error"], "code")).toBe('capability_unavailable');
-    expect(strictProperty(strictProperty(body["error"], "details"), "reason_code")).toBe('gotrue_custom_access_token_hook_not_enabled');
+    expect(strictProperty(body['error'], 'code')).toBe(
+      'capability_unavailable',
+    );
+    expect(
+      strictProperty(strictProperty(body['error'], 'details'), 'reason_code'),
+    ).toBe('gotrue_custom_access_token_hook_not_enabled');
     expect(getOrganizationJitSettings).not.toHaveBeenCalled();
   });
 });

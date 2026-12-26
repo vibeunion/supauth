@@ -13,14 +13,14 @@ application adapters. FA and other applications own memberships, object access,
 transactions, receipts, audits and RLS. Do not introduce a second user center or
 move application authorization facts into JWT projections.
 
-| Value | Meaning | Source |
-| --- | --- | --- |
-| `issuer` | Exact trusted GoTrue token issuer | Reviewed deployment configuration |
-| `audience` | Expected access-token audience, often `authenticated` | Reviewed token contract, not the OAuth client ID |
-| `clientId` | OAuth application binding | Registered client's ID; matches root `client_id` or `azp` |
-| `projectId` | SupaCloud project/access boundary | Host configuration and authoritative application access |
-| authorization-core `applicationId` | Business authorization namespace | Explicit server-side mapping, for example `xigu-fa` |
-| `tenantId` / authorization domain | Application-owned tenant/data boundary | Current local membership, never a request header |
+| Value                              | Meaning                                               | Source                                                    |
+| ---------------------------------- | ----------------------------------------------------- | --------------------------------------------------------- |
+| `issuer`                           | Exact trusted GoTrue token issuer                     | Reviewed deployment configuration                         |
+| `audience`                         | Expected access-token audience, often `authenticated` | Reviewed token contract, not the OAuth client ID          |
+| `clientId`                         | OAuth application binding                             | Registered client's ID; matches root `client_id` or `azp` |
+| `projectId`                        | SupaCloud project/access boundary                     | Host configuration and authoritative application access   |
+| authorization-core `applicationId` | Business authorization namespace                      | Explicit server-side mapping, for example `xigu-fa`       |
+| `tenantId` / authorization domain  | Application-owned tenant/data boundary                | Current local membership, never a request header          |
 
 These values are not interchangeable. In particular a successful audience check
 does not prove application binding. In the current authorization-postgres preset,
@@ -33,7 +33,10 @@ configuration rather than assuming those two `applicationId` fields are equal.
 ## Host Adapter
 
 ```ts
-import { createSupAuthRequestContext, type SupAuthContextOptions } from '@supacloud/elysia';
+import {
+  createSupAuthRequestContext,
+  type SupAuthContextOptions,
+} from '@supacloud/host';
 
 export function applicationIdentity(
   resolveAccess: SupAuthContextOptions['resolveAccess'],
@@ -61,7 +64,7 @@ When using authorization-core, explicitly map its known error classes at the hos
 boundary; otherwise these errors correctly remain generic 500 responses:
 
 ```ts
-import { createApplication } from '@supacloud/elysia';
+import { createApplication } from '@supacloud/host';
 import {
   AuthorizationForbiddenError,
   AuthorizationUnavailableError,
@@ -72,10 +75,16 @@ const app = createApplication({
   requestContext: applicationIdentity(resolveAccess),
   errorMapper(error) {
     if (error instanceof AuthorizationForbiddenError) {
-      return Response.json({ code: 'APPLICATION_ACCESS_DENIED' }, { status: 403 });
+      return Response.json(
+        { code: 'APPLICATION_ACCESS_DENIED' },
+        { status: 403 },
+      );
     }
     if (error instanceof AuthorizationUnavailableError) {
-      return Response.json({ code: 'AUTHORIZATION_UNAVAILABLE' }, { status: 503 });
+      return Response.json(
+        { code: 'AUTHORIZATION_UNAVAILABLE' },
+        { status: 503 },
+      );
     }
     return undefined;
   },
@@ -97,12 +106,12 @@ that claim. GoTrue OAuth access tokens continue to preserve `client_id` and
 `scope`. Native GoTrue sessions without application claims are outside this strict
 OAuth adapter; do not add a permissive fallback to make them pass.
 
-| Failure | HTTP status | Meaning |
-| --- | --- | --- |
-| Invalid/expired token, wrong application or non-user role | 401 | Identity contract not satisfied |
-| Verified identity but no current membership/object permission | 403 | Application access denied |
-| JWKS verification service unavailable | 503 | Identity verification unavailable |
-| Application authorization resolver unavailable, explicitly mapped by the host | 503 | Current authorization cannot be established |
+| Failure                                                                       | HTTP status | Meaning                                     |
+| ----------------------------------------------------------------------------- | ----------- | ------------------------------------------- |
+| Invalid/expired token, wrong application or non-user role                     | 401         | Identity contract not satisfied             |
+| Verified identity but no current membership/object permission                 | 403         | Application access denied                   |
+| JWKS verification service unavailable                                         | 503         | Identity verification unavailable           |
+| Application authorization resolver unavailable, explicitly mapped by the host | 503         | Current authorization cannot be established |
 
 Do not collapse outages into ordinary denials. Do not return tokens, resolver
 causes, private endpoints or raw claims in public errors. Revocation must take
@@ -114,12 +123,12 @@ The `SupaCloud Identity Contract` workflow builds the pinned upstream runtime,
 uses SupAuth's real custom-access-token hook, signs its output using ephemeral
 ES256 keys and exercises the real SupaCloud HTTP adapter with the real SupAuth
 authorization-core resolver. No deployed endpoint, database or credential is used.
-The SupAuth runtime does not gain a dependency on `@supacloud/elysia`.
+The SupAuth identity contract runs directly against `@supacloud/host` (`bun-native`).
 
 To repeat locally, install/build SupAuth shared and the pinned runtime, then run:
 
 ```sh
-bun --no-env-file scripts/check-supacloud-identity.ts /path/to/supacloud/packages/elysia
+bun --no-env-file scripts/check-supacloud-identity.ts /path/to/supacloud/packages/host
 ```
 
 The dedicated gate fails if the built runtime is absent; it cannot silently skip.

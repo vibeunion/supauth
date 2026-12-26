@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from 'bun:test';
-import { Elysia } from 'elysia';
-import type { CompiledModule } from '@supacloud/elysia';
+import { Elysia } from './http-fixture.js';
+import type { CompiledModule } from '@supacloud/host';
 import { ApiContractError } from '../utils/api-contract.js';
 import { observabilityMiddleware } from '../middleware/index.js';
 import { SupaCloudApiError } from '../supacloud/adapter.js';
@@ -12,26 +12,39 @@ const expectedHeaders = {
   'x-content-type-options': 'nosniff',
   'x-frame-options': 'DENY',
   'referrer-policy': 'no-referrer',
-  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
-  'content-security-policy': "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'",
+  'permissions-policy':
+    'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'content-security-policy':
+    "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'",
 };
 
 const nativeApp = new Elysia()
   .use(observabilityMiddleware)
   .get('/ok', () => ({ success: true }))
-  .get('/raw', () => new Response('<!doctype html>', {
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Strict-Transport-Security': 'max-age=0',
-      'X-Content-Type-Options': 'off',
-      'X-Frame-Options': 'ALLOW',
-      'Referrer-Policy': 'unsafe-url',
-      'Permissions-Policy': '*',
-    },
-  }))
-  .get('/route-csp', () => new Response('<!doctype html>', {
-    headers: { 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" },
-  }))
+  .get(
+    '/raw',
+    () =>
+      new Response('<!doctype html>', {
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Strict-Transport-Security': 'max-age=0',
+          'X-Content-Type-Options': 'off',
+          'X-Frame-Options': 'ALLOW',
+          'Referrer-Policy': 'unsafe-url',
+          'Permissions-Policy': '*',
+        },
+      }),
+  )
+  .get(
+    '/route-csp',
+    () =>
+      new Response('<!doctype html>', {
+        headers: {
+          'Content-Security-Policy':
+            "default-src 'none'; frame-ancestors 'none'",
+        },
+      }),
+  )
   .get('/error', () => {
     throw new ApiContractError(502, 'upstream_failed', 'Upstream failed');
   })
@@ -60,12 +73,18 @@ const nativeApp = new Elysia()
     );
   })
   .get('/upstream-500', () => {
-    throw new SupaCloudApiError(500, 'internal upstream failure', '/v1/organizations');
+    throw new SupaCloudApiError(
+      500,
+      'internal upstream failure',
+      '/v1/organizations',
+    );
   });
 
 const app = {
   async handle(request: Request) {
-    return applyCorsHeaders(request, await nativeApp.handle(request), ['https://client.example.test']);
+    return applyCorsHeaders(request, await nativeApp.handle(request), [
+      'https://client.example.test',
+    ]);
   },
 };
 
@@ -77,30 +96,42 @@ function expectSecurityHeaders(response: Response) {
 
 describe('Function security response headers', () => {
   test('protects successful responses', async () => {
-    const response = await app.handle(new Request('https://auth.example.test/ok'));
+    const response = await app.handle(
+      new Request('https://auth.example.test/ok'),
+    );
 
     expect(response.status).toBe(200);
     expectSecurityHeaders(response);
   });
 
   test('overrides conflicting headers on raw hosted-page responses', async () => {
-    const response = await app.handle(new Request('https://auth.example.test/raw', {
-      headers: { Origin: 'https://client.example.test' },
-    }));
+    const response = await app.handle(
+      new Request('https://auth.example.test/raw', {
+        headers: { Origin: 'https://client.example.test' },
+      }),
+    );
 
     expect(response.headers.get('content-type')).toContain('text/html');
-    expect(response.headers.get('access-control-allow-origin')).toBe('https://client.example.test');
+    expect(response.headers.get('access-control-allow-origin')).toBe(
+      'https://client.example.test',
+    );
     expectSecurityHeaders(response);
   });
 
   test('preserves a stricter route-specific CSP', async () => {
-    const response = await app.handle(new Request('https://auth.example.test/route-csp'));
+    const response = await app.handle(
+      new Request('https://auth.example.test/route-csp'),
+    );
 
-    expect(response.headers.get('content-security-policy')).toBe("default-src 'none'; frame-ancestors 'none'");
+    expect(response.headers.get('content-security-policy')).toBe(
+      "default-src 'none'; frame-ancestors 'none'",
+    );
   });
 
   test('protects normalized error responses', async () => {
-    const response = await app.handle(new Request('https://auth.example.test/error'));
+    const response = await app.handle(
+      new Request('https://auth.example.test/error'),
+    );
 
     expect(response.status).toBe(502);
     expectSecurityHeaders(response);
@@ -108,7 +139,7 @@ describe('Function security response headers', () => {
 
   test.each([400, 422])(
     'normalizes structured %d validation errors without exposing upstream details',
-    async status => {
+    async (status) => {
       const response = await app.handle(
         new Request(`https://auth.example.test/validation-${status}`),
       );
@@ -152,16 +183,22 @@ describe('Function security response headers', () => {
   });
 
   test('exposes response headers instead of echoing request header names in CORS', async () => {
-    const response = await app.handle(new Request('https://auth.example.test/ok', {
-      headers: {
-        Origin: 'https://client.example.test',
-        Authorization: 'Bearer secret-token',
-        'X-Custom-Probe': 'probe',
-      },
-    }));
+    const response = await app.handle(
+      new Request('https://auth.example.test/ok', {
+        headers: {
+          Origin: 'https://client.example.test',
+          Authorization: 'Bearer secret-token',
+          'X-Custom-Probe': 'probe',
+        },
+      }),
+    );
 
-    expect(response.headers.get('access-control-allow-origin')).toBe('https://client.example.test');
-    expect(response.headers.get('access-control-expose-headers')).toBe('x-request-id, retry-after');
+    expect(response.headers.get('access-control-allow-origin')).toBe(
+      'https://client.example.test',
+    );
+    expect(response.headers.get('access-control-expose-headers')).toBe(
+      'x-request-id, retry-after',
+    );
   });
 
   test('preserves upstream Retry-After headers in top-level errorMapper 503 responses', async () => {
@@ -171,29 +208,31 @@ describe('Function security response headers', () => {
       const probeModule: CompiledModule = {
         name: 'RetryAfterProbeModule',
         createServices: () => ({ RetryAfterProbeController: {} }),
-        controllers: [{
-          path: '/v1',
-          serviceKey: 'RetryAfterProbeController',
-          scope: 'application',
-          routes: [
-            {
-              method: 'GET',
-              path: 'probe-503-suggested',
-              handler: 'probeSuggested',
-              invoker: () => {
-                throw new SupaCloudApiError(503, 'warming up', '/v1/test', 7);
+        controllers: [
+          {
+            path: '/v1',
+            serviceKey: 'RetryAfterProbeController',
+            scope: 'application',
+            routes: [
+              {
+                method: 'GET',
+                path: 'probe-503-suggested',
+                handler: 'probeSuggested',
+                invoker: () => {
+                  throw new SupaCloudApiError(503, 'warming up', '/v1/test', 7);
+                },
               },
-            },
-            {
-              method: 'GET',
-              path: 'probe-503-default',
-              handler: 'probeDefault',
-              invoker: () => {
-                throw new SupaCloudApiError(503, 'warming up', '/v1/test');
+              {
+                method: 'GET',
+                path: 'probe-503-default',
+                handler: 'probeDefault',
+                invoker: () => {
+                  throw new SupaCloudApiError(503, 'warming up', '/v1/test');
+                },
               },
-            },
-          ],
-        }],
+            ],
+          },
+        ],
         registerRoutes(register) {
           for (const controller of this.controllers) {
             for (const route of controller.routes) {
@@ -209,8 +248,12 @@ describe('Function security response headers', () => {
         RetryAfterProbeModule: { RetryAfterProbeController: {} },
       });
 
-      const suggested = await httpApp.handle(new Request('https://auth.example.test/v1/probe-503-suggested'));
-      const defaulted = await httpApp.handle(new Request('https://auth.example.test/v1/probe-503-default'));
+      const suggested = await httpApp.handle(
+        new Request('https://auth.example.test/v1/probe-503-suggested'),
+      );
+      const defaulted = await httpApp.handle(
+        new Request('https://auth.example.test/v1/probe-503-default'),
+      );
 
       expect(suggested.status).toBe(503);
       expect(suggested.headers.get('retry-after')).toBe('7');

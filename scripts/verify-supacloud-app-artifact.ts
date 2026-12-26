@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { isRecord, requireRecord } from './tooling-values.js';
-import { isUnknownArray, parseJson } from "./tooling-values.js";
+import { isUnknownArray, parseJson } from './tooling-values.js';
 /**
  * Offline verifier for the SupAuth SupaCloud app artifact.
  *
@@ -14,6 +14,7 @@ import { join, relative, resolve, sep } from 'node:path';
 import { parse as parseModuleImports } from 'es-module-lexer/minimal';
 import { HOSTED_MIGRATION_CATALOG } from '../packages/auth-server/src/db/migrations/catalog.js';
 import { SUPAUTH_CUSTOM_UI_FALLBACK_ROUTE } from './supacloud-app-contract.js';
+import { verifySupAuthZeroEvalBundle } from './zero-eval-function-gate.js';
 
 const ADMIN_SSO_REQUIRED_ENV = ['ADMIN_SSO_ISSUER', 'ADMIN_SSO_CLIENT_ID'];
 const ADMIN_SSO_OPTIONAL_ENV = [
@@ -23,7 +24,10 @@ const ADMIN_SSO_OPTIONAL_ENV = [
   'ADMIN_SSO_POST_LOGOUT_REDIRECT_URI',
   'ADMIN_SSO_REQUIRE_AAL2',
 ];
-const ADMIN_SSO_ALLOWLIST_ENV = ['ADMIN_SSO_ALLOWED_EMAILS', 'ADMIN_SSO_ALLOWED_DOMAINS'];
+const ADMIN_SSO_ALLOWLIST_ENV = [
+  'ADMIN_SSO_ALLOWED_EMAILS',
+  'ADMIN_SSO_ALLOWED_DOMAINS',
+];
 const ADMIN_SSO_GRANT_TYPES = ['authorization_code', 'refresh_token'];
 const FORBIDDEN_ARTIFACT_SEGMENTS = new Set(['node_modules', '.git']);
 
@@ -39,9 +43,21 @@ const EXPECTED_REQUIRED_ENV = [
 ];
 
 const EXPECTED_ADMIN_SSO_ENV = [
-  ...ADMIN_SSO_REQUIRED_ENV.map((name) => ({ name, secret: false, optional: false })),
-  ...ADMIN_SSO_OPTIONAL_ENV.map((name) => ({ name, secret: false, optional: true })),
-  ...ADMIN_SSO_ALLOWLIST_ENV.map((name) => ({ name, secret: true, optional: true })),
+  ...ADMIN_SSO_REQUIRED_ENV.map((name) => ({
+    name,
+    secret: false,
+    optional: false,
+  })),
+  ...ADMIN_SSO_OPTIONAL_ENV.map((name) => ({
+    name,
+    secret: false,
+    optional: true,
+  })),
+  ...ADMIN_SSO_ALLOWLIST_ENV.map((name) => ({
+    name,
+    secret: true,
+    optional: true,
+  })),
 ] as const;
 
 const EXPECTED_FUNCTION_ROUTES = [
@@ -77,22 +93,37 @@ const EXPECTED_PRESERVED_RUNTIME_ROUTES = [
   '/functions/v1/*',
 ];
 
-function verifyArtifactTree(result: VerificationResult, artifactDir: string, directory: string = artifactDir): void {
+function verifyArtifactTree(
+  result: VerificationResult,
+  artifactDir: string,
+  directory: string = artifactDir,
+): void {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const entryPath = join(directory, entry.name);
     const artifactPath = relative(artifactDir, entryPath).split(sep).join('/');
     const segments = artifactPath.split('/');
-    if (segments.some((segment) => segment.startsWith('._') || FORBIDDEN_ARTIFACT_SEGMENTS.has(segment))) {
-      result.errors.push(`SupaCloud app artifact contains a forbidden path: ${artifactPath}`);
+    if (
+      segments.some(
+        (segment) =>
+          segment.startsWith('._') || FORBIDDEN_ARTIFACT_SEGMENTS.has(segment),
+      )
+    ) {
+      result.errors.push(
+        `SupaCloud app artifact contains a forbidden path: ${artifactPath}`,
+      );
       continue;
     }
     const state = lstatSync(entryPath);
     if (state.isSymbolicLink()) {
-      result.errors.push(`SupaCloud app artifact must not contain symlinks: ${artifactPath}`);
+      result.errors.push(
+        `SupaCloud app artifact must not contain symlinks: ${artifactPath}`,
+      );
     } else if (state.isDirectory()) {
       verifyArtifactTree(result, artifactDir, entryPath);
     } else if (!state.isFile()) {
-      result.errors.push(`SupaCloud app artifact must contain only regular files: ${artifactPath}`);
+      result.errors.push(
+        `SupaCloud app artifact must contain only regular files: ${artifactPath}`,
+      );
     }
   }
 }
@@ -155,7 +186,12 @@ const FORBIDDEN_SUPACLOUD_OWNED_RUNTIME_DOMAINS = [
   'user_passkeys',
 ];
 
-const FORBIDDEN_LOCAL_TABLES = ['passkeys', 'account_sessions', 'webhooks', 'webhook_deliveries'];
+const FORBIDDEN_LOCAL_TABLES = [
+  'passkeys',
+  'account_sessions',
+  'webhooks',
+  'webhook_deliveries',
+];
 const FORBIDDEN_FUNCTION_BUNDLE_MARKERS = [
   'processPendingDeliveries',
   'deliverWebhookOnce',
@@ -242,7 +278,7 @@ function hasEvery(actual: unknown, expected: string[]) {
 
 function routePaths(routes: unknown) {
   return asArray(routes)
-    .map((route) => asRecord(route)["path"])
+    .map((route) => asRecord(route)['path'])
     .filter((path): path is string => typeof path === 'string');
 }
 
@@ -255,16 +291,22 @@ function assertAdminSsoEnvContract(
   requiredEnv: Record<string, unknown>[],
 ) {
   for (const expected of EXPECTED_ADMIN_SSO_ENV) {
-    const entry = requiredEnv.find((candidate) => candidate["name"] === expected.name);
+    const entry = requiredEnv.find(
+      (candidate) => candidate['name'] === expected.name,
+    );
     if (!entry) {
       result.errors.push(`Missing Admin SSO env contract: ${expected.name}`);
       continue;
     }
-    if (entry["secret"] !== expected.secret) {
-      result.errors.push(`${expected.name} secret flag must be ${expected.secret}`);
+    if (entry['secret'] !== expected.secret) {
+      result.errors.push(
+        `${expected.name} secret flag must be ${expected.secret}`,
+      );
     }
-    if ((entry["optional"] === true) !== expected.optional) {
-      result.errors.push(`${expected.name} optional flag must be ${expected.optional}`);
+    if ((entry['optional'] === true) !== expected.optional) {
+      result.errors.push(
+        `${expected.name} optional flag must be ${expected.optional}`,
+      );
     }
   }
 }
@@ -274,60 +316,103 @@ function stringArray(manifestField: unknown) {
 }
 
 function hasExactStrings(manifestField: unknown, expected: string[]) {
-  return JSON.stringify(stringArray(manifestField)) === JSON.stringify(expected);
+  return (
+    JSON.stringify(stringArray(manifestField)) === JSON.stringify(expected)
+  );
 }
 
-function assertAdminSsoInstallContract(result: VerificationResult, manifest: Record<string, unknown>) {
-  const adminSso = asRecord(manifest["admin_sso"]);
-  const allowlist = asRecord(adminSso["allowlist"]);
-  const clientContract = asRecord(adminSso["client_contract"]);
-  if (!hasExactStrings(adminSso["required_env"], ADMIN_SSO_REQUIRED_ENV)) {
+function assertAdminSsoInstallContract(
+  result: VerificationResult,
+  manifest: Record<string, unknown>,
+) {
+  const adminSso = asRecord(manifest['admin_sso']);
+  const allowlist = asRecord(adminSso['allowlist']);
+  const clientContract = asRecord(adminSso['client_contract']);
+  if (!hasExactStrings(adminSso['required_env'], ADMIN_SSO_REQUIRED_ENV)) {
     result.errors.push('Admin SSO contract must require issuer and client id');
   }
-  if (!hasExactStrings(adminSso["optional_env"], ADMIN_SSO_OPTIONAL_ENV)) {
-    result.errors.push('Admin SSO contract has invalid optional public metadata');
+  if (!hasExactStrings(adminSso['optional_env'], ADMIN_SSO_OPTIONAL_ENV)) {
+    result.errors.push(
+      'Admin SSO contract has invalid optional public metadata',
+    );
   }
-  const hasDatabaseContract = allowlist["database_table"] === 'supaoauth.security_config'
-    && hasExactStrings(allowlist["database_fields"], ['admin_allowed_emails', 'admin_allowed_domains']);
-  const hasEnvironmentContract = hasExactStrings(allowlist["optional_secret_env"], ADMIN_SSO_ALLOWLIST_ENV)
-    && allowlist["install_rule"] === 'exact-email-count-positive-and-domain-count-zero';
+  const hasDatabaseContract =
+    allowlist['database_table'] === 'supaoauth.security_config' &&
+    hasExactStrings(allowlist['database_fields'], [
+      'admin_allowed_emails',
+      'admin_allowed_domains',
+    ]);
+  const hasEnvironmentContract =
+    hasExactStrings(
+      allowlist['optional_secret_env'],
+      ADMIN_SSO_ALLOWLIST_ENV,
+    ) &&
+    allowlist['install_rule'] ===
+      'exact-email-count-positive-and-domain-count-zero';
   if (!hasDatabaseContract || !hasEnvironmentContract) {
-    result.errors.push('Admin SSO allowlist contract must require exact emails and forbid domain authorization');
+    result.errors.push(
+      'Admin SSO allowlist contract must require exact emails and forbid domain authorization',
+    );
   }
-  const hasClientContract = clientContract["verification"] === 'management-api-readback'
-    && clientContract["client_type"] === 'public'
-    && clientContract["token_endpoint_auth_method"] === 'none'
-    && clientContract["redirect_uris"] === 'exact-single'
-    && hasExactStrings(clientContract["grant_types"], ADMIN_SSO_GRANT_TYPES)
-    && clientContract["pkce_code_challenge_method"] === 'S256'
-    && clientContract["browser_client_secret"] === 'forbidden'
-    && clientContract["required_aal"] === 'aal2-when-ADMIN_SSO_REQUIRE_AAL2=true';
+  const hasClientContract =
+    clientContract['verification'] === 'management-api-readback' &&
+    clientContract['client_type'] === 'public' &&
+    clientContract['token_endpoint_auth_method'] === 'none' &&
+    clientContract['redirect_uris'] === 'exact-single' &&
+    hasExactStrings(clientContract['grant_types'], ADMIN_SSO_GRANT_TYPES) &&
+    clientContract['pkce_code_challenge_method'] === 'S256' &&
+    clientContract['browser_client_secret'] === 'forbidden' &&
+    clientContract['required_aal'] === 'aal2-when-ADMIN_SSO_REQUIRE_AAL2=true';
   if (!hasClientContract) {
-    result.errors.push('Admin SSO client contract must require management read-back, public PKCE S256, exact redirect, no secret, and the server-controlled AAL2 policy');
+    result.errors.push(
+      'Admin SSO client contract must require management read-back, public PKCE S256, exact redirect, no secret, and the server-controlled AAL2 policy',
+    );
   }
 }
 
-function assertFunctionDeploymentBundle(result: VerificationResult, supauthFunction: Record<string, unknown>) {
-  const deploymentBundle = asRecord(supauthFunction["deployment_bundle"]);
-  const deploymentFiles = asArray(deploymentBundle["files"]).map(asRecord);
-  const functionFile = deploymentFiles.find((entry) => entry["artifact"] === 'function_bundle');
-  const adminFiles = deploymentFiles.find((entry) => entry["artifact"] === 'admin_static_dir');
-  if (deploymentBundle["entrypoint"] !== 'index.ts' || functionFile?.["target"] !== 'index.ts') {
-    result.errors.push('Function deployment bundle must publish function_bundle as index.ts');
+function assertFunctionDeploymentBundle(
+  result: VerificationResult,
+  supauthFunction: Record<string, unknown>,
+) {
+  const deploymentBundle = asRecord(supauthFunction['deployment_bundle']);
+  const deploymentFiles = asArray(deploymentBundle['files']).map(asRecord);
+  const functionFile = deploymentFiles.find(
+    (entry) => entry['artifact'] === 'function_bundle',
+  );
+  const adminFiles = deploymentFiles.find(
+    (entry) => entry['artifact'] === 'admin_static_dir',
+  );
+  if (
+    deploymentBundle['entrypoint'] !== 'index.ts' ||
+    functionFile?.['target'] !== 'index.ts'
+  ) {
+    result.errors.push(
+      'Function deployment bundle must publish function_bundle as index.ts',
+    );
   }
-  if (adminFiles?.["target_prefix"] !== 'admin-console/build'
-    || adminFiles?.["recursive"] !== true
-    || adminFiles?.["text_only"] !== true) {
-    result.errors.push('Function deployment bundle must recursively publish text Admin assets under admin-console/build');
+  if (
+    adminFiles?.['target_prefix'] !== 'admin-console/build' ||
+    adminFiles?.['recursive'] !== true ||
+    adminFiles?.['text_only'] !== true
+  ) {
+    result.errors.push(
+      'Function deployment bundle must recursively publish text Admin assets under admin-console/build',
+    );
   }
 }
 
-function assertNoRuntimeRouteCollision(result: VerificationResult, functionRoutes: string[], preservedRoutes: string[]) {
+function assertNoRuntimeRouteCollision(
+  result: VerificationResult,
+  functionRoutes: string[],
+  preservedRoutes: string[],
+) {
   for (const route of functionRoutes) {
     for (const preserved of preservedRoutes) {
       const preservedPrefix = preserved.replace(/\*$/, '');
       if (route === preserved || route.startsWith(preservedPrefix)) {
-        result.errors.push(`Function route ${route} collides with preserved runtime route ${preserved}`);
+        result.errors.push(
+          `Function route ${route} collides with preserved runtime route ${preserved}`,
+        );
       }
     }
   }
@@ -336,14 +421,19 @@ function assertNoRuntimeRouteCollision(result: VerificationResult, functionRoute
 function isDynamicImportLiteral(source: string, start: number, end: number) {
   const expression = source.slice(start, end).trim();
   const quote = expression[0];
-  if ((quote !== '"' && quote !== "'" && quote !== '`') || expression.length < 2) return false;
+  if (
+    (quote !== '"' && quote !== "'" && quote !== '`') ||
+    expression.length < 2
+  )
+    return false;
   for (let index = 1; index < expression.length; index++) {
     const character = expression[index];
     if (character === '\\') {
       index++;
       continue;
     }
-    if (quote === '`' && character === '$' && expression[index + 1] === '{') return false;
+    if (quote === '`' && character === '$' && expression[index + 1] === '{')
+      return false;
     if (character === quote) return expression.slice(index + 1).trim() === '';
   }
   return false;
@@ -363,58 +453,93 @@ function parseFunctionBundleModuleImports(
   try {
     return parseModuleImports(functionSource)[0];
   } catch (error) {
-    result.errors.push(`Function bundle module lexer failed: ${error instanceof Error ? error.message : String(error)}`);
+    result.errors.push(
+      `Function bundle module lexer failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
     return null;
   }
 }
 
 function isImportMetaRequire(functionSource: string, imported: ModuleImport) {
-  return imported.d === -2
-    && imported.t === 3
-    && functionSource.slice(imported.s, imported.e) === 'import.meta'
-    && /^\s*\.\s*require\b/.test(functionSource.slice(imported.e));
+  return (
+    imported.d === -2 &&
+    imported.t === 3 &&
+    functionSource.slice(imported.s, imported.e) === 'import.meta' &&
+    /^\s*\.\s*require\b/.test(functionSource.slice(imported.e))
+  );
 }
 
-function isImportMetaMetadataAccess(functionSource: string, imported: ModuleImport) {
-  return imported.d === -2
-    && imported.t === 3
-    && functionSource.slice(imported.s, imported.e) === 'import.meta'
-    && /^\s*\.\s*(?:url|dir)\b/.test(functionSource.slice(imported.e));
+function isImportMetaMetadataAccess(
+  functionSource: string,
+  imported: ModuleImport,
+) {
+  return (
+    imported.d === -2 &&
+    imported.t === 3 &&
+    functionSource.slice(imported.s, imported.e) === 'import.meta' &&
+    /^\s*\.\s*(?:url|dir)\b/.test(functionSource.slice(imported.e))
+  );
 }
 
-function importMetaRequireAlias(functionSource: string, imported: ModuleImport) {
-  const statementStart = Math.max(
-    functionSource.lastIndexOf(';', imported.s),
-    functionSource.lastIndexOf('{', imported.s),
-    functionSource.lastIndexOf('}', imported.s),
-  ) + 1;
-  return functionSource.slice(statementStart, imported.s)
-    .match(/(?:^|\s)(?:var|let|const)\s+([\w$]+)\s*=\s*$/)?.[1] ?? null;
+function importMetaRequireAlias(
+  functionSource: string,
+  imported: ModuleImport,
+) {
+  const statementStart =
+    Math.max(
+      functionSource.lastIndexOf(';', imported.s),
+      functionSource.lastIndexOf('{', imported.s),
+      functionSource.lastIndexOf('}', imported.s),
+    ) + 1;
+  return (
+    functionSource
+      .slice(statementStart, imported.s)
+      .match(/(?:^|\s)(?:var|let|const)\s+([\w$]+)\s*=\s*$/)?.[1] ?? null
+  );
 }
 
 function literalRuntimeSpecifier(argument: string | undefined) {
   return argument?.trim().match(/^(["'])([A-Za-z0-9_:/.-]+)\1$/)?.[2] ?? null;
 }
 
-function importMetaRequireUsage(functionSource: string, imported: ModuleImport): ImportMetaRequireUsage {
-  const directCall = functionSource.slice(imported.e).match(/^\s*\.\s*require\s*\(([^)]*)\)/);
+function importMetaRequireUsage(
+  functionSource: string,
+  imported: ModuleImport,
+): ImportMetaRequireUsage {
+  const directCall = functionSource
+    .slice(imported.e)
+    .match(/^\s*\.\s*require\s*\(([^)]*)\)/);
   if (directCall) {
     const specifier = literalRuntimeSpecifier(directCall[1]);
-    return { specifiers: specifier ? [specifier] : [], hasComputedCall: !specifier };
+    return {
+      specifiers: specifier ? [specifier] : [],
+      hasComputedCall: !specifier,
+    };
   }
 
   const alias = importMetaRequireAlias(functionSource, imported);
   if (!alias) return { specifiers: [], hasComputedCall: true };
   const escapedAlias = alias.replaceAll('$', '\\$');
-  const calls = [...functionSource.matchAll(new RegExp(`(?:^|[^\\w$])${escapedAlias}\\s*\\(([^)]*)\\)`, 'g'))];
-  const specifiers = calls.map((call) => literalRuntimeSpecifier(call[1])).filter((value): value is string => Boolean(value));
-  return { specifiers, hasComputedCall: calls.length === 0 || specifiers.length !== calls.length };
+  const calls = [
+    ...functionSource.matchAll(
+      new RegExp(`(?:^|[^\\w$])${escapedAlias}\\s*\\(([^)]*)\\)`, 'g'),
+    ),
+  ];
+  const specifiers = calls
+    .map((call) => literalRuntimeSpecifier(call[1]))
+    .filter((value): value is string => Boolean(value));
+  return {
+    specifiers,
+    hasComputedCall: calls.length === 0 || specifiers.length !== calls.length,
+  };
 }
 
 function runtimeImportAllowed(path: string) {
   if (EDGE_RUNTIME_DISABLED_IMPORTS.has(path)) return false;
   if (path === 'bun') return true;
-  const runtimeModule = path.startsWith('node:') ? path.slice('node:'.length) : path;
+  const runtimeModule = path.startsWith('node:')
+    ? path.slice('node:'.length)
+    : path;
   return EDGE_RUNTIME_ALLOWED_NODE_BUILTINS.has(runtimeModule);
 }
 
@@ -423,20 +548,28 @@ function assertSupportedImportMetaRequires(
   functionSource: string,
   moduleImports: readonly ModuleImport[],
 ) {
-  const importMetaEntries = moduleImports.filter((entry) => entry.d === -2 && entry.t === 3);
+  const importMetaEntries = moduleImports.filter(
+    (entry) => entry.d === -2 && entry.t === 3,
+  );
   for (const imported of importMetaEntries) {
     if (isImportMetaMetadataAccess(functionSource, imported)) continue;
     if (!isImportMetaRequire(functionSource, imported)) {
-      result.errors.push('Function bundle contains import.meta loader access rejected by the multi-tenant Edge Runtime');
+      result.errors.push(
+        'Function bundle contains import.meta loader access rejected by the multi-tenant Edge Runtime',
+      );
       continue;
     }
     const usage = importMetaRequireUsage(functionSource, imported);
     if (usage.hasComputedCall) {
-      result.errors.push('Function bundle contains computed import.meta.require calls that the artifact verifier cannot prove safe');
+      result.errors.push(
+        'Function bundle contains computed import.meta.require calls that the artifact verifier cannot prove safe',
+      );
     }
     for (const specifier of usage.specifiers) {
       if (!runtimeImportAllowed(specifier)) {
-        result.errors.push(`Function bundle loads an Edge Runtime-disallowed builtin via import.meta.require: ${specifier}`);
+        result.errors.push(
+          `Function bundle loads an Edge Runtime-disallowed builtin via import.meta.require: ${specifier}`,
+        );
       }
     }
   }
@@ -447,50 +580,88 @@ function assertNoComputedDynamicImports(
   functionSource: string,
   moduleImports: readonly ModuleImport[],
 ) {
-  if (moduleImports.some((imported) => (
-    imported.d >= 0 && !isDynamicImportLiteral(functionSource, imported.s, imported.e)
-  ))) {
-    result.errors.push('Function bundle contains computed dynamic imports rejected by the multi-tenant Edge Runtime');
+  if (
+    moduleImports.some(
+      (imported) =>
+        imported.d >= 0 &&
+        !isDynamicImportLiteral(functionSource, imported.s, imported.e),
+    )
+  ) {
+    result.errors.push(
+      'Function bundle contains computed dynamic imports rejected by the multi-tenant Edge Runtime',
+    );
   }
 }
 
-function assertNoUnsupportedRuntimeImports(result: VerificationResult, functionSource: string) {
+function assertNoUnsupportedRuntimeImports(
+  result: VerificationResult,
+  functionSource: string,
+) {
   let imports: Array<{ kind?: string; path?: string }>;
   try {
     imports = new Bun.Transpiler({ loader: 'js' }).scanImports(functionSource);
   } catch (error) {
-    result.errors.push(`Function bundle import scan failed: ${error instanceof Error ? error.message : String(error)}`);
+    result.errors.push(
+      `Function bundle import scan failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
     return;
   }
 
   for (const dependency of imports) {
     const path = typeof dependency.path === 'string' ? dependency.path : '';
     if (EDGE_RUNTIME_DISABLED_IMPORTS.has(path)) {
-      result.errors.push(`Function bundle imports Edge Runtime-disabled module: ${path}`);
+      result.errors.push(
+        `Function bundle imports Edge Runtime-disabled module: ${path}`,
+      );
     } else if (!runtimeImportAllowed(path)) {
       result.errors.push(`Function bundle contains unresolved import: ${path}`);
     }
   }
 }
 
-function assertEdgeRuntimeCompatibleFunctionBundle(result: VerificationResult, functionSource: string) {
-  const moduleImports = parseFunctionBundleModuleImports(result, functionSource);
+function assertEdgeRuntimeCompatibleFunctionBundle(
+  result: VerificationResult,
+  functionSource: string,
+) {
+  const moduleImports = parseFunctionBundleModuleImports(
+    result,
+    functionSource,
+  );
   if (moduleImports) {
     assertSupportedImportMetaRequires(result, functionSource, moduleImports);
     assertNoComputedDynamicImports(result, functionSource, moduleImports);
   }
   assertNoUnsupportedRuntimeImports(result, functionSource);
+  try {
+    verifySupAuthZeroEvalBundle(functionSource, 'supacloud-function');
+  } catch (error) {
+    result.errors.push(
+      `Function bundle failed zero-eval verification: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
 }
 
-export function verifySupacloudAppArtifact(input: {
-  root?: string;
-  artifactDir?: string;
-  manifestPath?: string;
-} = {}): VerificationResult {
+export function verifySupacloudAppArtifact(
+  input: {
+    root?: string;
+    artifactDir?: string;
+    manifestPath?: string;
+  } = {},
+): VerificationResult {
   const root = resolve(input.root || new URL('..', import.meta.url).pathname);
-  const artifactDir = resolve(root, input.artifactDir || 'artifacts/supacloud-app');
-  const manifestPath = input.manifestPath ? resolve(root, input.manifestPath) : resolve(artifactDir, 'supacloud-app-manifest.json');
-  const result: VerificationResult = { ok: false, errors: [], warnings: [], manifestPath };
+  const artifactDir = resolve(
+    root,
+    input.artifactDir || 'artifacts/supacloud-app',
+  );
+  const manifestPath = input.manifestPath
+    ? resolve(root, input.manifestPath)
+    : resolve(artifactDir, 'supacloud-app-manifest.json');
+  const result: VerificationResult = {
+    ok: false,
+    errors: [],
+    warnings: [],
+    manifestPath,
+  };
 
   if (existsSync(artifactDir)) verifyArtifactTree(result, artifactDir);
 
@@ -503,151 +674,251 @@ export function verifySupacloudAppArtifact(input: {
   try {
     manifest = requireRecord(parseJson(readFileSync(manifestPath, 'utf8')));
   } catch (error) {
-    result.errors.push(`Invalid JSON manifest: ${error instanceof Error ? error.message : String(error)}`);
+    result.errors.push(
+      `Invalid JSON manifest: ${error instanceof Error ? error.message : String(error)}`,
+    );
     return result;
   }
 
-  if (manifest["http_runtime"] !== 'supacloud-functions-only') {
-    result.errors.push('Manifest must declare http_runtime=supacloud-functions-only');
+  if (manifest['http_runtime'] !== 'supacloud-functions-only') {
+    result.errors.push(
+      'Manifest must declare http_runtime=supacloud-functions-only',
+    );
   }
-  if (manifest["source_of_truth"] !== 'supacloud-management-api') {
-    result.errors.push('Manifest must declare source_of_truth=supacloud-management-api');
+  if (manifest['source_of_truth'] !== 'supacloud-management-api') {
+    result.errors.push(
+      'Manifest must declare source_of_truth=supacloud-management-api',
+    );
   }
-  if (manifest["runtime_mode"] !== 'gotrue') {
+  if (manifest['runtime_mode'] !== 'gotrue') {
     result.errors.push('Manifest must declare runtime_mode=gotrue');
   }
-  if (manifest["install_mode"] !== 'supacloud-project-scoped') {
-    result.errors.push('Manifest must declare install_mode=supacloud-project-scoped');
+  if (manifest['install_mode'] !== 'supacloud-project-scoped') {
+    result.errors.push(
+      'Manifest must declare install_mode=supacloud-project-scoped',
+    );
   }
 
-  const authority = asRecord(manifest["authority"]);
-  if (authority["auth_runtime"] !== 'gotrue') {
+  const authority = asRecord(manifest['authority']);
+  if (authority['auth_runtime'] !== 'gotrue') {
     result.errors.push('Manifest authority.auth_runtime must be gotrue');
   }
-  if (authority["control_plane"] !== 'supacloud-management-api') {
-    result.errors.push('Manifest authority.control_plane must be supacloud-management-api');
+  if (authority['control_plane'] !== 'supacloud-management-api') {
+    result.errors.push(
+      'Manifest authority.control_plane must be supacloud-management-api',
+    );
   }
-  if (authority["overlay"] !== 'supaoauth-schema') {
+  if (authority['overlay'] !== 'supaoauth-schema') {
     result.errors.push('Manifest authority.overlay must be supaoauth-schema');
   }
 
-  for (const missing of hasEvery(manifest["forbidden_runtime_forms"], EXPECTED_FORBIDDEN_RUNTIME_FORMS)) {
+  for (const missing of hasEvery(
+    manifest['forbidden_runtime_forms'],
+    EXPECTED_FORBIDDEN_RUNTIME_FORMS,
+  )) {
     result.errors.push(`Missing forbidden runtime form: ${missing}`);
   }
-  const supacloudOwnedDomains = new Set(asArray(manifest["supacloud_owned_management_domains"]).map(String));
-  for (const missing of hasEvery(manifest["supacloud_owned_management_domains"], EXPECTED_SUPACLOUD_DOMAINS)) {
+  const supacloudOwnedDomains = new Set(
+    asArray(manifest['supacloud_owned_management_domains']).map(String),
+  );
+  for (const missing of hasEvery(
+    manifest['supacloud_owned_management_domains'],
+    EXPECTED_SUPACLOUD_DOMAINS,
+  )) {
     result.errors.push(`Missing SupaCloud-owned management domain: ${missing}`);
   }
   for (const domain of FORBIDDEN_SUPACLOUD_OWNED_RUNTIME_DOMAINS) {
     if (supacloudOwnedDomains.has(domain)) {
-      result.errors.push(`GoTrue-owned runtime domain cannot be SupaCloud-owned: ${domain}`);
+      result.errors.push(
+        `GoTrue-owned runtime domain cannot be SupaCloud-owned: ${domain}`,
+      );
     }
   }
-  for (const missing of hasEvery(manifest["gotrue_owned_runtime_domains"], EXPECTED_GOTRUE_DOMAINS)) {
+  for (const missing of hasEvery(
+    manifest['gotrue_owned_runtime_domains'],
+    EXPECTED_GOTRUE_DOMAINS,
+  )) {
     result.errors.push(`Missing GoTrue-owned runtime domain: ${missing}`);
   }
-  for (const missing of hasEvery(manifest["supacloud_management_facades"], EXPECTED_SUPACLOUD_MANAGEMENT_FACADES)) {
-    result.errors.push(`Missing delegated SupaCloud management facade: ${missing}`);
+  for (const missing of hasEvery(
+    manifest['supacloud_management_facades'],
+    EXPECTED_SUPACLOUD_MANAGEMENT_FACADES,
+  )) {
+    result.errors.push(
+      `Missing delegated SupaCloud management facade: ${missing}`,
+    );
   }
-  for (const missing of hasEvery(manifest["preserved_runtime_routes"], EXPECTED_PRESERVED_RUNTIME_ROUTES)) {
+  for (const missing of hasEvery(
+    manifest['preserved_runtime_routes'],
+    EXPECTED_PRESERVED_RUNTIME_ROUTES,
+  )) {
     result.errors.push(`Missing preserved runtime route: ${missing}`);
   }
 
-  const tableOwnership = asRecord(manifest["supaoauth_table_ownership"]);
+  const tableOwnership = asRecord(manifest['supaoauth_table_ownership']);
   for (const table of FORBIDDEN_LOCAL_TABLES) {
     if (Object.prototype.hasOwnProperty.call(tableOwnership, table)) {
-      result.errors.push(`Removed local table must not be advertised: ${table}`);
+      result.errors.push(
+        `Removed local table must not be advertised: ${table}`,
+      );
     }
   }
-  if (asRecord(tableOwnership["user_consents"])["replacement"] !== 'gotrue-oauth-grants') {
-    result.errors.push('Legacy user_consents table must defer to GoTrue OAuth grants');
+  if (
+    asRecord(tableOwnership['user_consents'])['replacement'] !==
+    'gotrue-oauth-grants'
+  ) {
+    result.errors.push(
+      'Legacy user_consents table must defer to GoTrue OAuth grants',
+    );
   }
-  if (asRecord(tableOwnership["application_secrets"])["replacement"] !== 'gotrue:oauth-client-secret-rotation') {
-    result.errors.push('Legacy application_secrets table must defer to GoTrue client-secret rotation');
+  if (
+    asRecord(tableOwnership['application_secrets'])['replacement'] !==
+    'gotrue:oauth-client-secret-rotation'
+  ) {
+    result.errors.push(
+      'Legacy application_secrets table must defer to GoTrue client-secret rotation',
+    );
   }
 
-  const requiredEnv = asArray(manifest["required_supacloud_env"]).map((entry) => asRecord(entry));
-  const envNames = requiredEnv.map((entry) => String(entry["name"] || ''));
+  const requiredEnv = asArray(manifest['required_supacloud_env']).map((entry) =>
+    asRecord(entry),
+  );
+  const envNames = requiredEnv.map((entry) => String(entry['name'] || ''));
   for (const envName of EXPECTED_REQUIRED_ENV) {
-    if (!envNames.includes(envName)) result.errors.push(`Missing required SupaCloud env: ${envName}`);
+    if (!envNames.includes(envName))
+      result.errors.push(`Missing required SupaCloud env: ${envName}`);
   }
-  const tokenEnv = requiredEnv.find((entry) => entry["name"] === 'SUPACLOUD_INTERNAL_TOKEN');
-  const storageServiceRoleEnv = requiredEnv.find((entry) => entry["name"] === 'SUPABASE_SERVICE_ROLE_KEY');
-  const bffSigningSecretEnv = requiredEnv.find((entry) => entry["name"] === 'SUPAOAUTH_BFF_SIGNING_SECRET');
-  const databaseEnv = requiredEnv.find((entry) => entry["name"] === 'SUPACLOUD_DATABASE_URL');
-  const oauthAuthorizationProjectRefEnv = requiredEnv.find((entry) => entry["name"] === 'SUPAUTH_OAUTH_AUTHORIZATION_PROJECT_REF');
-  if (tokenEnv?.["secret"] !== true) result.errors.push('SUPACLOUD_INTERNAL_TOKEN must be marked secret');
-  if (storageServiceRoleEnv?.["secret"] !== true) result.errors.push('SUPABASE_SERVICE_ROLE_KEY must be marked secret');
-  if (bffSigningSecretEnv?.["secret"] !== true) result.errors.push('SUPAOAUTH_BFF_SIGNING_SECRET must be marked secret');
-  if (databaseEnv?.["secret"] !== true) result.errors.push('SUPACLOUD_DATABASE_URL must be marked secret');
-  if (oauthAuthorizationProjectRefEnv && oauthAuthorizationProjectRefEnv["optional"] !== true) {
-    result.errors.push('SUPAUTH_OAUTH_AUTHORIZATION_PROJECT_REF must be marked optional');
+  const tokenEnv = requiredEnv.find(
+    (entry) => entry['name'] === 'SUPACLOUD_INTERNAL_TOKEN',
+  );
+  const storageServiceRoleEnv = requiredEnv.find(
+    (entry) => entry['name'] === 'SUPABASE_SERVICE_ROLE_KEY',
+  );
+  const bffSigningSecretEnv = requiredEnv.find(
+    (entry) => entry['name'] === 'SUPAOAUTH_BFF_SIGNING_SECRET',
+  );
+  const databaseEnv = requiredEnv.find(
+    (entry) => entry['name'] === 'SUPACLOUD_DATABASE_URL',
+  );
+  const oauthAuthorizationProjectRefEnv = requiredEnv.find(
+    (entry) => entry['name'] === 'SUPAUTH_OAUTH_AUTHORIZATION_PROJECT_REF',
+  );
+  if (tokenEnv?.['secret'] !== true)
+    result.errors.push('SUPACLOUD_INTERNAL_TOKEN must be marked secret');
+  if (storageServiceRoleEnv?.['secret'] !== true)
+    result.errors.push('SUPABASE_SERVICE_ROLE_KEY must be marked secret');
+  if (bffSigningSecretEnv?.['secret'] !== true)
+    result.errors.push('SUPAOAUTH_BFF_SIGNING_SECRET must be marked secret');
+  if (databaseEnv?.['secret'] !== true)
+    result.errors.push('SUPACLOUD_DATABASE_URL must be marked secret');
+  if (
+    oauthAuthorizationProjectRefEnv &&
+    oauthAuthorizationProjectRefEnv['optional'] !== true
+  ) {
+    result.errors.push(
+      'SUPAUTH_OAUTH_AUTHORIZATION_PROJECT_REF must be marked optional',
+    );
   }
   assertAdminSsoEnvContract(result, requiredEnv);
   assertAdminSsoInstallContract(result, manifest);
 
-  const artifacts = asRecord(manifest["artifacts"]);
-  const functionBundle = String(artifacts["function_bundle"] || '');
-  const adminStaticDir = String(artifacts["admin_static_dir"] || '');
-  const openapiPath = String(artifacts["openapi"] || '');
-  if (!functionBundle || !fileExists(root, functionBundle)) result.errors.push(`Missing Function bundle artifact: ${functionBundle}`);
-  if (!adminStaticDir || !fileExists(root, adminStaticDir)) result.errors.push(`Missing Admin Pages artifact dir: ${adminStaticDir}`);
-  if (!openapiPath || !fileExists(root, openapiPath)) result.errors.push(`Missing OpenAPI artifact: ${openapiPath}`);
+  const artifacts = asRecord(manifest['artifacts']);
+  const functionBundle = String(artifacts['function_bundle'] || '');
+  const adminStaticDir = String(artifacts['admin_static_dir'] || '');
+  const openapiPath = String(artifacts['openapi'] || '');
+  if (!functionBundle || !fileExists(root, functionBundle))
+    result.errors.push(`Missing Function bundle artifact: ${functionBundle}`);
+  if (!adminStaticDir || !fileExists(root, adminStaticDir))
+    result.errors.push(`Missing Admin Pages artifact dir: ${adminStaticDir}`);
+  if (!openapiPath || !fileExists(root, openapiPath))
+    result.errors.push(`Missing OpenAPI artifact: ${openapiPath}`);
 
   if (functionBundle && fileExists(root, functionBundle)) {
     const functionSource = readFileSync(resolve(root, functionBundle), 'utf8');
     for (const marker of FORBIDDEN_FUNCTION_BUNDLE_MARKERS) {
       if (functionSource.includes(marker)) {
-        result.errors.push(`Function bundle contains removed local webhook implementation: ${marker}`);
+        result.errors.push(
+          `Function bundle contains removed local webhook implementation: ${marker}`,
+        );
       }
     }
     assertEdgeRuntimeCompatibleFunctionBundle(result, functionSource);
   }
 
   if (adminStaticDir) {
-    for (const requiredPage of ['index.html', 'authorize.html', 'claim.html', 'change-password.html', 'account.html', 'logout.html']) {
+    for (const requiredPage of [
+      'index.html',
+      'authorize.html',
+      'claim.html',
+      'change-password.html',
+      'account.html',
+      'logout.html',
+    ]) {
       if (!fileExists(root, `${adminStaticDir}/${requiredPage}`)) {
-        result.errors.push(`Missing Admin/hosted page artifact: ${adminStaticDir}/${requiredPage}`);
+        result.errors.push(
+          `Missing Admin/hosted page artifact: ${adminStaticDir}/${requiredPage}`,
+        );
       }
     }
   }
 
-  const functions = asArray(manifest["functions"]).map(asRecord);
+  const functions = asArray(manifest['functions']).map(asRecord);
   if (functions.length !== 1) {
-    result.errors.push(`Manifest must declare exactly one SupAuth Function, found ${functions.length}`);
+    result.errors.push(
+      `Manifest must declare exactly one SupAuth Function, found ${functions.length}`,
+    );
   }
   const supauthFunction = functions[0] || {};
-  if (supauthFunction["entrypoint"] !== functionBundle) {
-    result.errors.push('Function entrypoint must match artifacts.function_bundle');
+  if (supauthFunction['entrypoint'] !== functionBundle) {
+    result.errors.push(
+      'Function entrypoint must match artifacts.function_bundle',
+    );
   }
-  if (supauthFunction["runtime"] !== 'bun') {
+  if (supauthFunction['runtime'] !== 'bun') {
     result.errors.push('SupAuth Function runtime must be bun');
   }
   assertFunctionDeploymentBundle(result, supauthFunction);
-  const functionRoutes = routePaths(supauthFunction["routes"]);
-  for (const missing of EXPECTED_FUNCTION_ROUTES.filter((route) => !functionRoutes.includes(route))) {
+  const functionRoutes = routePaths(supauthFunction['routes']);
+  for (const missing of EXPECTED_FUNCTION_ROUTES.filter(
+    (route) => !functionRoutes.includes(route),
+  )) {
     result.errors.push(`Missing Function route: ${missing}`);
   }
-  assertNoRuntimeRouteCollision(result, functionRoutes, EXPECTED_PRESERVED_RUNTIME_ROUTES);
+  assertNoRuntimeRouteCollision(
+    result,
+    functionRoutes,
+    EXPECTED_PRESERVED_RUNTIME_ROUTES,
+  );
 
-  const pages = asArray(manifest["pages"]).map(asRecord);
-  const adminPage = pages.find((page) => page["name"] === 'supauth-admin');
+  const pages = asArray(manifest['pages']).map(asRecord);
+  const adminPage = pages.find((page) => page['name'] === 'supauth-admin');
   if (!adminPage) {
     result.errors.push('Manifest must declare supauth-admin Pages artifact');
   } else {
-    if (adminPage["source_dir"] !== adminStaticDir) result.errors.push('supauth-admin source_dir must match artifacts.admin_static_dir');
-    const pageRoutes = asArray(adminPage["routes"]).map(String);
-    if (!pageRoutes.includes('/admin')) result.errors.push('supauth-admin must route /admin');
-    if (!pageRoutes.includes('/admin/*')) result.errors.push('supauth-admin must route /admin/*');
+    if (adminPage['source_dir'] !== adminStaticDir)
+      result.errors.push(
+        'supauth-admin source_dir must match artifacts.admin_static_dir',
+      );
+    const pageRoutes = asArray(adminPage['routes']).map(String);
+    if (!pageRoutes.includes('/admin'))
+      result.errors.push('supauth-admin must route /admin');
+    if (!pageRoutes.includes('/admin/*'))
+      result.errors.push('supauth-admin must route /admin/*');
   }
 
-  const migrations = asArray(manifest["migrations"]).map(asRecord);
+  const migrations = asArray(manifest['migrations']).map(asRecord);
   for (const expectedMigration of HOSTED_MIGRATION_CATALOG) {
-    const manifestMigration = migrations.find((migration) => migration["name"] === expectedMigration.name);
+    const manifestMigration = migrations.find(
+      (migration) => migration['name'] === expectedMigration.name,
+    );
     if (!manifestMigration) {
-      result.errors.push(`Manifest must declare ${expectedMigration.name} migration`);
-    } else if (manifestMigration["database_env"] !== 'SUPACLOUD_DATABASE_URL') {
-      result.errors.push(`${expectedMigration.name} migration must use SUPACLOUD_DATABASE_URL`);
+      result.errors.push(
+        `Manifest must declare ${expectedMigration.name} migration`,
+      );
+    } else if (manifestMigration['database_env'] !== 'SUPACLOUD_DATABASE_URL') {
+      result.errors.push(
+        `${expectedMigration.name} migration must use SUPACLOUD_DATABASE_URL`,
+      );
     }
   }
   result.ok = result.errors.length === 0;

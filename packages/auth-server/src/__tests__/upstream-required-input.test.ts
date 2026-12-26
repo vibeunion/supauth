@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
-import { Elysia } from 'elysia';
 import type { SdkEndpointInput } from '../../../shared/src/sdk-endpoints.js';
 import { ApiContractError } from '../utils/api-contract.js';
-import { operationTestPlugin } from './http-fixture.js';
+import { Elysia, operationTestPlugin } from './http-fixture.js';
 
 // 上游依据：SupaCloud d5ec697285edf4491befd5499807ddb8d33554cf，
 // packages/management-api/src/routes/project-organizations.ts:278-289、
@@ -12,17 +11,25 @@ import { operationTestPlugin } from './http-fixture.js';
 const boundaryCode = 'offline_forwarding_observed';
 function stopAtUpstreamBoundary(): never {
   // 有效输入只观察转发，主动终止，不伪造上游写入成功。
-  throw new ApiContractError(503, boundaryCode, 'Offline forwarding observation boundary');
+  throw new ApiContractError(
+    503,
+    boundaryCode,
+    'Offline forwarding observation boundary',
+  );
 }
 
-const updateOrganizationBranding = mock(async (
-  _orgId: string,
-  _body: SdkEndpointInput<'updateOrganizationBranding'>['body'],
-) => stopAtUpstreamBoundary());
-const createPermission = mock(async (
-  _roleId: string,
-  _body: SdkEndpointInput<'createRolePermission'>['body'],
-) => stopAtUpstreamBoundary());
+const updateOrganizationBranding = mock(
+  async (
+    _orgId: string,
+    _body: SdkEndpointInput<'updateOrganizationBranding'>['body'],
+  ) => stopAtUpstreamBoundary(),
+);
+const createPermission = mock(
+  async (
+    _roleId: string,
+    _body: SdkEndpointInput<'createRolePermission'>['body'],
+  ) => stopAtUpstreamBoundary(),
+);
 const logAudit = mock(async () => {});
 
 mock.module('../supacloud/adapter.js', () => ({
@@ -58,14 +65,21 @@ describe('upstream-required inputs fail at the BFF boundary', () => {
   test.each([
     { label: 'absent body', body: undefined },
     { label: 'null body', body: null },
-  ])('rejects organization branding $label before upstream', async ({ body }) => {
-    const response = await app.handle(request('PUT', '/v1/organizations/org-one/branding', body));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ error: { code: 'invalid_request_body' } });
-    expect(updateOrganizationBranding).not.toHaveBeenCalled();
-    expect(createPermission).not.toHaveBeenCalled();
-    expect(logAudit).not.toHaveBeenCalled();
-  });
+  ])(
+    'rejects organization branding $label before upstream',
+    async ({ body }) => {
+      const response = await app.handle(
+        request('PUT', '/v1/organizations/org-one/branding', body),
+      );
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        error: { code: 'invalid_request_body' },
+      });
+      expect(updateOrganizationBranding).not.toHaveBeenCalled();
+      expect(createPermission).not.toHaveBeenCalled();
+      expect(logAudit).not.toHaveBeenCalled();
+    },
+  );
 
   test.each([
     { label: 'absent body', body: undefined },
@@ -74,9 +88,13 @@ describe('upstream-required inputs fail at the BFF boundary', () => {
     { label: 'scope_id without name', body: { scope_id: 'scope-one' } },
     { label: 'scopeId without name', body: { scopeId: 'scope-one' } },
   ])('rejects role permission $label before upstream', async ({ body }) => {
-    const response = await app.handle(request('POST', '/v1/roles/role-one/permissions', body));
+    const response = await app.handle(
+      request('POST', '/v1/roles/role-one/permissions', body),
+    );
     expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ error: { code: 'invalid_request_body' } });
+    expect(await response.json()).toMatchObject({
+      error: { code: 'invalid_request_body' },
+    });
     expect(createPermission).not.toHaveBeenCalled();
     expect(updateOrganizationBranding).not.toHaveBeenCalled();
     expect(logAudit).not.toHaveBeenCalled();
@@ -84,22 +102,36 @@ describe('upstream-required inputs fail at the BFF boundary', () => {
 
   test.each([
     { label: 'empty branding', body: {} },
-    { label: 'branding value', body: { logo_url: 'https://example.test/logo.png' } },
-  ])('forwards valid $label exactly once without claiming persistence', async ({ body }) => {
-    const response = await app.handle(request('PUT', '/v1/organizations/org-one/branding', body));
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ error: { code: boundaryCode } });
-    expect(updateOrganizationBranding).toHaveBeenCalledTimes(1);
-    expect(updateOrganizationBranding).toHaveBeenCalledWith('org-one', body);
-    expect(createPermission).not.toHaveBeenCalled();
-    expect(logAudit).not.toHaveBeenCalled();
-  });
+    {
+      label: 'branding value',
+      body: { logo_url: 'https://example.test/logo.png' },
+    },
+  ])(
+    'forwards valid $label exactly once without claiming persistence',
+    async ({ body }) => {
+      const response = await app.handle(
+        request('PUT', '/v1/organizations/org-one/branding', body),
+      );
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({
+        error: { code: boundaryCode },
+      });
+      expect(updateOrganizationBranding).toHaveBeenCalledTimes(1);
+      expect(updateOrganizationBranding).toHaveBeenCalledWith('org-one', body);
+      expect(createPermission).not.toHaveBeenCalled();
+      expect(logAudit).not.toHaveBeenCalled();
+    },
+  );
 
   test('forwards a named permission exactly once without claiming persistence', async () => {
     const body = { name: 'project.read', scope_id: 'scope-one' };
-    const response = await app.handle(request('POST', '/v1/roles/role-one/permissions', body));
+    const response = await app.handle(
+      request('POST', '/v1/roles/role-one/permissions', body),
+    );
     expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ error: { code: boundaryCode } });
+    expect(await response.json()).toMatchObject({
+      error: { code: boundaryCode },
+    });
     expect(createPermission).toHaveBeenCalledTimes(1);
     expect(createPermission).toHaveBeenCalledWith('role-one', body);
     expect(updateOrganizationBranding).not.toHaveBeenCalled();

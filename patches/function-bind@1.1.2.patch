@@ -1,0 +1,13 @@
+diff --git a/implementation.js b/implementation.js
+index fd4384cc0c34ce3e1e411bc8b0557680cf000eff..e0bafa56748758ae702d7c2e19fa0e5f8459e7fc 100644
+--- a/implementation.js
++++ b/implementation.js
+@@ -71,7 +71,7 @@ module.exports = function bind(that) {
+         boundArgs[i] = '$' + i;
+     }
+ 
+-    bound = Function('binder', 'return function (' + joiny(boundArgs, ',') + '){ return binder.apply(this,arguments); }')(binder);
++    bound = function () { return binder.apply(this, arguments); };
+ 
+     if (target.prototype) {
+         var Empty = function Empty() {};

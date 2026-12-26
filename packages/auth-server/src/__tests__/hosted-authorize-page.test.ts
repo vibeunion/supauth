@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { Elysia } from 'elysia';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,22 +13,36 @@ import {
   serveAdminConsolePage,
 } from '../routes/hosted-pages.js';
 
-const hostedPageRoutes = operationTestPlugin(createHostedPageRoutes({
-  authorize: await renderHostedPage('authorize'),
-  claim: await renderHostedPage('claim'),
-  account: await renderHostedPage('account'),
-  changePassword: await renderHostedPage('change-password'),
-  logout: await renderHostedPage('logout'),
-  invite: await renderHostedPage('invite'),
-}));
+const hostedPageRoutes = operationTestPlugin(
+  createHostedPageRoutes({
+    authorize: await renderHostedPage('authorize'),
+    claim: await renderHostedPage('claim'),
+    account: await renderHostedPage('account'),
+    changePassword: await renderHostedPage('change-password'),
+    logout: await renderHostedPage('logout'),
+    invite: await renderHostedPage('invite'),
+  }),
+);
 
 function expectHosted(body: string) {
   // 断言浏览器实际产物，忽略打包器的引号、空白和声明关键字格式。
-  const normalize = (value: string) => value.replaceAll('"', "'")
-    .replace(/\b(?:const|let)\s/g, 'var ').replace(/\s+/g, ' ').trim();
+  const normalize = (value: string) =>
+    value
+      .replaceAll('"', "'")
+      .replace(/\b(?:const|let)\s/g, 'var ')
+      .replace(/\s+/g, ' ')
+      .trim();
   return {
-    toContain: (expected: string) => expect(normalize(body).includes(normalize(expected)), expected).toBe(true),
-    not: { toContain: (expected: string) => expect(normalize(body).includes(normalize(expected)), expected).toBe(false) },
+    toContain: (expected: string) =>
+      expect(normalize(body).includes(normalize(expected)), expected).toBe(
+        true,
+      ),
+    not: {
+      toContain: (expected: string) =>
+        expect(normalize(body).includes(normalize(expected)), expected).toBe(
+          false,
+        ),
+    },
   };
 }
 
@@ -40,17 +53,39 @@ function request(url: string, init?: RequestInit) {
 
 describe('hostedPageRoutes', () => {
   test('resolveHostedPagePaths covers src and dist execution layouts', () => {
-    const fromSrc = resolveHostedPagePaths('/opt/supauth/packages/auth-server/src/routes', '/opt/supauth/packages/auth-server');
-    expect(fromSrc.authorizeHtmlCandidates).toContain('/opt/supauth/packages/admin-console/build/authorize.html');
-    expect(fromSrc.changePasswordHtmlCandidates).toContain('/opt/supauth/packages/admin-console/build/change-password.html');
-    expect(fromSrc.accountHtmlCandidates).toContain('/opt/supauth/packages/admin-console/build/account.html');
-    expect(fromSrc.logoutHtmlCandidates).toContain('/opt/supauth/packages/admin-console/build/logout.html');
+    const fromSrc = resolveHostedPagePaths(
+      '/opt/supauth/packages/auth-server/src/routes',
+      '/opt/supauth/packages/auth-server',
+    );
+    expect(fromSrc.authorizeHtmlCandidates).toContain(
+      '/opt/supauth/packages/admin-console/build/authorize.html',
+    );
+    expect(fromSrc.changePasswordHtmlCandidates).toContain(
+      '/opt/supauth/packages/admin-console/build/change-password.html',
+    );
+    expect(fromSrc.accountHtmlCandidates).toContain(
+      '/opt/supauth/packages/admin-console/build/account.html',
+    );
+    expect(fromSrc.logoutHtmlCandidates).toContain(
+      '/opt/supauth/packages/admin-console/build/logout.html',
+    );
 
-    const fromDist = resolveHostedPagePaths('/opt/supauth/packages/auth-server/dist', '/opt/supauth');
-    expect(fromDist.authorizeHtmlCandidates).toContain('/opt/supauth/packages/admin-console/build/authorize.html');
-    expect(fromDist.changePasswordHtmlCandidates).toContain('/opt/supauth/packages/admin-console/build/change-password.html');
-    expect(fromDist.accountHtmlCandidates).toContain('/opt/supauth/packages/admin-console/build/account.html');
-    expect(fromDist.logoutHtmlCandidates).toContain('/opt/supauth/packages/admin-console/build/logout.html');
+    const fromDist = resolveHostedPagePaths(
+      '/opt/supauth/packages/auth-server/dist',
+      '/opt/supauth',
+    );
+    expect(fromDist.authorizeHtmlCandidates).toContain(
+      '/opt/supauth/packages/admin-console/build/authorize.html',
+    );
+    expect(fromDist.changePasswordHtmlCandidates).toContain(
+      '/opt/supauth/packages/admin-console/build/change-password.html',
+    );
+    expect(fromDist.accountHtmlCandidates).toContain(
+      '/opt/supauth/packages/admin-console/build/account.html',
+    );
+    expect(fromDist.logoutHtmlCandidates).toContain(
+      '/opt/supauth/packages/admin-console/build/logout.html',
+    );
 
     const fromActiveVersion = resolveHostedPagePaths(
       '/opt/supacloud/functions/supauth/.versions/version-123',
@@ -78,7 +113,12 @@ describe('hostedPageRoutes', () => {
   });
 
   test('Admin Console SPA routes fall back to index.html for client routes', () => {
-    expect(adminConsoleSpaCandidates(['/opt/supauth/packages/admin-console/build'], 'security')).toEqual([
+    expect(
+      adminConsoleSpaCandidates(
+        ['/opt/supauth/packages/admin-console/build'],
+        'security',
+      ),
+    ).toEqual([
       '/opt/supauth/packages/admin-console/build/security',
       '/opt/supauth/packages/admin-console/build/security.html',
       '/opt/supauth/packages/admin-console/build/security/index.html',
@@ -87,7 +127,12 @@ describe('hostedPageRoutes', () => {
   });
 
   test('Admin Console SPA asset routes do not fall back to index.html', () => {
-    expect(adminConsoleSpaCandidates(['/opt/supauth/packages/admin-console/build'], '_app/immutable/missing.js')).toEqual([
+    expect(
+      adminConsoleSpaCandidates(
+        ['/opt/supauth/packages/admin-console/build'],
+        '_app/immutable/missing.js',
+      ),
+    ).toEqual([
       '/opt/supauth/packages/admin-console/build/_app/immutable/missing.js',
       '/opt/supauth/packages/admin-console/build/_app/immutable/missing.js.html',
       '/opt/supauth/packages/admin-console/build/_app/immutable/missing.js/index.html',
@@ -95,12 +140,16 @@ describe('hostedPageRoutes', () => {
   });
 
   test('Admin Console rejects traversal and absolute paths without breaking SPA fallbacks', async () => {
-    const workspaceDir = mkdtempSync(join(tmpdir(), 'supauth-admin-confinement-'));
+    const workspaceDir = mkdtempSync(
+      join(tmpdir(), 'supauth-admin-confinement-'),
+    );
     const buildDir = join(workspaceDir, 'build');
     const escapedFile = join(workspaceDir, 'package.json');
     let repeatedlyEncodedTraversal = '../package.json';
     for (let pass = 0; pass < 5; pass += 1) {
-      repeatedlyEncodedTraversal = encodeURIComponent(repeatedlyEncodedTraversal);
+      repeatedlyEncodedTraversal = encodeURIComponent(
+        repeatedlyEncodedTraversal,
+      );
     }
     mkdirSync(buildDir, { recursive: true });
     writeFileSync(join(buildDir, 'index.html'), '<main>Confined Admin</main>');
@@ -122,7 +171,10 @@ describe('hostedPageRoutes', () => {
         expect(await response.text()).not.toContain('outside-build');
       }
       expect(serveAdminConsolePage([buildDir], 'settings').status).toBe(200);
-      expect(serveAdminConsolePage([buildDir], '_app/%2e%2e/%2e%2e/package.json').status).toBe(404);
+      expect(
+        serveAdminConsolePage([buildDir], '_app/%2e%2e/%2e%2e/package.json')
+          .status,
+      ).toBe(404);
     } finally {
       rmSync(workspaceDir, { recursive: true, force: true });
     }
@@ -137,16 +189,21 @@ describe('hostedPageRoutes', () => {
     writeFileSync(availablePath, '<main>Embedded fallback</main>');
     Bun.file = strictBunFile(originalBunFile, (path) => {
       if (path === deniedPath) {
-        throw new Error(`Access denied: path "${deniedPath}" is outside the project directory`);
+        throw new Error(
+          `Access denied: path "${deniedPath}" is outside the project directory`,
+        );
       }
       if (path === failedPath) throw new Error('hosted page read failed');
     });
 
     try {
-      await expect(readFirstAvailableText([deniedPath, availablePath])).resolves
-        .toBe('<main>Embedded fallback</main>');
+      await expect(
+        readFirstAvailableText([deniedPath, availablePath]),
+      ).resolves.toBe('<main>Embedded fallback</main>');
       await expect(readFirstAvailableText([deniedPath])).resolves.toBeNull();
-      await expect(readFirstAvailableText([failedPath])).rejects.toThrow('hosted page read failed');
+      await expect(readFirstAvailableText([failedPath])).rejects.toThrow(
+        'hosted page read failed',
+      );
     } finally {
       Bun.file = originalBunFile;
       rmSync(buildDir, { recursive: true, force: true });
@@ -164,17 +221,24 @@ describe('hostedPageRoutes', () => {
     Bun.file = strictBunFile(originalBunFile, (path) => {
       const candidate = String(path);
       if (candidate.startsWith(deniedDir)) {
-        throw new Error(`Access denied: path "${candidate}" is outside the project directory`);
+        throw new Error(
+          `Access denied: path "${candidate}" is outside the project directory`,
+        );
       }
-      if (candidate.startsWith(failedDir)) throw new Error('static asset read failed');
+      if (candidate.startsWith(failedDir))
+        throw new Error('static asset read failed');
     });
 
     try {
-      const response = serveAdminConsolePage([deniedDir, buildDir], '_app/app.js');
+      const response = serveAdminConsolePage(
+        [deniedDir, buildDir],
+        '_app/app.js',
+      );
       expect(response.status).toBe(200);
       expect(await response.text()).toContain('ready = true');
-      expect(() => serveAdminConsolePage([failedDir, buildDir], '_app/app.js'))
-        .toThrow('static asset read failed');
+      expect(() =>
+        serveAdminConsolePage([failedDir, buildDir], '_app/app.js'),
+      ).toThrow('static asset read failed');
     } finally {
       Bun.file = originalBunFile;
       rmSync(buildDir, { recursive: true, force: true });
@@ -182,15 +246,20 @@ describe('hostedPageRoutes', () => {
   });
 
   test('versioned Function Admin assets preserve deep-link fallback and exact static paths', () => {
-    const versionedBuild = '/opt/supacloud/functions/supauth/.versions/version-123/src/admin-console/build';
+    const versionedBuild =
+      '/opt/supacloud/functions/supauth/.versions/version-123/src/admin-console/build';
 
-    expect(adminConsoleSpaCandidates([versionedBuild], 'security/password')).toEqual([
+    expect(
+      adminConsoleSpaCandidates([versionedBuild], 'security/password'),
+    ).toEqual([
       `${versionedBuild}/security/password`,
       `${versionedBuild}/security/password.html`,
       `${versionedBuild}/security/password/index.html`,
       `${versionedBuild}/index.html`,
     ]);
-    expect(adminConsoleSpaCandidates([versionedBuild], '_app/immutable/admin.js')).toEqual([
+    expect(
+      adminConsoleSpaCandidates([versionedBuild], '_app/immutable/admin.js'),
+    ).toEqual([
       `${versionedBuild}/_app/immutable/admin.js`,
       `${versionedBuild}/_app/immutable/admin.js.html`,
       `${versionedBuild}/_app/immutable/admin.js/index.html`,
@@ -201,7 +270,10 @@ describe('hostedPageRoutes', () => {
     const buildDir = mkdtempSync(join(tmpdir(), 'supauth-admin-build-'));
     mkdirSync(join(buildDir, '_app'), { recursive: true });
     writeFileSync(join(buildDir, 'index.html'), '<main>Admin Console</main>');
-    writeFileSync(join(buildDir, '_app', 'app.js'), 'export const ready = true;');
+    writeFileSync(
+      join(buildDir, '_app', 'app.js'),
+      'export const ready = true;',
+    );
     writeFileSync(join(buildDir, '_app', 'version.json'), '{"version":"test"}');
 
     try {
@@ -224,32 +296,52 @@ describe('hostedPageRoutes', () => {
   });
 
   test('Admin Console legacy and detail entry paths resolve to canonical 307 locations', async () => {
-    expect(adminConsoleRedirectLocation(new URL('https://auth.example.com/admin/resources?tab=scopes')))
-      .toBe('/admin/api-resources?tab=scopes');
-    expect(adminConsoleRedirectLocation(new URL('https://auth.example.com/admin/users/user-1?from=audit')))
-      .toBe('/admin/users/user-1/settings?from=audit');
-    expect(adminConsoleRedirectLocation(new URL('https://auth.example.com/admin/users/user-1/settings')))
-      .toBeNull();
+    expect(
+      adminConsoleRedirectLocation(
+        new URL('https://auth.example.com/admin/resources?tab=scopes'),
+      ),
+    ).toBe('/admin/api-resources?tab=scopes');
+    expect(
+      adminConsoleRedirectLocation(
+        new URL('https://auth.example.com/admin/users/user-1?from=audit'),
+      ),
+    ).toBe('/admin/users/user-1/settings?from=audit');
+    expect(
+      adminConsoleRedirectLocation(
+        new URL('https://auth.example.com/admin/users/user-1/settings'),
+      ),
+    ).toBeNull();
 
-    const legacyResponse = await request('https://auth.example.com/admin/sign-in-experience?locale=zh-CN');
+    const legacyResponse = await request(
+      'https://auth.example.com/admin/sign-in-experience?locale=zh-CN',
+    );
     expect(legacyResponse.status).toBe(307);
-    expect(legacyResponse.headers.get('location'))
-      .toBe('/admin/sign-in-experience/branding?locale=zh-CN');
+    expect(legacyResponse.headers.get('location')).toBe(
+      '/admin/sign-in-experience/branding?locale=zh-CN',
+    );
 
-    const detailResponse = await request('https://auth.example.com/admin/roles/role-1');
+    const detailResponse = await request(
+      'https://auth.example.com/admin/roles/role-1',
+    );
     expect(detailResponse.status).toBe(307);
-    expect(detailResponse.headers.get('location')).toBe('/admin/roles/role-1/general');
+    expect(detailResponse.headers.get('location')).toBe(
+      '/admin/roles/role-1/general',
+    );
   });
 
   test('GET /oauth/authorize serves hosted authorize html', async () => {
-    const response = await request('http://localhost/oauth/authorize?authorization_id=test-authz');
+    const response = await request(
+      'http://localhost/oauth/authorize?authorization_id=test-authz',
+    );
     const body = await response.text();
 
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/html');
     expectHosted(body).toContain('<title>SupaOAuth Sign In</title>');
     expectHosted(body).toContain('[hidden] { display: none !important; }');
-    expectHosted(body).toContain('window.__SUPAOAUTH_PUBLIC_API_BASE__ = "/v1/public";');
+    expectHosted(body).toContain(
+      'window.__SUPAOAUTH_PUBLIC_API_BASE__ = "/v1/public";',
+    );
   });
 
   test('GET /login.html serves the same authorize page', async () => {
@@ -286,7 +378,9 @@ describe('hostedPageRoutes', () => {
     const body = await response.text();
 
     expect(response.status).toBe(200);
-    expect(response.headers.get('content-type')).toContain('application/javascript');
+    expect(response.headers.get('content-type')).toContain(
+      'application/javascript',
+    );
     expect(response.headers.get('cache-control')).toBe('no-store');
     expectHosted(body).toContain('supaoauth.hosted.auth.session');
     expectHosted(body).toContain('/auth/v1');
@@ -300,15 +394,21 @@ describe('hostedPageRoutes', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(response.headers.get('referrer-policy')).toBe('no-referrer');
-    expect(response.headers.get('content-security-policy')).toContain("connect-src 'self'");
-    expect(response.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+    expect(response.headers.get('content-security-policy')).toContain(
+      "connect-src 'self'",
+    );
+    expect(response.headers.get('content-security-policy')).toContain(
+      "frame-ancestors 'none'",
+    );
     // 退出页必须撤销服务端 SSO 会话：local 只清浏览器令牌，会留下可复用的服务端会话。
     expectHosted(body).toContain("hostedAuth.signOut({ scope: 'global' })");
     expectHosted(body).not.toContain("hostedAuth.signOut({ scope: 'local' })");
-    expectHosted(body).toContain(new URL(
-      '/login?logged_out=1',
-      getConfig().publicBaseUrl || requestUrl,
-    ).toString());
+    expectHosted(body).toContain(
+      new URL(
+        '/login?logged_out=1',
+        getConfig().publicBaseUrl || requestUrl,
+      ).toString(),
+    );
   });
 
   test('hosted login page supports config-driven intro text', async () => {
@@ -316,7 +416,9 @@ describe('hostedPageRoutes', () => {
     const body = await response.text();
 
     expect(response.status).toBe(200);
-    expectHosted(body).toContain('<p id="intro" class="intro" style="display:none"></p>');
+    expectHosted(body).toContain(
+      '<p id="intro" class="intro" style="display:none"></p>',
+    );
     expectHosted(body).toContain('class="split-layout"');
     expectHosted(body).toContain('class="brand-panel"');
     expectHosted(body).toContain('class="auth-panel"');
@@ -324,8 +426,12 @@ describe('hostedPageRoutes', () => {
     expectHosted(body).toContain("card.className = 'feature-card';");
     expectHosted(body).toContain('#custom-content > .feature-grid {');
     expectHosted(body).toContain('grid-column: 1 / -1;');
-    expectHosted(body).toContain('branding.description && branding.description.trim()');
-    expectHosted(body).toContain('intro.textContent = branding.description.trim();');
+    expectHosted(body).toContain(
+      'branding.description && branding.description.trim()',
+    );
+    expectHosted(body).toContain(
+      'intro.textContent = branding.description.trim();',
+    );
     expectHosted(body).toContain("intro.style.display = 'block';");
     expectHosted(body).toContain('branding.background_url');
     expectHosted(body).toContain('document.body.style.backgroundImage');
@@ -338,11 +444,15 @@ describe('hostedPageRoutes', () => {
     expectHosted(body).toContain('const illustrationThemes = {');
     expectHosted(body).toContain('function renderBrandIllustration(content)');
     expectHosted(body).toContain('function renderBrandingContent(content)');
-    expectHosted(body).toContain('function renderFeatureCards(container, items)');
+    expectHosted(body).toContain(
+      'function renderFeatureCards(container, items)',
+    );
     expectHosted(body).toContain('renderBrandingContent(branding.content);');
     expectHosted(body).not.toContain('function sanitizeLegacyHtml');
     expectHosted(body).not.toContain('JSON.parse(raw)');
-    expectHosted(body).not.toContain("document.getElementById('custom-content').innerHTML = branding.content");
+    expectHosted(body).not.toContain(
+      "document.getElementById('custom-content').innerHTML = branding.content",
+    );
 
     expectHosted(body).not.toContain('experience.authorization_error');
     expectHosted(body).not.toContain('experience.authorization');
@@ -356,22 +466,36 @@ describe('hostedPageRoutes', () => {
     expect(response.headers.get('content-type')).toContain('text/html');
     expectHosted(body).toContain('<title>SupaOAuth Account Claim</title>');
     expectHosted(body).toContain('<h1 id="claim-title">领取 SupAuth 账号</h1>');
-    expectHosted(body).toContain('window.__SUPAOAUTH_PUBLIC_API_BASE__ = "/v1/public";');
-    expectHosted(body).toContain('fetch(`${apiBase}/sign-in-experience/resolve`, { credentials: \'include\' })');
-    expectHosted(body).toContain('fetch(`${apiBase}/account-claims/config`, { credentials: \'include\' })');
-    expectHosted(body).toContain('fetch(`${apiBase}/phrases/${encodeURIComponent(locale)}`)');
-    expectHosted(body).toContain('const LOCALE_STORAGE_KEY = \'supaoauth.locale\';');
+    expectHosted(body).toContain(
+      'window.__SUPAOAUTH_PUBLIC_API_BASE__ = "/v1/public";',
+    );
+    expectHosted(body).toContain(
+      "fetch(`${apiBase}/sign-in-experience/resolve`, { credentials: 'include' })",
+    );
+    expectHosted(body).toContain(
+      "fetch(`${apiBase}/account-claims/config`, { credentials: 'include' })",
+    );
+    expectHosted(body).toContain(
+      'fetch(`${apiBase}/phrases/${encodeURIComponent(locale)}`)',
+    );
+    expectHosted(body).toContain(
+      "const LOCALE_STORAGE_KEY = 'supaoauth.locale';",
+    );
     expectHosted(body).toContain('mergePhraseOverrides(claimConfig.phrases);');
-    expectHosted(body).toContain("require_uppercase: false");
+    expectHosted(body).toContain('require_uppercase: false');
     expectHosted(body).toContain("password.mode === 'set_on_claim'");
-    expectHosted(body).toContain("password.require_uppercase === true");
-    expectHosted(body).toContain("password.require_lowercase === true");
-    expectHosted(body).toContain("password.require_numbers === true");
-    expectHosted(body).toContain("password.require_symbols === true");
+    expectHosted(body).toContain('password.require_uppercase === true');
+    expectHosted(body).toContain('password.require_lowercase === true');
+    expectHosted(body).toContain('password.require_numbers === true');
+    expectHosted(body).toContain('password.require_symbols === true');
     expectHosted(body).toContain('passwordPolicyHint.textContent');
-    expectHosted(body).toContain('#password-fields {\n      margin-top: 16px;\n    }');
+    expectHosted(body).toContain(
+      '#password-fields {\n      margin-top: 16px;\n    }',
+    );
     expectHosted(body).toContain('.password-hint {\n      margin: 8px 0 0;');
-    expectHosted(body).not.toContain('.password-hint {\n      margin: -8px 0 16px;');
+    expectHosted(body).not.toContain(
+      '.password-hint {\n      margin: -8px 0 16px;',
+    );
     expectHosted(body).toContain('type="submit" disabled');
     expectHosted(body).not.toContain('id="claim-proof" name="claim_proof"');
     expectHosted(body).toContain('enabled: next.enabled === true');
@@ -384,14 +508,20 @@ describe('hostedPageRoutes', () => {
     expectHosted(body).not.toContain('claim_proof: claimProof');
     expectHosted(body).not.toContain('name-label');
     expectHosted(body).not.toContain('claim-proof-label');
-    expectHosted(body).toContain('...mustSetPassword ? { new_password: newPassword } : {}');
+    expectHosted(body).toContain(
+      '...mustSetPassword ? { new_password: newPassword } : {}',
+    );
     expectHosted(body).toContain('title.textContent = branding.page_title;');
     expectHosted(body).toContain('/account-claims/claim');
     expectHosted(body).toContain('data.password_set');
-    expectHosted(body).toContain('function claimErrorMessage(response, data = {})');
+    expectHosted(body).toContain(
+      'function claimErrorMessage(response, data = {})',
+    );
     expectHosted(body).toContain("return t('claimRejected')");
     expectHosted(body).not.toContain("code === 'account_already_claimed'");
-    expectHosted(body).toContain("if (response.status >= 500) return t('serverError');");
+    expectHosted(body).toContain(
+      "if (response.status >= 500) return t('serverError');",
+    );
     expectHosted(body).not.toContain('http://auth.example.com/v1/public');
     expectHosted(body).not.toContain('Example User Center');
   });
@@ -404,9 +534,13 @@ describe('hostedPageRoutes', () => {
     expect(response.headers.get('content-type')).toContain('text/html');
     expectHosted(body).toContain('<title>SupaOAuth Change Password</title>');
     expectHosted(body).toContain('<h1 id="page-title">修改密码</h1>');
-    expectHosted(body).toContain('window.__SUPAOAUTH_PUBLIC_API_BASE__ = "/v1/public";');
+    expectHosted(body).toContain(
+      'window.__SUPAOAUTH_PUBLIC_API_BASE__ = "/v1/public";',
+    );
     expectHosted(body).toContain('/account-password/change');
-    expectHosted(body).toContain('fetch(`${apiBase}/sign-in-experience/resolve`, { credentials: \'include\' })');
+    expectHosted(body).toContain(
+      "fetch(`${apiBase}/sign-in-experience/resolve`, { credentials: 'include' })",
+    );
     expectHosted(body).not.toContain('http://auth.example.com/v1/public');
     expectHosted(body).not.toContain('Example User Center');
   });
@@ -420,12 +554,22 @@ describe('hostedPageRoutes', () => {
       expect(response.headers.get('content-type')).toContain('text/html');
       expectHosted(body).toContain('<title>SupaOAuth 账户中心</title>');
       expectHosted(body).toContain('<h1 id="account-title">账户中心</h1>');
-      expectHosted(body).toContain('window.__SUPAOAUTH_PUBLIC_API_BASE__ = "/v1/public";');
+      expectHosted(body).toContain(
+        'window.__SUPAOAUTH_PUBLIC_API_BASE__ = "/v1/public";',
+      );
       expectHosted(body).toContain('<script src="/hosted-auth.js"></script>');
-      expectHosted(body).toContain('fetch(`${apiBase}/sign-in-experience/resolve`, { credentials: \'include\' })');
-      expectHosted(body).toContain('fetch(`${apiBase}/account/config`, { credentials: \'include\' })');
-      expectHosted(body).toContain(`hostedAuth.authenticatedFetch(\`\${apiBase}\${path}\`, {`);
-      expectHosted(body).toContain("accountFetch('/account/me', accountResponses.user)");
+      expectHosted(body).toContain(
+        "fetch(`${apiBase}/sign-in-experience/resolve`, { credentials: 'include' })",
+      );
+      expectHosted(body).toContain(
+        "fetch(`${apiBase}/account/config`, { credentials: 'include' })",
+      );
+      expectHosted(body).toContain(
+        `hostedAuth.authenticatedFetch(\`\${apiBase}\${path}\`, {`,
+      );
+      expectHosted(body).toContain(
+        "accountFetch('/account/me', accountResponses.user)",
+      );
       expectHosted(body).toContain("accountFetch('/account/profile'");
       expectHosted(body).not.toContain("load('sessions', '/account/sessions')");
       expectHosted(body).toContain("path: '/account/grants'");
@@ -435,18 +579,26 @@ describe('hostedPageRoutes', () => {
       expectHosted(body).toContain('id="totp-qr"');
       expectHosted(body).toContain('id="totp-verify-form"');
       expectHosted(body).toContain("accountFetch('/account/mfa/totp/enroll'");
-      expectHosted(body).toContain("`/account/mfa/${encodeURIComponent(pendingTotpFactorId)}/verify`");
+      expectHosted(body).toContain(
+        '`/account/mfa/${encodeURIComponent(pendingTotpFactorId)}/verify`',
+      );
       expectHosted(body).toContain('await hostedAuth.setSession({');
       expectHosted(body).toContain("action: 'unenroll-mfa'");
-      expectHosted(body).toContain('removeAccountModuleItem(moduleDefinition, id)');
+      expectHosted(body).toContain(
+        'removeAccountModuleItem(moduleDefinition, id)',
+      );
       expectHosted(body).not.toContain('/account/passkeys');
       expectHosted(body).toContain("accountFetch('/account/email'");
       expectHosted(body).toContain("accountFetch('/account/phone'");
       expectHosted(body).toContain("accountFetch('/account',");
-      expectHosted(body).not.toContain("button.dataset.action === 'revoke-session'");
+      expectHosted(body).not.toContain(
+        "button.dataset.action === 'revoke-session'",
+      );
       expectHosted(body).toContain("action: 'revoke-grant'");
       expectHosted(body).toContain("action: 'unlink-identity'");
-      expectHosted(body).not.toContain("button.dataset.action === 'revoke-passkey'");
+      expectHosted(body).not.toContain(
+        "button.dataset.action === 'revoke-passkey'",
+      );
       expectHosted(body).toContain('class="account-actions"');
       expectHosted(body).toContain('登录 / 重新登录');
       expectHosted(body).toContain('id="sign-out"');
@@ -458,12 +610,18 @@ describe('hostedPageRoutes', () => {
       expectHosted(body).toContain("event === 'TOKEN_REFRESHED'");
       expectHosted(body).toContain("event === 'SIGNED_OUT'");
       expectHosted(body).toContain('hostedAuth.signOut({ scope })');
-      expectHosted(body).toContain('未检测到登录状态。请先登录，登录完成后会自动回到账户中心。');
+      expectHosted(body).toContain(
+        '未检测到登录状态。请先登录，登录完成后会自动回到账户中心。',
+      );
       expectHosted(body).toContain('function showSignedOutState()');
       expectHosted(body).toContain('function resetAccountView()');
       expectHosted(body).toContain('class="account-section-card active"');
-      expectHosted(body).toContain('<section class="account-section-grid" aria-label="账户中心功能区" hidden>');
-      expectHosted(body).toContain('<img id="totp-qr" class="mfa-qr" alt="Authenticator 二维码" hidden>');
+      expectHosted(body).toContain(
+        '<section class="account-section-grid" aria-label="账户中心功能区" hidden>',
+      );
+      expectHosted(body).toContain(
+        '<img id="totp-qr" class="mfa-qr" alt="Authenticator 二维码" hidden>',
+      );
       expectHosted(body).toContain('id="totp-otpauth"');
       expectHosted(body).toContain('totpOtpauth');
       expectHosted(body).toContain('id="totp-friendly-name"');
@@ -477,19 +635,37 @@ describe('hostedPageRoutes', () => {
       expectHosted(body).toContain('discardPendingTotpEnrollment()');
       expectHosted(body).not.toContain('Account center sections');
       expectHosted(body).not.toContain('Authenticator QR code');
-      expectHosted(body).toContain('<form id="profile-form" class="profile-form" hidden>');
-      expectHosted(body).toContain('<form id="email-form" class="inline-form" hidden>');
-      expectHosted(body).toContain('<form id="phone-form" class="inline-form" hidden>');
-      expectHosted(body).toContain('<form id="delete-account-form" class="inline-form" hidden>');
+      expectHosted(body).toContain(
+        '<form id="profile-form" class="profile-form" hidden>',
+      );
+      expectHosted(body).toContain(
+        '<form id="email-form" class="inline-form" hidden>',
+      );
+      expectHosted(body).toContain(
+        '<form id="phone-form" class="inline-form" hidden>',
+      );
+      expectHosted(body).toContain(
+        '<form id="delete-account-form" class="inline-form" hidden>',
+      );
       expectHosted(body).toContain('let accountConfigLoaded = false;');
-      expectHosted(body).toContain("let accountConfig = {\n      enabled: false,");
+      expectHosted(body).toContain(
+        'let accountConfig = {\n      enabled: false,',
+      );
       expectHosted(body).toContain('accountSectionGrid.hidden = true;');
       expectHosted(body).toContain('accountSectionGrid.hidden = false;');
-      expectHosted(body).toContain('if (!accountConfigLoaded || !accountConfig.enabled)');
-      expectHosted(body).toContain('const accountCenterAvailable = await loadAccountConfig();');
+      expectHosted(body).toContain(
+        'if (!accountConfigLoaded || !accountConfig.enabled)',
+      );
+      expectHosted(body).toContain(
+        'const accountCenterAvailable = await loadAccountConfig();',
+      );
       expectHosted(body).toContain('if (!accountCenterAvailable) return;');
-      expectHosted(body).toContain('href="/account/password" data-section="security"');
-      expectHosted(body).toContain('href="#account-panel" data-section="profile"');
+      expectHosted(body).toContain(
+        'href="/account/password" data-section="security"',
+      );
+      expectHosted(body).toContain(
+        'href="#account-panel" data-section="profile"',
+      );
       expectHosted(body).toContain('data-section="profile"');
       expectHosted(body).not.toContain('data-section="sessions"');
       expectHosted(body).toContain('data-section="grants"');
@@ -515,41 +691,81 @@ describe('hostedPageRoutes', () => {
     expectHosted(body).toContain('<form id="login-form" novalidate>');
     expectHosted(body).toContain('<script src="/hosted-auth.js"></script>');
     expectHosted(body).toContain('function normalizeEmailInput(value)');
-    expectHosted(body).toContain("invalidLoginCredentials: 'Account or password does not match. Please check and try again.'");
-    expectHosted(body).toContain("invalidLoginCredentials: '账号或密码不匹配，请检查后重试。'");
+    expectHosted(body).toContain(
+      "invalidLoginCredentials: 'Account or password does not match. Please check and try again.'",
+    );
+    expectHosted(body).toContain(
+      "invalidLoginCredentials: '账号或密码不匹配，请检查后重试。'",
+    );
     expectHosted(body).toContain("value.includes('invalid login credentials')");
     expectHosted(body).toContain("value.includes('invalid_credentials')");
-    expectHosted(body).toContain("setMessage('error', loginResponseMessage(error))");
-    expectHosted(body).toContain('const address = normalizeEmailInput(emailInput.value);');
-    expectHosted(body).toContain('const email = defaultEmailDomain && !address.includes("@") ? `${address}@${defaultEmailDomain}` : address;');
+    expectHosted(body).toContain(
+      "setMessage('error', loginResponseMessage(error))",
+    );
+    expectHosted(body).toContain(
+      'const address = normalizeEmailInput(emailInput.value);',
+    );
+    expectHosted(body).toContain(
+      'const email = defaultEmailDomain && !address.includes("@") ? `${address}@${defaultEmailDomain}` : address;',
+    );
     expectHosted(body).toContain('if (window.__SUPAOAUTH_PUBLIC_API_BASE__)');
     expectHosted(body).toContain("setMessage('error', t('emailInvalid'))");
     expectHosted(body).toContain("setMessage('error', t('passwordRequired'))");
-    expectHosted(body).toContain("setMessage('error', responseMessage(error, t('networkError')))");
-    expectHosted(body).toContain('hostedAuth.signInWithPassword({ email, password })');
+    expectHosted(body).toContain(
+      "setMessage('error', responseMessage(error, t('networkError')))",
+    );
+    expectHosted(body).toContain(
+      'hostedAuth.signInWithPassword({ email, password })',
+    );
     expectHosted(body).toContain('function completeStandaloneLogin()');
     expectHosted(body).toContain("window.location.href = '/account';");
     expectHosted(body).toContain('completeStandaloneLogin();');
-    expectHosted(body).toContain('function safeRedirectUrl(value, allowExternal = false)');
-    expectHosted(body).toContain("url.protocol !== 'http:' && url.protocol !== 'https:'");
-    expectHosted(body).toContain("if (!allowExternal && url.origin !== window.location.origin) return '';");
-    expectHosted(body).toContain('return allowExternal ? url.toString() : `${url.pathname}${url.search}${url.hash}`;');
-    expectHosted(body).toContain('await continueAuthorization(session.access_token);');
-    expectHosted(body).toContain('const magicLinkSession = await hostedAuth.consumeMagicLinkSessionFromUrl();');
-    expectHosted(body).toContain('await continueAuthorization(magicLinkSession.access_token);');
+    expectHosted(body).toContain(
+      'function safeRedirectUrl(value, allowExternal = false)',
+    );
+    expectHosted(body).toContain(
+      "url.protocol !== 'http:' && url.protocol !== 'https:'",
+    );
+    expectHosted(body).toContain(
+      "if (!allowExternal && url.origin !== window.location.origin) return '';",
+    );
+    expectHosted(body).toContain(
+      'return allowExternal ? url.toString() : `${url.pathname}${url.search}${url.hash}`;',
+    );
+    expectHosted(body).toContain(
+      'await continueAuthorization(session.access_token);',
+    );
+    expectHosted(body).toContain(
+      'const magicLinkSession = await hostedAuth.consumeMagicLinkSessionFromUrl();',
+    );
+    expectHosted(body).toContain(
+      'await continueAuthorization(magicLinkSession.access_token);',
+    );
     expectHosted(body).not.toContain('continueAuthorizationWithMfaStepUp');
     expectHosted(body).not.toContain('supaoauth.admin.mfa-step-up');
     expectHosted(body).not.toContain('isAdminMfaStepUpFlow');
     expectHosted(body).not.toContain('challengeAndVerifyTotp');
-    expectHosted(body).toContain('function showConsent(authorization, accessToken)');
+    expectHosted(body).toContain(
+      'function showConsent(authorization, accessToken)',
+    );
     expectHosted(body).toContain("submitConsent('approve')");
     expectHosted(body).toContain("submitConsent('deny')");
-    expectHosted(body).toContain("authorizationRequest('/consent', authorizationAccessToken");
+    expectHosted(body).toContain(
+      "authorizationRequest('/consent', authorizationAccessToken",
+    );
     expectHosted(body).not.toContain('/approve');
-    expectHosted(body).toContain("resolveParams.set('authorization_id', authorizationId);");
-    expectHosted(body).toContain("resolveParams.set('organization_id', requestedOrganizationId);");
-    expectHosted(body).toContain('? `${publicApiBase()}/sign-in-experience/resolve?${qs}`');
-    expectHosted(body).toContain(': `${publicApiBase()}/sign-in-experience/resolve`;');
+    expectHosted(body).toContain(
+      "resolveParams.set('authorization_id', authorizationId);",
+    );
+    expectHosted(body).toContain(
+      "resolveParams.set('organization_id', requestedOrganizationId);",
+    );
+    expectHosted(body).toContain(
+      '? `${publicApiBase()}/sign-in-experience/resolve?${qs}`',
+    );
+    expectHosted(body).toContain(
+      ': `${publicApiBase()}/sign-in-experience/resolve`;',
+    );
     expectHosted(body).not.toContain('if (!authorizationId) return;');
     expectHosted(body).not.toContain('grant_type=password');
     expectHosted(body).not.toContain('supaoauth.account.access_token');
@@ -560,7 +776,9 @@ describe('hostedPageRoutes', () => {
     const response = await request('http://localhost/login.html');
     const html = await response.text();
 
-    expectHosted(html).toContain("connectorLabel.textContent = String(c.name || c.id || 'SSO')");
+    expectHosted(html).toContain(
+      "connectorLabel.textContent = String(c.name || c.id || 'SSO')",
+    );
     expect(html).not.toContain('`${icon}<span>${c.name}</span>`');
   });
 
@@ -568,10 +786,18 @@ describe('hostedPageRoutes', () => {
     const response = await request('http://localhost/login.html');
     const body = await response.text();
 
-    const credentialPanelIndex = body.indexOf('<div id="panel-signin" class="tab-panel active">');
-    const forgotPanelIndex = body.indexOf('<div id="panel-forgot" class="tab-panel">');
-    const socialDividerIndex = body.indexOf('<div id="social-divider" class="divider" style="display:none">');
-    const socialSectionIndex = body.indexOf('<div id="social-section" class="social-buttons" style="display:none">');
+    const credentialPanelIndex = body.indexOf(
+      '<div id="panel-signin" class="tab-panel active">',
+    );
+    const forgotPanelIndex = body.indexOf(
+      '<div id="panel-forgot" class="tab-panel">',
+    );
+    const socialDividerIndex = body.indexOf(
+      '<div id="social-divider" class="divider" style="display:none">',
+    );
+    const socialSectionIndex = body.indexOf(
+      '<div id="social-section" class="social-buttons" style="display:none">',
+    );
     const footerIndex = body.indexOf('<div id="footer" class="footer">');
 
     expect(credentialPanelIndex).toBeGreaterThan(-1);
@@ -586,20 +812,34 @@ describe('hostedPageRoutes', () => {
     const body = await response.text();
 
     expect(response.status).toBe(200);
-    expectHosted(body).toContain("authorizationExpired: 'This sign-in request has expired. Please return to the application and sign in again.'");
-    expectHosted(body).toContain("authorizationExpired: '本次登录请求已过期，请返回应用重新发起登录。'");
-    expectHosted(body).toContain("authorizationUnavailable: '暂时无法校验本次登录请求，请返回应用重新发起登录。'");
-    expectHosted(body).toContain("authorizationServiceUnavailable: '登录服务暂时不可用，请稍后重试；若持续无法登录，请联系系统管理员。'");
+    expectHosted(body).toContain(
+      "authorizationExpired: 'This sign-in request has expired. Please return to the application and sign in again.'",
+    );
+    expectHosted(body).toContain(
+      "authorizationExpired: '本次登录请求已过期，请返回应用重新发起登录。'",
+    );
+    expectHosted(body).toContain(
+      "authorizationUnavailable: '暂时无法校验本次登录请求，请返回应用重新发起登录。'",
+    );
+    expectHosted(body).toContain(
+      "authorizationServiceUnavailable: '登录服务暂时不可用，请稍后重试；若持续无法登录，请联系系统管理员。'",
+    );
     expectHosted(body).toContain("authorizationRetry: '重试'");
     expectHosted(body).toContain('function isServiceFailure(value)');
     expectHosted(body).toContain('function showServiceFailure(retry)');
     expectHosted(body).toContain("retryButton.id = 'authorization-retry'");
     expectHosted(body).toContain("support.id = 'authorization-support'");
-    expectHosted(body).toContain("approve.title = t('authorizationServiceUnavailable')");
+    expectHosted(body).toContain(
+      "approve.title = t('authorizationServiceUnavailable')",
+    );
     expectHosted(body).toContain('updateAuthorizationControls();');
     expectHosted(body).toContain('showServiceFailure(() => init());');
-    expectHosted(body).toContain("showServiceFailure(async () => { window.location.reload(); });");
-    expectHosted(body).toContain("const authorization = await authorizationRequest('', accessToken);");
+    expectHosted(body).toContain(
+      'showServiceFailure(async () => { window.location.reload(); });',
+    );
+    expectHosted(body).toContain(
+      "const authorization = await authorizationRequest('', accessToken);",
+    );
     expectHosted(body).toContain("if ('redirect_url' in authorization) {");
     expectHosted(body).toContain('showConsent(authorization, accessToken);');
     expectHosted(body).toContain('id="consent-client-name"');
@@ -629,7 +869,9 @@ describe('hostedPageRoutes', () => {
     expectHosted(body).toContain('id="mfa-factor-select"');
     expectHosted(body).toContain('mfa-factor-select-wrap');
     expectHosted(body).toContain("uri.startsWith('otpauth://')");
-    expectHosted(body).toContain('mfaPolicyMode = experience.mfa?.policy_mode ?? \'off\'');
+    expectHosted(body).toContain(
+      "mfaPolicyMode = experience.mfa?.policy_mode ?? 'off'",
+    );
     expectHosted(body).toContain('experience.mfa?.prompt_trigger');
     expectHosted(body).toContain('experience.mfa?.prompt_cooldown_days');
     expectHosted(body).toContain('experience.mfa?.phone_verify_enabled');
@@ -664,4 +906,4 @@ describe('hostedPageRoutes', () => {
   });
 });
 import { strictBunFile } from './helpers/strict-bun-file.js';
-import { operationTestPlugin } from './http-fixture.js';
+import { Elysia, operationTestPlugin } from './http-fixture.js';

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
-import { Elysia } from 'elysia';
 import { loadConfig } from '../config/index.js';
 import {
   BoundedExpiringMap,
@@ -7,35 +6,70 @@ import {
   resolveClientIp,
   SHARED_CLIENT_KEY,
 } from '../utils/rate-limit.js';
-import { operationTestPlugin } from './http-fixture.js';
+import { Elysia, operationTestPlugin } from './http-fixture.js';
 
 const getSecurityConfig = mock(async () => null);
-mock.module('../repositories/security-config.js', () => ({ getSecurityConfig }));
+mock.module('../repositories/security-config.js', () => ({
+  getSecurityConfig,
+}));
 
-process.env["ADMIN_AUTH_MODE"] = 'token';
-process.env["ADMIN_MAX_LOGIN_ATTEMPTS"] = '100';
-process.env["ADMIN_RATE_LIMIT_RPM"] = '1';
-process.env["ADMIN_TOKEN"] = 'expected-admin-token';
+process.env['ADMIN_AUTH_MODE'] = 'token';
+process.env['ADMIN_MAX_LOGIN_ATTEMPTS'] = '100';
+process.env['ADMIN_RATE_LIMIT_RPM'] = '1';
+process.env['ADMIN_TOKEN'] = 'expected-admin-token';
 process.env.NODE_ENV = 'test';
 
 const { adminAuthGuard, authRoutes } = await import('../auth/index.js');
-const { createPublicAccountClaimRoutes, sanitizeAccountClaimConfig } = await import('../routes/account-provisioning.js');
-const { createPublicAccountPasswordRoutes } = await import('../routes/account-password.js');
-const { sanitizeAccountCenterConfig } = await import('../routes/account-self-service.js');
+const { createPublicAccountClaimRoutes, sanitizeAccountClaimConfig } =
+  await import('../routes/account-provisioning.js');
+const { createPublicAccountPasswordRoutes } =
+  await import('../routes/account-password.js');
+const { sanitizeAccountCenterConfig } =
+  await import('../routes/account-self-service.js');
 
 describe('client IP normalization and bounded fixed windows', () => {
   it('uses one conservative key unless trusted proxy headers contain a valid IP', () => {
-    expect(resolveClientIp({ 'x-forwarded-for': '203.0.113.7, 198.51.100.4' }, false)).toBe(SHARED_CLIENT_KEY);
-    expect(resolveClientIp({ 'x-real-ip': '203.0.113.8' }, false)).toBe(SHARED_CLIENT_KEY);
-    expect(resolveClientIp({ 'x-forwarded-for': ' 203.0.113.7 , 198.51.100.4' }, true)).toBe('203.0.113.7');
-    expect(resolveClientIp({ 'x-real-ip': '2001:0DB8:0000:0000:0000:0000:0000:0001' }, true)).toBe('2001:db8::1');
-    expect(resolveClientIp({ 'x-forwarded-for': 'not-an-ip', 'x-real-ip': '198.51.100.4' }, true)).toBe('198.51.100.4');
-    expect(resolveClientIp({ 'x-forwarded-for': 'fe80::1%lo0' }, true)).toBe(SHARED_CLIENT_KEY);
-    expect(resolveClientIp({ 'x-forwarded-for': ' ', 'x-real-ip': '' }, true)).toBe(SHARED_CLIENT_KEY);
+    expect(
+      resolveClientIp(
+        { 'x-forwarded-for': '203.0.113.7, 198.51.100.4' },
+        false,
+      ),
+    ).toBe(SHARED_CLIENT_KEY);
+    expect(resolveClientIp({ 'x-real-ip': '203.0.113.8' }, false)).toBe(
+      SHARED_CLIENT_KEY,
+    );
+    expect(
+      resolveClientIp(
+        { 'x-forwarded-for': ' 203.0.113.7 , 198.51.100.4' },
+        true,
+      ),
+    ).toBe('203.0.113.7');
+    expect(
+      resolveClientIp(
+        { 'x-real-ip': '2001:0DB8:0000:0000:0000:0000:0000:0001' },
+        true,
+      ),
+    ).toBe('2001:db8::1');
+    expect(
+      resolveClientIp(
+        { 'x-forwarded-for': 'not-an-ip', 'x-real-ip': '198.51.100.4' },
+        true,
+      ),
+    ).toBe('198.51.100.4');
+    expect(resolveClientIp({ 'x-forwarded-for': 'fe80::1%lo0' }, true)).toBe(
+      SHARED_CLIENT_KEY,
+    );
+    expect(
+      resolveClientIp({ 'x-forwarded-for': ' ', 'x-real-ip': '' }, true),
+    ).toBe(SHARED_CLIENT_KEY);
   });
 
   it('keeps a hot key when capacity is full instead of evicting it', () => {
-    const limiter = new BoundedFixedWindowLimiter({ windowMs: 1_000, maxEntries: 3, now: () => 0 });
+    const limiter = new BoundedFixedWindowLimiter({
+      windowMs: 1_000,
+      maxEntries: 3,
+      now: () => 0,
+    });
 
     expect(limiter.consume('hot-key', 2)).toBe(true);
     expect(limiter.consume('cold-key-1', 2)).toBe(true);
@@ -48,11 +82,15 @@ describe('client IP normalization and bounded fixed windows', () => {
 
   it('bounds ten thousand high-cardinality keys and cleans expired entries', () => {
     let now = 0;
-    const limiter = new BoundedFixedWindowLimiter({ windowMs: 1_000, now: () => now });
+    const limiter = new BoundedFixedWindowLimiter({
+      windowMs: 1_000,
+      now: () => now,
+    });
     let acceptedAllCapacityKeys = true;
 
     for (let index = 0; index < 10_000; index += 1) {
-      acceptedAllCapacityKeys = limiter.consume(`client-${index}`, 1) && acceptedAllCapacityKeys;
+      acceptedAllCapacityKeys =
+        limiter.consume(`client-${index}`, 1) && acceptedAllCapacityKeys;
     }
     expect(acceptedAllCapacityKeys).toBe(true);
     expect(limiter.trackedKeyCount).toBe(10_000);
@@ -65,7 +103,10 @@ describe('client IP normalization and bounded fixed windows', () => {
 
   it('keeps expiring state bounded without evicting a live key', () => {
     let now = 0;
-    const states = new BoundedExpiringMap<{ count: number }>({ maxEntries: 2, now: () => now });
+    const states = new BoundedExpiringMap<{ count: number }>({
+      maxEntries: 2,
+      now: () => now,
+    });
 
     expect(states.set('hot-key', { count: 1 }, 1_000)).toBe(true);
     expect(states.set('cold-key', { count: 1 }, 1_000)).toBe(true);
@@ -79,7 +120,10 @@ describe('client IP normalization and bounded fixed windows', () => {
   });
 
   it('fails closed when the rate-limit threshold is non-positive or NaN', () => {
-    const limiter = new BoundedFixedWindowLimiter({ windowMs: 1_000, now: () => 0 });
+    const limiter = new BoundedFixedWindowLimiter({
+      windowMs: 1_000,
+      now: () => 0,
+    });
 
     expect(limiter.consume('client-1', 0)).toBe(false);
     expect(limiter.consume('client-1', -1)).toBe(false);
@@ -89,14 +133,17 @@ describe('client IP normalization and bounded fixed windows', () => {
 });
 
 function configureProxyTrust(trusted: boolean): void {
-  process.env["TRUST_PROXY_HEADERS"] = String(trusted);
+  process.env['TRUST_PROXY_HEADERS'] = String(trusted);
   loadConfig();
 }
 
 function passwordChangeRequest(forwardedFor: string): Request {
   return new Request('http://localhost/v1/public/account-password/change', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forwarded-for': forwardedFor },
+    headers: {
+      'content-type': 'application/json',
+      'x-forwarded-for': forwardedFor,
+    },
     body: JSON.stringify({
       email: 'rate-limit@example.test',
       current_password: 'OldPass123!',
@@ -108,7 +155,10 @@ function passwordChangeRequest(forwardedFor: string): Request {
 function accountClaimRequest(forwardedFor: string): Request {
   return new Request('http://localhost/v1/public/account-claims/claim', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forwarded-for': forwardedFor },
+    headers: {
+      'content-type': 'application/json',
+      'x-forwarded-for': forwardedFor,
+    },
     body: JSON.stringify({
       display_name: '张三',
       external_id: 'rate-limit-employee',
@@ -127,7 +177,10 @@ function adminRequest(forwardedFor: string): Request {
 function adminLoginRequest(forwardedFor: string): Request {
   return new Request('http://localhost/v1/auth/login', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forwarded-for': forwardedFor },
+    headers: {
+      'content-type': 'application/json',
+      'x-forwarded-for': forwardedFor,
+    },
     body: JSON.stringify({ token: 'invalid-admin-token' }),
   });
 }
@@ -172,17 +225,24 @@ describe('forwarded client IP rate-limit boundaries', () => {
 
   it('does not let forwarded header rotation bypass the account claim limit', async () => {
     const claimIps: string[] = [];
-    const app = new Elysia().use(operationTestPlugin(createPublicAccountClaimRoutes({
-      getConfig: async () => sanitizeAccountClaimConfig({ enabled: true, value: {} }),
-      claimAccount: async (input) => {
-        claimIps.push(input.ip || '');
-        return { status: 'unavailable' };
-      },
-    })));
+    const app = new Elysia().use(
+      operationTestPlugin(
+        createPublicAccountClaimRoutes({
+          getConfig: async () =>
+            sanitizeAccountClaimConfig({ enabled: true, value: {} }),
+          claimAccount: async (input) => {
+            claimIps.push(input.ip || '');
+            return { status: 'unavailable' };
+          },
+        }),
+      ),
+    );
     const statuses: number[] = [];
 
     for (let attempt = 0; attempt < 13; attempt += 1) {
-      const response = await app.handle(accountClaimRequest(`203.0.113.${attempt + 1}`));
+      const response = await app.handle(
+        accountClaimRequest(`203.0.113.${attempt + 1}`),
+      );
       statuses.push(response.status);
     }
 
@@ -194,30 +254,36 @@ describe('forwarded client IP rate-limit boundaries', () => {
     let accountConfigReads = 0;
     let authConfigReads = 0;
     let passwordChanges = 0;
-    const app = new Elysia().use(operationTestPlugin(createPublicAccountPasswordRoutes({
-      getAccountCenterConfig: async () => {
-        accountConfigReads += 1;
-        return sanitizeAccountCenterConfig({
-          enabled: true,
-          value: { security: { password_change: true } },
-        });
-      },
-      getAuthConfig: async () => {
-        authConfigReads += 1;
-        return {
-          password_min_length: 6,
-          password_required_characters: '',
-        };
-      },
-      changePassword: async () => {
-        passwordChanges += 1;
-        return { ok: true };
-      },
-    })));
+    const app = new Elysia().use(
+      operationTestPlugin(
+        createPublicAccountPasswordRoutes({
+          getAccountCenterConfig: async () => {
+            accountConfigReads += 1;
+            return sanitizeAccountCenterConfig({
+              enabled: true,
+              value: { security: { password_change: true } },
+            });
+          },
+          getAuthConfig: async () => {
+            authConfigReads += 1;
+            return {
+              password_min_length: 6,
+              password_required_characters: '',
+            };
+          },
+          changePassword: async () => {
+            passwordChanges += 1;
+            return { ok: true };
+          },
+        }),
+      ),
+    );
     const statuses: number[] = [];
 
     for (let attempt = 0; attempt < 9; attempt += 1) {
-      const response = await app.handle(passwordChangeRequest(`203.0.113.${attempt + 1}`));
+      const response = await app.handle(
+        passwordChangeRequest(`203.0.113.${attempt + 1}`),
+      );
       statuses.push(response.status);
     }
 
@@ -233,15 +299,22 @@ describe('forwarded client IP rate-limit boundaries', () => {
     let acceptedAllCapacityKeys = true;
 
     for (let index = 0; index < 10_000; index += 1) {
-      const response = await app.handle(adminLoginRequest(benchmarkClientIp(index)));
-      acceptedAllCapacityKeys = response.status === 200 && acceptedAllCapacityKeys;
+      const response = await app.handle(
+        adminLoginRequest(benchmarkClientIp(index)),
+      );
+      acceptedAllCapacityKeys =
+        response.status === 200 && acceptedAllCapacityKeys;
     }
 
     expect(acceptedAllCapacityKeys).toBe(true);
-    const overflowResponse = await app.handle(adminLoginRequest(benchmarkClientIp(10_000)));
+    const overflowResponse = await app.handle(
+      adminLoginRequest(benchmarkClientIp(10_000)),
+    );
     expect(overflowResponse.status).toBe(429);
 
-    const hotKeyResponse = await app.handle(adminLoginRequest(benchmarkClientIp(0)));
+    const hotKeyResponse = await app.handle(
+      adminLoginRequest(benchmarkClientIp(0)),
+    );
     expect(hotKeyResponse.status).toBe(200);
   });
 });

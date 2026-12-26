@@ -1,0 +1,48 @@
+import {
+  stripJsCommentsAndStringPayloads,
+  verifySelfContainedZeroEvalBundle,
+  ZeroEvalBundleVerificationError,
+  type VerifiedZeroEvalBundleSummary,
+} from '@supacloud/compiler';
+
+const DYNAMIC_OR_GLOBAL_FUNCTION_PATTERN =
+  /(?:^|[^.\w$])(?:new\s+)?Function\s*\(|\b(?:globalThis|global|window|self)\s*\.\s*Function\s*\(/u;
+const INDIRECT_OR_GLOBAL_EVAL_PATTERN =
+  /(?:\(\s*0\s*,\s*eval\s*\)|\b(?:globalThis|global|window|self)\s*\.\s*eval)\s*\(/u;
+
+/**
+ * Enforces full SupaCloud zero-eval & zero-Elysia invariants on SupAuth Function bundles,
+ * closing the gap in @supacloud/compiler 0.92.2 where bare `Function(...)` (without `new`),
+ * `globalThis.Function(...)`, `(0, eval)(...)`, and `ElysiaAdapter` were not checked by
+ * `sanitizeAndVerifyEdgeBundle`.
+ */
+export function verifySupAuthZeroEvalBundle(
+  code: string,
+  label = 'supacloud-function',
+): VerifiedZeroEvalBundleSummary {
+  const summary = verifySelfContainedZeroEvalBundle(code, {
+    label,
+    disallowEval: true,
+    disallowDynamicImport: true,
+    disallowNativeAddons: true,
+    requireSelfContained: true,
+    disallowElysiaAdapter: true,
+  });
+
+  const executable = stripJsCommentsAndStringPayloads(code);
+  if (DYNAMIC_OR_GLOBAL_FUNCTION_PATTERN.test(executable)) {
+    throw new ZeroEvalBundleVerificationError(
+      'DYNAMIC_FUNCTION_CONSTRUCTOR',
+      label,
+      `Bundle '${label}' retains dynamic 'Function(...)' code generation forbidden under verifyZeroEval`,
+    );
+  }
+  if (INDIRECT_OR_GLOBAL_EVAL_PATTERN.test(executable)) {
+    throw new ZeroEvalBundleVerificationError(
+      'DIRECT_EVAL_CALL',
+      label,
+      `Bundle '${label}' retains indirect or globalThis.eval(...) execution forbidden under verifyZeroEval`,
+    );
+  }
+  return summary;
+}
