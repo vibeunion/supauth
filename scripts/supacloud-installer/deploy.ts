@@ -547,7 +547,7 @@ export function splitSqlStatements(sql: string) {
 export async function runSupacloudMigration(client: SupacloudClient, projectRef: string, name: string, sql: string) {
   const statements = splitSqlStatements(sql);
   for (const statement of statements) {
-    await client.request(`/v1/projects/${projectRef}/database/sql`, {
+    await client.request(`/v1/projects/${projectRef}/database/query`, {
       method: 'POST',
       body: JSON.stringify({
         sql: statement,

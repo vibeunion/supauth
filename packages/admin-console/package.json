@@ -21,7 +21,7 @@
     "@supabase/auth-js": "2.118.0",
     "@supabase/supabase-js": "^2.118.0",
     "@supacloud/app-svelte": "0.15.1",
-    "@supacloud/contracts": "0.19.1",
+    "@supacloud/contracts": "0.20.0",
     "@supacloud/query": "0.12.1",
     "@supauth/shared": "workspace:*",
     "@svadmin/core": "0.95.0",

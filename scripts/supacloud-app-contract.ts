@@ -286,7 +286,7 @@ export function createSupacloudAppManifest(input: {
     ],
     migrations: HOSTED_MIGRATION_CATALOG.map((migration) => ({
       name: migration.name,
-      command: 'SupaCloud Management API POST /v1/projects/{projectRef}/database/sql',
+      command: 'SupaCloud Management API POST /v1/projects/{projectRef}/database/query',
       database_env: 'SUPACLOUD_DATABASE_URL',
     })),
   };
