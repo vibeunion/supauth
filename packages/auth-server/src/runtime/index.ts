@@ -60,14 +60,21 @@ function normalizeBase(base: string) {
 
 function runtimeCandidates(): RuntimeCandidate[] {
   const config = getConfig();
+  const authorityRealm = (config.oauthAuthorizationProjectRef || config.projectRef || '').trim();
+  const realmPrefix = authorityRealm ? `/realms/${encodeURIComponent(authorityRealm)}` : '';
   const candidates: RuntimeCandidate[] = [
-    // Order: direct internal/runtime first, then installed public auth gateway.
-    // Deduped by base+prefix so same-host dev setups only try each unique combination once.
+    // Order: direct internal/runtime (including FerrisKey realm when pointed at :3333) first,
+    // then installed public SupaCloud auth gateway (/auth/v1 & /auth/v1/oauth).
     { base: config.oauthRuntimeInternalUrl, prefix: '' },
+    ...(realmPrefix ? [{ base: config.oauthRuntimeInternalUrl, prefix: realmPrefix }] : []),
     { base: config.oauthRuntimeUrl, prefix: '' },
+    ...(realmPrefix ? [{ base: config.oauthRuntimeUrl, prefix: realmPrefix }] : []),
     { base: config.publicBaseUrl, prefix: '/auth/v1' },
+    { base: config.publicBaseUrl, prefix: '/auth/v1/oauth' },
     { base: config.oauthRuntimeUrl, prefix: '/auth/v1' },
+    { base: config.oauthRuntimeUrl, prefix: '/auth/v1/oauth' },
     { base: config.oauthRuntimeInternalUrl, prefix: '/auth/v1' },
+    { base: config.oauthRuntimeInternalUrl, prefix: '/auth/v1/oauth' },
   ];
 
   const seen = new Set<string>();
@@ -210,8 +217,16 @@ export async function getDiscovery(): Promise<Discovery> {
 export async function getJWKS(): Promise<JWKS> {
   try {
     return (await fetchFirstRuntimeJson('/.well-known/jwks.json', decodeJWKS)).json;
-  } catch (error) {
-    if (error instanceof ApiContractError) throw error;
+  } catch (firstError) {
+    if (firstError instanceof ApiContractError) throw firstError;
+    try {
+      const { json: disc } = await fetchFirstRuntimeJson('/.well-known/openid-configuration', decodeDiscovery);
+      if (disc.jwks_uri) {
+        return await fetchJson(disc.jwks_uri, decodeJWKS);
+      }
+    } catch (discError) {
+      if (discError instanceof ApiContractError) throw discError;
+    }
     throw new Error('JWKS fetch failed');
   }
 }

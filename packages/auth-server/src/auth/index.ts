@@ -45,9 +45,18 @@ const ENV_SSO_AUDIENCES = resolveSsoAudiences({
   clientId: ENV_SSO_CLIENT_ID,
   issuer: ENV_SSO_ISSUER,
 });
+export function resolveDefaultSsoJwksUri(issuer: string): string {
+  const normalized = trimTrailingSlash(issuer);
+  if (!normalized) return '';
+  if (normalized.includes('/realms/')) {
+    return `${normalized}/protocol/openid-connect/certs`;
+  }
+  return `${normalized}/.well-known/jwks.json`;
+}
+
 const ENV_SSO_JWKS_URI =
   runtimeEnv('ADMIN_SSO_JWKS_URI') ||
-  (ENV_SSO_ISSUER ? `${ENV_SSO_ISSUER}/.well-known/jwks.json` : '');
+  resolveDefaultSsoJwksUri(ENV_SSO_ISSUER);
 const ENV_ALLOWED_EMAILS = parseCsv(runtimeEnv('ADMIN_SSO_ALLOWED_EMAILS')).map(
   (email) => email.toLowerCase(),
 );
@@ -402,6 +411,25 @@ export function adminPrincipalFromSession(
   };
 }
 
+const OIDC_MFA_AMR_VALUES = new Set(['mfa', 'otp', 'totp', 'hwk', 'swk']);
+
+export function hasSatisfiedAdminMfa(payload: JWTPayload): boolean {
+  if (payload['aal'] === 'aal2') return true;
+  if (
+    payload['acr'] === 'aal2' ||
+    payload['acr'] === 'urn:oasis:names:tc:SAML:2.0:ac:classes:TimeSyncToken'
+  ) {
+    return true;
+  }
+  if (Array.isArray(payload['amr'])) {
+    const amrEntries: unknown[] = payload['amr'];
+    return amrEntries.some(
+      (entry: unknown) => typeof entry === 'string' && OIDC_MFA_AMR_VALUES.has(entry),
+    );
+  }
+  return false;
+}
+
 export function resolveSsoAdminAccess(
   payload: JWTPayload,
   session: AdminSession,
@@ -411,7 +439,7 @@ export function resolveSsoAdminAccess(
   const email = session.email.toLowerCase();
   if (!allowlist.emails.includes(email))
     return { status: 'forbidden', reason: 'admin_access_forbidden' };
-  if (policy.requireAal2 && payload['aal'] !== 'aal2')
+  if (policy.requireAal2 && !hasSatisfiedAdminMfa(payload))
     return { status: 'forbidden', reason: 'admin_mfa_required' };
   return { status: 'authenticated', session };
 }
@@ -543,11 +571,12 @@ export async function logoutAdminSession(
       'invalid_bearer_token',
       'Bearer token 无效或已过期。',
     );
-  // local 退出依赖 session_id 精确定位当前会话；global 退出由上游按账号撤销全部会话。
-  if (
-    scope === 'local' &&
-    (typeof payload['session_id'] !== 'string' || !payload['session_id'])
-  ) {
+  // local 退出依赖 session_id 或 OIDC sid 精确定位当前会话；global 退出由上游按账号撤销全部会话。
+  const hasSessionIdentifier =
+    (typeof payload['session_id'] === 'string' &&
+      payload['session_id'].length > 0) ||
+    (typeof payload['sid'] === 'string' && payload['sid'].length > 0);
+  if (scope === 'local' && !hasSessionIdentifier) {
     return logoutFailure(
       422,
       'session_id_required',

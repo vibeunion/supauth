@@ -59,8 +59,8 @@
   "devDependencies": {
     "@apidevtools/swagger-parser": "13.1.0",
     "@supabase/supabase-js": "2.118.0",
-    "@supacloud/compiler": "0.106.0",
-    "@supacloud/js": "0.57.1",
+    "@supacloud/compiler": "0.107.1",
+    "@supacloud/js": "0.58.1",
     "@types/bun": "^1.4.4",
     "@types/node": "26.6.6",
     "es-module-lexer": "3.0.4",
@@ -71,7 +71,7 @@
     "playwright": "1.64.1",
     "typescript": "^6.0.3",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
-    "@supacloud/cli": "0.160.0"
+    "@supacloud/cli": "0.161.1"
   },
   "patchedDependencies": {
     "@supabase/auth-js@2.118.0": "patches/@supabase%2Fauth-js@2.118.0.patch",

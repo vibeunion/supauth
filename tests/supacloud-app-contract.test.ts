@@ -23,9 +23,9 @@ describe('SupAuth SupaCloud app contract', () => {
 
     expect(manifest.http_runtime).toBe('supacloud-functions-only');
     expect(manifest.source_of_truth).toBe('supacloud-management-api');
-    expect(manifest.runtime_mode).toBe('gotrue');
+    expect(manifest.runtime_mode).toBe('ferriskey');
     expect(manifest.authority).toEqual({
-      auth_runtime: 'gotrue',
+      auth_runtime: 'ferriskey',
       control_plane: 'supacloud-management-api',
       overlay: 'supaoauth-schema',
     });

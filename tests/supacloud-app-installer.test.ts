@@ -217,8 +217,35 @@ describe('SupaCloud app installer', () => {
           return new Response('{}');
         },
       }),
-    ).rejects.toThrow('RUNTIME_MODE must be "gotrue"');
+    ).rejects.toThrow('RUNTIME_MODE must be "ferriskey"');
     expect(requested).toBe(false);
+  });
+
+  it('auto-normalizes legacy RUNTIME_MODE=gotrue from existing projects to RUNTIME_MODE=ferriskey on reinstall', async () => {
+    const { root, artifactDir } = createFixture();
+    const seenFunctionSecrets: Array<{ name: string; value: string }> = [];
+
+    const result = await installSupacloudApp({
+      root,
+      artifactDir,
+      ...requiredOptions,
+      runtimeMode: 'gotrue',
+      skipMigration: true,
+      skipFunctionDeploy: true,
+      skipDirectVerify: true,
+      fetchImpl: async (input, init) => {
+        if (new URL(String(input)).pathname.endsWith('/functions/supauth/secrets')) {
+          seenFunctionSecrets.push(...decodeSecretEntries(parseJson(String(init?.body))));
+        }
+        return new Response('{}', { status: 200 });
+      },
+    });
+
+    expect(result.ok).toBe(true);
+    expect(seenFunctionSecrets).toContainEqual({
+      name: 'RUNTIME_MODE',
+      value: 'ferriskey',
+    });
   });
 
   it('keeps migration as an explicit install step in dry-run mode', async () => {
@@ -993,7 +1020,7 @@ describe('SupaCloud app installer', () => {
           return new Response('ok', { status: 200 });
         }
 
-        if (url.pathname === '/v1/projects/project_123/database/sql') {
+        if (url.pathname === '/v1/projects/project_123/database/query') {
           const body = parseJsonRecord(String(init?.body));
           expect(body['mode']).toBe('admin');
           expect(body['admin']).toBe(true);
@@ -1091,7 +1118,7 @@ describe('SupaCloud app installer', () => {
       'gateway-routes',
       'direct-function-probe',
     ]);
-    expect(calls[0]).toBe('POST /v1/projects/project_123/database/sql');
+    expect(calls[0]).toBe('POST /v1/projects/project_123/database/query');
     expect(calls).toContain(`VERIFY ${requiredOptions.databaseUrl}`);
     expect(calls).toContain(`VERIFY_ADMIN_SSO ${requiredOptions.databaseUrl}`);
     expect(calls).toContain(
@@ -1104,7 +1131,7 @@ describe('SupaCloud app installer', () => {
       'GET /functions/v1/supauth/api/v1/health',
     ]);
     expect(
-      calls.indexOf('POST /v1/projects/project_123/database/sql'),
+      calls.indexOf('POST /v1/projects/project_123/database/query'),
     ).toBeLessThan(calls.indexOf(`VERIFY ${requiredOptions.databaseUrl}`));
     expect(calls.indexOf(`VERIFY ${requiredOptions.databaseUrl}`)).toBeLessThan(
       calls.indexOf(`VERIFY_ADMIN_SSO ${requiredOptions.databaseUrl}`),
@@ -1119,7 +1146,7 @@ describe('SupaCloud app installer', () => {
     ).toBeLessThan(calls.indexOf('POST /v1/projects/project_123/secrets'));
     expect(calls).toEqual(
       expect.arrayContaining([
-        'POST /v1/projects/project_123/database/sql',
+        'POST /v1/projects/project_123/database/query',
         `VERIFY ${requiredOptions.databaseUrl}`,
         `VERIFY_ADMIN_SSO ${requiredOptions.databaseUrl}`,
         'POST /v1/projects/project_123/functions/supauth/secrets',
@@ -1695,7 +1722,7 @@ describe('SupaCloud app installer', () => {
       skipDirectVerify: true,
       fetchImpl: async (input, init) => {
         const url = new URL(String(input));
-        if (url.pathname === '/v1/projects/project_123/database/sql') {
+        if (url.pathname === '/v1/projects/project_123/database/query') {
           const requestBody = parseJsonRecord(String(init?.body));
           submittedStatements.push(requireString(requestBody['sql']));
         }
@@ -1741,9 +1768,9 @@ describe('SupaCloud app installer', () => {
     });
 
     expect(result.ok).toBe(true);
-    expect(calls).toContain('POST /v1/projects/project_123/database/sql');
+    expect(calls).toContain('POST /v1/projects/project_123/database/query');
     expect(calls).not.toContain(
-      'POST /v1/projects/central_idp_project/database/sql',
+      'POST /v1/projects/central_idp_project/database/query',
     );
   });
 
@@ -2898,7 +2925,7 @@ describe('SupacloudClient rate-limit resilience', () => {
       noSleep,
     );
 
-    const response = await client.request('/v1/projects/p/database/sql', {
+    const response = await client.request('/v1/projects/p/database/query', {
       method: 'POST',
       body: '{}',
     });

@@ -20,7 +20,7 @@ const expectedSharedEntry = realpathSync(
 const expectedEntries = new Set([expectedEntry, expectedSharedEntry]);
 const transpiler = new Transpiler({ loader: 'js', target: 'browser' });
 
-// 来自已核验的 npm 0.19.1 发布包；升级必须重新审核发布物和依赖边界。
+// Verified against the published @supacloud/contracts@0.20.0 npm artifact; upgrades require re-auditing published artifacts and dependency boundaries.
 const artifactHashes = {
   'dist/client.mjs':
     'dc1184f753706c3003a54bed1e850ad7f13c479d4691d33776d80ad730510c8a',
@@ -279,7 +279,7 @@ const label = "import '@supacloud/app'";
     ).toEqual([]);
   });
 
-  test('resolves the reviewed 0.19.1 export and exact published artifacts', () => {
+  test('resolves the reviewed 0.20.0 export and exact published artifacts', () => {
     const manifest: unknown = JSON.parse(
       readFileSync(join(packageDirectory, 'package.json'), 'utf8'),
     );
@@ -293,17 +293,20 @@ const label = "import '@supacloud/app'";
       throw new Error('Invalid installed @supacloud/contracts manifest');
     }
     expect(manifest.name).toBe('@supacloud/contracts');
-    expect(manifest.version).toBe('0.19.1');
+    expect(manifest.version).toBe('0.20.0');
     expect(manifest.exports).toEqual({
       '.': {
+        aot: './dist/index.aot.ts',
         import: { types: './dist/index.d.mts', default: './dist/index.mjs' },
         require: { types: './dist/index.d.cts', default: './dist/index.cjs' },
       },
       './client': {
+        aot: './dist/client.aot.ts',
         import: { types: './dist/client.d.mts', default: './dist/client.mjs' },
         require: { types: './dist/client.d.cts', default: './dist/client.cjs' },
       },
       './browser': {
+        aot: './dist/browser.aot.ts',
         import: {
           types: './dist/browser.d.mts',
           default: './dist/browser.mjs',

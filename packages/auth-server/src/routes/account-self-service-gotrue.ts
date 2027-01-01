@@ -216,7 +216,7 @@ export async function getAccountWithGoTrue(
     runtimeBaseUrls?: string[];
   } = {},
 ): Promise<AccountResult> {
-  const result = await fetchGoTrueJsonWithUserToken(definedFields({
+  const primary = await fetchGoTrueJsonWithUserToken(definedFields({
     accessToken,
     routePath: '/user',
     init: { method: 'GET' },
@@ -225,8 +225,22 @@ export async function getAccountWithGoTrue(
     fetchImpl: options.fetchImpl,
     runtimeBaseUrls: options.runtimeBaseUrls,
   }));
-  if (!result.ok) return result;
-  return { ok: true, user: sanitizeUser(result.data) };
+  if (primary.ok) {
+    return { ok: true, user: sanitizeUser(primary.data) };
+  }
+  if (primary.status !== 404) return primary;
+
+  const oidcResult = await fetchGoTrueJsonWithUserToken(definedFields({
+    accessToken,
+    routePath: '/oauth/userinfo',
+    init: { method: 'GET' },
+    failureCode: 'account_lookup_failed',
+    fallbackMessage: 'Account lookup failed.',
+    fetchImpl: options.fetchImpl,
+    runtimeBaseUrls: options.runtimeBaseUrls,
+  }));
+  if (!oidcResult.ok) return oidcResult;
+  return { ok: true, user: sanitizeUser(oidcResult.data) };
 }
 
 export async function updateAccountProfileWithGoTrue(

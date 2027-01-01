@@ -46,7 +46,7 @@ describe('Shared types', () => {
 
   it('requires capability verification timestamps in the shared API contract', () => {
     const response: CapabilitiesResponse = {
-      runtime_mode: 'gotrue',
+      runtime_mode: 'ferriskey',
       capabilities: {
         example: {
           available: false,

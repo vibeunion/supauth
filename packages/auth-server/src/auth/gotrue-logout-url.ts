@@ -19,15 +19,22 @@ export function buildGoTrueLogoutUrl(baseUrl: string): string {
   parsed.search = '';
   parsed.hash = '';
   const pathname = trimTrailingSlash(parsed.pathname);
-  parsed.pathname = pathname.endsWith('/auth/v1/logout') || pathname.endsWith('/logout')
-    ? pathname
-    : pathname.endsWith('/auth/v1') ? `${pathname}/logout` : `${pathname}/auth/v1/logout`;
+  if (pathname.endsWith('/protocol/openid-connect/logout') || pathname.endsWith('/auth/v1/oauth/logout') || pathname.endsWith('/auth/v1/logout') || pathname.endsWith('/logout')) {
+    parsed.pathname = pathname;
+  } else if (/\/realms\/[^/]+$/.test(pathname)) {
+    parsed.pathname = `${pathname}/protocol/openid-connect/logout`;
+  } else if (pathname.endsWith('/auth/v1/oauth') || pathname.endsWith('/auth/v1')) {
+    parsed.pathname = `${pathname}/logout`;
+  } else {
+    parsed.pathname = `${pathname}/auth/v1/logout`;
+  }
   return parsed.toString();
 }
 
 export function resolveGoTrueLogoutUrl(env?: GoTrueEnvironment): string {
   const read = (name: string) => env ? env[name] : runtimeEnv(name);
-  const baseUrl = read('GOTRUE_LOGOUT_URL')
+  const baseUrl = read('OIDC_LOGOUT_URL')
+    || read('GOTRUE_LOGOUT_URL')
     || read('OAUTH_RUNTIME_URL')
     || read('SUPACLOUD_RUNTIME_URL')
     || read('SUPABASE_URL')

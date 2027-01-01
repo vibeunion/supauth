@@ -99,7 +99,7 @@ describe('Supabase runtime compatibility', () => {
     expect(res.ok).toBe(true);
 
     const body = requireRecord(await res.json());
-    expect(body['runtime_mode']).toBe('gotrue');
+    expect(body['runtime_mode']).toBe('ferriskey');
   });
 
   supabaseJsIt('supabase-js can initialize and read current session', async () => {

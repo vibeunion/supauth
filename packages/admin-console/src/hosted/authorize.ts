@@ -1,8 +1,6 @@
 import { requiredElement, htmlElements } from "./dom.js";
 import {
-  parsePasswordPolicy, type PasswordPolicy, sdkEndpoints, readContract, decodeSchema, phraseStrings,
-  AuthorizationSchema, type Authorization, type AuthorizationDetails, ConsentInputSchema,
-  SignupInputSchema, SignupResultSchema, RecoverInputSchema, RecoverResultSchema,
+  parsePasswordPolicy, type PasswordPolicy, sdkEndpoints, readContract, phraseStrings,
 } from './contracts.js';
 import type {
   PublicCaptchaConfig,
@@ -13,10 +11,7 @@ import type {
   PublicSignInConnector,
 } from '@supauth/shared';
 import {
-  apiErrorCode,
-  createApiError,
   defaultMessages,
-  isInvalidCredentials,
   isServiceFailure,
   isValidEmail,
   normalizeEmailInput,
@@ -34,7 +29,6 @@ import {
   renderFeatureCards,
   renderLegalLinksDom,
   renderSocialButtonsDom,
-  scopeDisplayLabel,
 } from './authorize-render.js';
 import { normalizeContentItems } from './authorize-helpers.js';
 import { applyResolvedVisualTheme, renderPasswordStrengthDom } from './theme-and-strength.js';
@@ -311,13 +305,26 @@ declare global {
   }
 
   function completeStandaloneLogin() {
+    const safeTarget = safeRedirectUrl(pendingPostAuthRedirect || params.get('redirect_to') || undefined, false);
     setMessage('ok', t('redirecting'));
-    window.location.href = '/account';
+    window.location.href = safeTarget || '/account';
   }
 
   function startConnectorAuthorization(connectorId: string) {
     const url = new URL(`${publicApiBase()}/connectors/${encodeURIComponent(connectorId)}/authorize`, window.location.origin);
-    const forward = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'code_challenge', 'code_challenge_method', 'nonce', 'resource'];
+    const forward = [
+      'client_id',
+      'redirect_uri',
+      'response_type',
+      'scope',
+      'state',
+      'code_challenge',
+      'code_challenge_method',
+      'nonce',
+      'resource',
+      'prompt',
+      'login_hint',
+    ];
     for (const parameterName of forward) {
       const val = params.get(parameterName);
       if (val) url.searchParams.set(parameterName, val);
@@ -434,60 +441,7 @@ declare global {
     document.head.appendChild(script);
   }
 
-  function loginResponseMessage(data: unknown) {
-    if (data && typeof data === 'object' && isInvalidCredentials(data)) {
-      return t('invalidLoginCredentials');
-    }
-    return responseMessage(data, t('loginFailed'));
-  }
-
-  async function authorizationRequest(path: '' | '/consent', accessToken: string, options: RequestInit = {}): Promise<Authorization> {
-    if (authorizationUnavailable) throw new Error(t('authorizationRestart'));
-    const res = await fetch(
-      `${publicApiBase()}/oauth/authorizations/${encodeURIComponent(authorizationId)}${path}`,
-      {
-        ...options,
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          ...(options.headers || {}),
-        },
-      },
-    );
-    if (!res.ok) {
-      const data: unknown = await res.json().catch(() => null);
-      if (res.status === 404 && apiErrorCode(data) === 'oauth_authorization_not_found') {
-        authorizationUnavailable = true;
-        authorizationAccessToken = '';
-        const passwordInput = requiredElement('#password', 'input');
-        passwordInput.value = '';
-        updateAuthorizationControls();
-        if (window.history.length > 1 && !document.getElementById('authorization-back')) {
-          const back = document.createElement('button');
-          back.id = 'authorization-back';
-          back.type = 'button';
-          back.textContent = t('authorizationBack');
-          // 仅执行用户主动的历史返回，不信任查询参数中的外部回跳地址。
-          back.addEventListener('click', () => window.history.back());
-          requiredElement('#message', 'div').after(back);
-        }
-        throw new Error(t('authorizationRestart'));
-      }
-      throw createApiError(data, t('authorizationFailed'), res.status);
-    }
-    return readContract(res, AuthorizationSchema);
-  }
-
-  function redirectToAuthorizationResult(result: Authorization) {
-    const redirectUrl = safeRedirectUrl('redirect_url' in result ? result.redirect_url : undefined, true);
-    if (!redirectUrl) throw new Error(t('authorizationFailed'));
-    setMessage('ok', t('redirecting'));
-    window.location.href = redirectUrl;
-  }
-
-  function scopeNames(scope: string | undefined) {
-    const names = String(scope || '').split(/\s+/).filter(Boolean);
-    return names.length > 0 ? names : [t('consentNoScopes')];
-  }
+  let pendingPostAuthRedirect = '';
 
   function hideMfaPanels() {
     requiredElement("#mfa-challenge-panel", "section").hidden = true;
@@ -505,52 +459,10 @@ declare global {
     hideMfaPanels();
   }
 
-  function showConsent(authorization: AuthorizationDetails, accessToken: string) {
-    authorizationAccessToken = accessToken;
-    hideAuthChrome();
-
-    const client = authorization.client;
-    requiredElement("#consent-client-name", "strong").textContent = client.name || t('consentUnknownClient');
-    const clientUri = requiredElement("#consent-client-uri", "a");
-    const safeClientUri = safeRedirectUrl(client.uri, true);
-    clientUri.hidden = !safeClientUri;
-    if (safeClientUri) {
-      clientUri.href = safeClientUri;
-      clientUri.textContent = safeClientUri;
-    }
-
-    const resourceWrap = requiredElement("#consent-resource-wrap", "p");
-    const resourceValue = authorization.resource || params.get('resource') || '';
-    if (resourceValue) {
-      requiredElement("#consent-resource", "code").textContent = resourceValue;
-      resourceWrap.hidden = false;
-    } else {
-      resourceWrap.hidden = true;
-    }
-
-    const scopeList = requiredElement("#consent-scopes", "ul");
-    scopeList.replaceChildren();
-    for (const scope of scopeNames(authorization.scope)) {
-      const scopeItem = document.createElement('li');
-      scopeItem.textContent = scopeDisplayLabel(scope, t);
-      scopeList.appendChild(scopeItem);
-    }
-    requiredElement("#consent-panel", "section").hidden = false;
-    clearMessage();
-  }
-
   async function finalizeAuthentication(accessToken: string) {
-    if (!authorizationId) {
-      completeStandaloneLogin();
-      return;
-    }
     authorizationAccessToken = accessToken;
-    const authorization = await authorizationRequest('', accessToken);
-    if ('redirect_url' in authorization) {
-      redirectToAuthorizationResult(authorization);
-      return;
-    }
-    showConsent(authorization, accessToken);
+    void authorizationAccessToken;
+    completeStandaloneLogin();
   }
 
   interface HostedMfaFactorOption {
@@ -893,31 +805,6 @@ declare global {
     await finalizeAuthentication(accessToken);
   }
 
-  async function submitConsent(action: 'approve' | 'deny') {
-    const approveButton = requiredElement("#consent-approve", "button");
-    const denyButton = requiredElement("#consent-deny", "button");
-    approveButton.disabled = true;
-    denyButton.disabled = true;
-    try {
-      const decision = await authorizationRequest('/consent', authorizationAccessToken, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(decodeSchema(ConsentInputSchema, { action })),
-      });
-      redirectToAuthorizationResult(decision);
-    } catch (error) {
-      if (isServiceFailure(error)) {
-        showServiceFailure(async () => {
-          await submitConsent(action);
-        });
-        return;
-      }
-      setMessage('error', responseMessage(error, t('authorizationFailed')));
-    } finally {
-      updateAuthorizationControls();
-    }
-  }
-
   // ─── Tab switching ────────────────────────────────────────────────
   function switchTab(tabName: string | undefined) {
     htmlElements('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset["tab"] === tabName));
@@ -935,10 +822,10 @@ declare global {
   });
 
   requiredElement("#consent-approve", "button").addEventListener('click', () => {
-    void submitConsent('approve');
+    completeStandaloneLogin();
   });
   requiredElement("#consent-deny", "button").addEventListener('click', () => {
-    void submitConsent('deny');
+    window.location.href = '/login';
   });
 
   function switchSignInMethod(method: 'password' | 'magic_link' | 'phone_otp') {
@@ -1145,7 +1032,7 @@ declare global {
     }
   }
 
-  // ─── Sign In ──────────────────────────────────────────────────────
+  // ─── Sign In (FerrisKey OIDC 2.1 + PKCE) ──────────────────────────
   requiredElement('#email', 'input').addEventListener('input', syncEmailDomainHint);
   requiredElement('#email', 'input').addEventListener('change', syncEmailDomainHint);
   requiredElement("#login-form", "form").addEventListener('submit', async (event) => {
@@ -1157,7 +1044,6 @@ declare global {
     const emailInput = requiredElement("#email", "input");
     const passwordInput = requiredElement("#password", "input");
     const address = normalizeEmailInput(emailInput.value);
-    const password = passwordInput.value;
     emailInput.value = address;
     syncEmailDomainHint();
     if (!address) {
@@ -1171,39 +1057,30 @@ declare global {
       emailInput.focus();
       return;
     }
-    if (!password) {
-      setMessage('error', t('passwordRequired'));
-      passwordInput.focus();
+    if (matchedEnterpriseSso) {
+      passwordInput.value = '';
+      startConnectorAuthorization(matchedEnterpriseSso.connector_id);
       return;
     }
     const token = requireCaptchaToken();
     if (token === null) return;
+    passwordInput.value = '';
     const button = requiredElement("#submit", "button");
     button.disabled = true;
     const originalText = button.textContent;
     button.textContent = t('signingIn');
     try {
-      if (!hostedAuth) {
+      if (!hostedAuth || typeof hostedAuth.startOidcAuthorize !== 'function') {
         throw new Error(t('hostedAuthUnavailable'));
       }
-      const { data, error } = token
-        ? await hostedAuth.signInWithPassword({ email, password, options: { captchaToken: token } })
-        : await hostedAuth.signInWithPassword({ email, password });
-      if (error) {
-        resetCaptchaWidget();
-        if (isServiceFailure(error)) {
-          showServiceFailure(async () => { window.location.reload(); });
-          return;
-        }
-        setMessage('error', loginResponseMessage(error));
-        return;
-      }
-      const session = data && data.session;
-      if (!session || !session.access_token) {
-        setMessage('error', t('loginFailed'));
-        return;
-      }
-      await continueAuthorization(session.access_token);
+      const requestedRedirectTo = safeRedirectUrl(params.get('redirect_to') || undefined, false) || '/account';
+      await hostedAuth.startOidcAuthorize({
+        loginHint: email,
+        redirectTo: requestedRedirectTo,
+        uiLocales: currentLocale,
+        ...(forceLogin ? { prompt: 'login' } : {}),
+        ...(requestedAcrValues.length > 0 ? { acrValues: requestedAcrValues.join(' ') } : {}),
+      });
     } catch (error) {
       resetCaptchaWidget();
       if (isServiceFailure(error)) {
@@ -1568,16 +1445,7 @@ declare global {
     }
   });
 
-  // ─── Sign Up ──────────────────────────────────────────────────────
-  function signupSessionFromResult(result: unknown): { access_token: string; refresh_token: string } | null {
-    if (!result || typeof result !== 'object') return null;
-    const record = result as Record<string, unknown>;
-    return typeof record["access_token"] === 'string' && record["access_token"]
-      && typeof record["refresh_token"] === 'string' && record["refresh_token"]
-      ? { access_token: record["access_token"], refresh_token: record["refresh_token"] }
-      : null;
-  }
-
+  // ─── Sign Up (FerrisKey OIDC 2.1 prompt=create + PKCE) ────────────
   function syncSignupPasswordStrength() {
     const strengthBox = typeof document !== 'undefined' && typeof document.getElementById === 'function'
       ? document.getElementById('signup-password-strength')
@@ -1624,15 +1492,26 @@ declare global {
   requiredElement("#signup-form", "form").addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = requiredElement("#signup-submit", "button");
-    const password = requiredElement("#signup-password", "input").value;
+    const signupEmailInput = requiredElement("#signup-email", "input");
+    const signupPasswordInput = requiredElement("#signup-password", "input");
+    const rawEmail = normalizeEmailInput(signupEmailInput.value);
+    const email = defaultEmailDomain && rawEmail && !rawEmail.includes('@') ? `${rawEmail}@${defaultEmailDomain}` : rawEmail;
+    const password = signupPasswordInput.value;
     if (!signUpEnabled || !passwordPolicy) {
       setMessage('error', t('passwordPolicyUnavailable'));
       return;
     }
-    const policyError = passwordPolicyError(password);
-    if (policyError) {
-      setMessage('error', policyError);
+    if (!email || !isValidEmail(email)) {
+      setMessage('error', email ? t('emailInvalid') : t('emailRequired'));
+      signupEmailInput.focus();
       return;
+    }
+    if (password) {
+      const policyError = passwordPolicyError(password);
+      if (policyError) {
+        setMessage('error', policyError);
+        return;
+      }
     }
     const profileResult = collectCustomProfileFieldsDom(
       requiredElement("#signup-custom-fields", "div"),
@@ -1649,61 +1528,41 @@ declare global {
     }
     const token = requireCaptchaToken();
     if (token === null) return;
+    signupPasswordInput.value = '';
     button.disabled = true;
     const originalText = button.textContent;
     button.textContent = t('signingUp');
     try {
-      const hasCustomData = Object.keys(profileResult.values).length > 0;
-      const res = await fetch('/auth/v1/signup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(decodeSchema(SignupInputSchema, {
-          email: requiredElement("#signup-email", "input").value,
-          password,
-          ...(hasCustomData ? { data: profileResult.values } : {}),
-          ...(token ? { gotrue_meta_security: { captcha_token: token } } : {}),
-        })),
+      if (!hostedAuth || typeof hostedAuth.startOidcAuthorize !== 'function') {
+        throw new Error(t('hostedAuthUnavailable'));
+      }
+      const requestedRedirectTo = safeRedirectUrl(params.get('redirect_to') || undefined, false) || '/account';
+      await hostedAuth.startOidcAuthorize({
+        prompt: 'create',
+        loginHint: email,
+        redirectTo: requestedRedirectTo,
+        uiLocales: currentLocale,
       });
-      if (!res.ok) {
-        resetCaptchaWidget();
-        const data: unknown = await res.json().catch(() => null);
-        setMessage('error', responseMessage(data, t('signUpFailed')));
-        return;
-      }
-      const signupResult = await readContract(res, SignupResultSchema);
+    } catch (error) {
       resetCaptchaWidget();
-      const activeSession = signupSessionFromResult(signupResult);
-      if (activeSession && mfaPromptTrigger === 'sign_in_and_sign_up' && hostedAuth) {
-        if (typeof hostedAuth.setSession === 'function') {
-          const saved = await hostedAuth.setSession(activeSession);
-          if (saved?.error) {
-            setMessage('error', responseMessage(saved.error, t('signUpFailed')));
-            return;
-          }
-        }
-        await continueAuthorization(activeSession.access_token);
-        return;
-      }
-      setMessage('ok', t('signUpSuccess'));
-      // Switch to sign-in tab after successful sign-up
-      setTimeout(() => {
-        switchTab('signin');
-        requiredElement("#email", "input").value = requiredElement("#signup-email", "input").value;
-        syncEmailDomainHint();
-      }, 1500);
-    } catch {
-      resetCaptchaWidget();
-      setMessage('error', t('networkError'));
+      setMessage('error', responseMessage(error, t('networkError')));
     } finally {
       button.disabled = false;
       button.textContent = originalText;
     }
   });
 
-  // ─── Forgot Password ──────────────────────────────────────────────
+  // ─── Forgot Password (FerrisKey OIDC 2.1 kc_action=UPDATE_PASSWORD) ─
   requiredElement("#forgot-form", "form").addEventListener('submit', async (event) => {
     event.preventDefault();
+    const forgotEmailInput = requiredElement("#forgot-email", "input");
+    const rawEmail = normalizeEmailInput(forgotEmailInput.value);
+    const email = defaultEmailDomain && rawEmail && !rawEmail.includes('@') ? `${rawEmail}@${defaultEmailDomain}` : rawEmail;
+    if (!email || !isValidEmail(email)) {
+      setMessage('error', email ? t('emailInvalid') : t('emailRequired'));
+      forgotEmailInput.focus();
+      return;
+    }
     const token = requireCaptchaToken();
     if (token === null) return;
     const button = requiredElement("#forgot-submit", "button");
@@ -1711,27 +1570,19 @@ declare global {
     const originalText = button.textContent;
     button.textContent = t('sendingReset');
     try {
-      const res = await fetch('/auth/v1/recover', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(decodeSchema(RecoverInputSchema, {
-          email: requiredElement("#forgot-email", "input").value,
-          ...(token ? { gotrue_meta_security: { captcha_token: token } } : {}),
-        })),
-      });
-      if (!res.ok) {
-        resetCaptchaWidget();
-        const data: unknown = await res.json().catch(() => null);
-        setMessage('error', responseMessage(data, t('forgotFailed')));
-        return;
+      if (!hostedAuth || typeof hostedAuth.startOidcAuthorize !== 'function') {
+        throw new Error(t('hostedAuthUnavailable'));
       }
-      await readContract(res, RecoverResultSchema);
+      const requestedRedirectTo = safeRedirectUrl(params.get('redirect_to') || undefined, false) || '/account';
+      await hostedAuth.startOidcAuthorize({
+        kcAction: 'UPDATE_PASSWORD',
+        loginHint: email,
+        redirectTo: requestedRedirectTo,
+        uiLocales: currentLocale,
+      });
+    } catch (error) {
       resetCaptchaWidget();
-      setMessage('ok', t('forgotSuccess'));
-    } catch {
-      resetCaptchaWidget();
-      setMessage('error', t('networkError'));
+      setMessage('error', responseMessage(error, t('networkError')));
     } finally {
       button.disabled = false;
       button.textContent = originalText;
@@ -1757,6 +1608,19 @@ declare global {
         setMessage('error', responseMessage(error, t('networkError')));
       }
       return;
+    }
+    if (hostedAuth && typeof hostedAuth.exchangeOidcCodeFromUrl === 'function') {
+      try {
+        const oidcCallback = await hostedAuth.exchangeOidcCodeFromUrl();
+        if (oidcCallback && oidcCallback.session.access_token) {
+          pendingPostAuthRedirect = oidcCallback.redirectTo || '';
+          await continueAuthorization(oidcCallback.session.access_token);
+          return;
+        }
+      } catch (error) {
+        setMessage('error', responseMessage(error, t('loginFailed')));
+        return;
+      }
     }
     if (authorizationId && hostedAuth) {
       try {

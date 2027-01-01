@@ -1,8 +1,7 @@
-// Public self-service password change flow.
-// The browser never receives or sends service-role credentials: the route first
-// verifies the current password through GoTrue password grant, then updates the
-// password with the returned user access token.
-
+// Public self-service password change flow (FerrisKey OIDC 2.1 + SupaCloud Management API).
+// Authenticates the caller via an active FerrisKey OIDC Bearer token (/oauth/userinfo),
+// verifies the authenticated account email matches the request, and updates the password
+// through SupaCloudAdapter.updateUser without legacy GoTrue ROPC grants.
 
 import { readUpstreamObject } from '../utils/upstream-contract.js';
 import { ApiContractError } from '../utils/api-contract.js';
@@ -19,13 +18,13 @@ import {
 } from '../utils/password-policy.js';
 import { BoundedFixedWindowLimiter, resolveClientIp } from '../utils/rate-limit.js';
 import {
-  isInvalidCredentialsResponse,
   isWeakPasswordResponse,
   preferredUpstreamNetworkFailure,
   upstreamNetworkFailure,
   upstreamResponseFailure,
   type PublicUpstreamFailure,
 } from '../utils/upstream-failure.js';
+import { bearerToken } from './account-self-service-config.js';
 import {
   readAccountCenterConfig,
   type AccountCenterConfig,
@@ -37,10 +36,15 @@ const PASSWORD_CHANGE_LIMIT_MAX = 8;
 const attempts = new BoundedFixedWindowLimiter({ windowMs: PASSWORD_CHANGE_LIMIT_WINDOW_MS });
 const adapter = getSupaCloudAdapter();
 
-interface PasswordChangeInput {
+export interface PasswordChangeInput {
   email: string;
-  currentPassword: string;
+  currentPassword?: string | undefined;
   newPassword: string;
+}
+
+export interface PasswordChangeContext {
+  accessToken?: string | null | undefined;
+  headers?: Record<string, string | undefined> | undefined;
 }
 
 interface PasswordChangeSuccess {
@@ -50,36 +54,22 @@ interface PasswordChangeSuccess {
 
 type PasswordChangeFailure = PublicUpstreamFailure;
 
-type PasswordChangeResult = PasswordChangeSuccess | PasswordChangeFailure;
+export type PasswordChangeResult = PasswordChangeSuccess | PasswordChangeFailure;
 
 interface RuntimeRequestOptions {
   bases: string[];
   fetchImpl: typeof fetch;
 }
 
-interface RuntimeResponseSuccess {
-  ok: true;
-  response: Response;
-  base: string;
-}
-
-type RuntimeResponseResult = RuntimeResponseSuccess | PasswordChangeFailure;
-
-interface PasswordGrantSuccess {
-  ok: true;
-  accessToken: string;
-  tokenPayload: Record<string, unknown> | null;
-  base: string;
-}
-
-interface PasswordUpdateSuccess {
-  ok: true;
-  payload: Record<string, unknown> | null;
-}
-
 interface RuntimeJsonSuccess {
   ok: true;
   payload: Record<string, unknown> | null;
+}
+
+interface VerifiedOidcAccount {
+  ok: true;
+  userId: string;
+  email: string;
 }
 
 function requestIp(headers: Record<string, string | undefined>): string {
@@ -132,12 +122,12 @@ function parsePasswordChangeInput(body: unknown): PasswordChangeInput | Password
   const newPassword = readString(data["new_password"] || data["newPassword"]);
   const confirmPassword = readString(data["confirm_password"] || data["confirmPassword"]);
 
-  if (!email || !currentPassword || !newPassword) {
+  if (!email || !newPassword) {
     return {
       ok: false,
       status: 400,
       code: 'invalid_request',
-      message: 'Email, current password, and new password are required.',
+      message: 'Email and new password are required.',
     };
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
@@ -156,7 +146,7 @@ function parsePasswordChangeInput(body: unknown): PasswordChangeInput | Password
       message: 'New password confirmation does not match.',
     };
   }
-  if (currentPassword === newPassword) {
+  if (currentPassword && currentPassword === newPassword) {
     return {
       ok: false,
       status: 400,
@@ -165,7 +155,11 @@ function parsePasswordChangeInput(body: unknown): PasswordChangeInput | Password
     };
   }
 
-  return { email, currentPassword, newPassword };
+  return {
+    email,
+    ...(currentPassword ? { currentPassword } : {}),
+    newPassword,
+  };
 }
 
 function passwordPolicyFailure(
@@ -180,20 +174,25 @@ function isPasswordChangeFailure(value: PasswordChangeInput | PasswordChangeFail
   return 'ok' in value && value.ok === false;
 }
 
-function buildGoTrueApiUrl(baseUrl: string, path: string) {
+function buildAuthRuntimeUrl(baseUrl: string, path: string) {
   const base = new URL(baseUrl);
   base.pathname = base.pathname.replace(/\/+$/, '');
-  if (!base.pathname.endsWith('/auth/v1')) {
-    base.pathname = `${base.pathname}/auth/v1`.replace(/\/+/g, '/');
-  }
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  base.pathname = `${base.pathname}${normalizedPath}`.replace(/\/+/g, '/');
+  if (base.pathname.includes('/realms/')) {
+    const oidcPath = normalizedPath === '/oauth/userinfo' ? '/protocol/openid-connect/userinfo' : normalizedPath;
+    base.pathname = `${base.pathname}${oidcPath}`.replace(/\/+/g, '/');
+  } else {
+    if (!base.pathname.endsWith('/auth/v1')) {
+      base.pathname = `${base.pathname}/auth/v1`.replace(/\/+/g, '/');
+    }
+    base.pathname = `${base.pathname}${normalizedPath}`.replace(/\/+/g, '/');
+  }
   base.search = '';
   base.hash = '';
   return base.toString();
 }
 
-function goTrueBaseCandidates(runtimeBaseUrls?: string[]) {
+function runtimeBaseCandidates(runtimeBaseUrls?: string[]) {
   if (runtimeBaseUrls?.length) return runtimeBaseUrls;
   const config = getConfig();
   const values = [config.publicBaseUrl, config.oauthRuntimeInternalUrl, config.oauthRuntimeUrl].filter(Boolean);
@@ -215,22 +214,10 @@ async function readRuntimeJson(
     return { ok: true, payload: await readJson(response) };
   } catch (error) {
     if (error instanceof ApiContractError) {
-      // 非成功状态仍按 HTTP 分类；畸形错误页不能升级为可信业务数据。
       return response.ok ? invalidRuntimeResponse() : { ok: true, payload: null };
     }
     return upstreamNetworkFailure(error);
   }
-}
-
-function userIdFromTokenPayload(payload: Record<string, unknown> | null): string | undefined {
-  if (!payload) return undefined;
-  const user = payload["user"];
-  if (isRecord(user) && typeof user["id"] === 'string') return user["id"];
-  return undefined;
-}
-
-function invalidCurrentPassword(): PasswordChangeFailure {
-  return passwordChangeFailure(400, 'invalid_current_password', 'Current password is incorrect.');
 }
 
 function weakPassword(): PasswordChangeFailure {
@@ -241,6 +228,14 @@ function invalidRuntimeResponse(): PasswordChangeFailure {
   return passwordChangeFailure(502, 'invalid_upstream_response', 'Authentication runtime returned an invalid response.');
 }
 
+function missingBearerFailure(): PasswordChangeFailure {
+  return passwordChangeFailure(
+    401,
+    'oidc_bearer_required',
+    'An active FerrisKey OIDC Bearer token is required to change the account password.',
+  );
+}
+
 async function auditPasswordChange(userId: string | undefined, email: string) {
   await auditRepo.logAudit({
     eventType: 'my_account.password.changed',
@@ -248,112 +243,146 @@ async function auditPasswordChange(userId: string | undefined, email: string) {
     actorType: 'user',
     resourceType: 'user',
     resourceId: userId || email,
-    details: { method: 'password' },
+    details: { method: 'oidc_session' },
   });
 }
 
-async function firstRuntimeResponse(
+function extractVerifiedIdentity(payload: Record<string, unknown> | null): { userId: string; email: string } | null {
+  if (!payload) return null;
+  const userRecord = isRecord(payload["user"]) ? payload["user"] : payload;
+  const rawId = userRecord["sub"] ?? userRecord["id"];
+  const userId = typeof rawId === 'string' ? rawId.trim() : '';
+  const email = normalizeEmail(userRecord["email"]);
+  if (!userId || !email) return null;
+  return { userId, email };
+}
+
+async function verifyOidcBearerAccount(
+  accessToken: string,
   options: RuntimeRequestOptions,
-  request: (base: string) => Promise<Response>,
-): Promise<RuntimeResponseResult> {
-  let lastFailure: PasswordChangeFailure | null = null;
+): Promise<VerifiedOidcAccount | PasswordChangeFailure> {
+  let lastNetworkFailure: PasswordChangeFailure | null = null;
+
   for (const base of options.bases) {
-    try {
-      return { ok: true, response: await request(base), base };
-    } catch (error) {
-      lastFailure = preferredUpstreamNetworkFailure(lastFailure, error);
+    const candidatePaths = base.includes('/realms/')
+      ? ['/oauth/userinfo']
+      : ['/oauth/userinfo', '/user'];
+
+    for (const [pathIndex, candidatePath] of candidatePaths.entries()) {
+      let response: Response;
+      try {
+        response = await options.fetchImpl(buildAuthRuntimeUrl(base, candidatePath), {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          signal: AbortSignal.timeout(5000),
+        });
+      } catch (error) {
+        lastNetworkFailure = preferredUpstreamNetworkFailure(lastNetworkFailure, error);
+        break;
+      }
+
+      const parsed = await readRuntimeJson(response);
+      if (!parsed.ok) return parsed;
+      if (response.status === 404 && pathIndex < candidatePaths.length - 1) {
+        continue;
+      }
+      if (!response.ok) {
+        return upstreamResponseFailure(
+          response.status,
+          {
+            code: 'invalid_token',
+            message: 'Authentication runtime rejected the OIDC access token.',
+          },
+          parsed.payload,
+        );
+      }
+
+      const identity = extractVerifiedIdentity(parsed.payload);
+      if (!identity) return invalidRuntimeResponse();
+      return { ok: true, ...identity };
     }
   }
-  return lastFailure || upstreamNetworkFailure(null);
+
+  return lastNetworkFailure || upstreamNetworkFailure(null);
 }
 
-async function passwordGrant(
-  input: PasswordChangeInput,
-  options: RuntimeRequestOptions,
-): Promise<PasswordGrantSuccess | PasswordChangeFailure> {
-  const runtime = await firstRuntimeResponse(options, (base) => options.fetchImpl(
-    `${buildGoTrueApiUrl(base, '/token')}?grant_type=password`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: input.email, password: input.currentPassword }),
-      signal: AbortSignal.timeout(5000),
-    },
-  ));
-  if (!runtime.ok) return runtime;
-
-  const parsed = await readRuntimeJson(runtime.response);
-  if (!parsed.ok) return parsed;
-  const { payload } = parsed;
-  if (isInvalidCredentialsResponse(runtime.response.status, payload)) return invalidCurrentPassword();
-  if (!runtime.response.ok) {
-    return upstreamResponseFailure(runtime.response.status, {
-      code: 'password_grant_rejected',
-      message: 'Authentication runtime rejected the password verification request.',
-    });
+function classifyManagementUpdateError(error: unknown): PasswordChangeFailure {
+  if (
+    error instanceof Error &&
+    (error.name === 'AbortError' || error.name === 'TimeoutError')
+  ) {
+    return upstreamNetworkFailure(error);
   }
-  const accessToken = typeof payload?.["access_token"] === 'string' ? payload["access_token"] : '';
-  return accessToken ? { ok: true, accessToken, tokenPayload: payload, base: runtime.base } : invalidRuntimeResponse();
-}
-
-async function updatePassword(
-  accessToken: string,
-  newPassword: string,
-  options: { base: string; fetchImpl: typeof fetch },
-): Promise<PasswordUpdateSuccess | PasswordChangeFailure> {
-  let response: Response;
-  try {
-    // 密码写入绑定成功 grant 的 runtime；传输异常无法证明未提交，绝不跨 runtime 重放。
-    response = await options.fetchImpl(buildGoTrueApiUrl(options.base, '/user'), {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify({ password: newPassword }),
-      signal: AbortSignal.timeout(5000),
-    });
-  } catch (error) {
-    return passwordChangeFailure(
-      upstreamNetworkFailure(error).status,
-      'password_update_outcome_unknown',
-      'Password update outcome is unknown. Verify the account state before trying again.',
-    );
-  }
-  const parsed = await readRuntimeJson(response);
-  if (!parsed.ok) return parsed;
-  const { payload } = parsed;
-  if (isWeakPasswordResponse(response.status, payload)) return weakPassword();
-  if (!response.ok) {
-    return upstreamResponseFailure(response.status, {
+  if (error instanceof ApiContractError) {
+    if (error.code === 'weak_password' || isWeakPasswordResponse(error.status, { code: error.code, message: error.message })) {
+      return weakPassword();
+    }
+    return upstreamResponseFailure(error.status, {
       code: 'password_update_failed',
-      message: 'Authentication runtime rejected the password update request.',
+      message: 'Management runtime rejected the password update request.',
     });
   }
-  return { ok: true, payload };
+  if (isRecord(error)) {
+    const status = typeof error["status"] === 'number' ? error["status"] : 502;
+    if (isWeakPasswordResponse(status, error)) return weakPassword();
+    if (typeof error["status"] === 'number') {
+      return upstreamResponseFailure(status, {
+        code: 'password_update_failed',
+        message: 'Management runtime rejected the password update request.',
+      });
+    }
+  }
+  return upstreamNetworkFailure(error);
 }
 
-export async function changePasswordWithGoTrue(
+export interface ChangePasswordWithFerrisKeyOptions {
+  accessToken?: string | null | undefined;
+  fetchImpl?: typeof fetch;
+  runtimeBaseUrls?: string[];
+  updateUserImpl?: (userId: string, data: { password: string }) => Promise<unknown>;
+  auditImpl?: typeof auditPasswordChange;
+}
+
+export async function changePasswordWithFerrisKey(
   input: PasswordChangeInput,
-  options: {
-    fetchImpl?: typeof fetch;
-    runtimeBaseUrls?: string[];
-    auditImpl?: typeof auditPasswordChange;
-  } = {},
+  options: ChangePasswordWithFerrisKeyOptions = {},
 ): Promise<PasswordChangeResult> {
+  const token = typeof options.accessToken === 'string' ? options.accessToken.trim() : '';
+  if (!token) return missingBearerFailure();
+
   const fetchImpl = options.fetchImpl || fetch;
   const auditImpl = options.auditImpl || auditPasswordChange;
-  const bases = goTrueBaseCandidates(options.runtimeBaseUrls);
+  const updateUserImpl = options.updateUserImpl || ((userId: string, data: { password: string }) => adapter.updateUser(userId, data));
+  const bases = runtimeBaseCandidates(options.runtimeBaseUrls);
   if (bases.length === 0) {
     return passwordChangeFailure(500, 'runtime_unavailable', 'Authentication runtime is not configured.');
   }
-  const runtimeOptions = { bases, fetchImpl };
-  const grant = await passwordGrant(input, runtimeOptions);
-  if (!grant.ok) return grant;
-  const update = await updatePassword(grant.accessToken, input.newPassword, { base: grant.base, fetchImpl });
-  if (!update.ok) return update;
-  const updatedUserId = userIdFromTokenPayload(grant.tokenPayload)
-    || (typeof update.payload?.["id"] === 'string' ? update.payload["id"] : undefined);
-  await auditImpl(updatedUserId, input.email);
-  return { ok: true, ...(updatedUserId === undefined ? {} : { userId: updatedUserId }) };
+
+  const verified = await verifyOidcBearerAccount(token, { bases, fetchImpl });
+  if (!verified.ok) return verified;
+
+  if (verified.email !== normalizeEmail(input.email)) {
+    return passwordChangeFailure(
+      403,
+      'account_email_mismatch',
+      'Authenticated OIDC account email does not match the requested email.',
+    );
+  }
+
+  try {
+    await updateUserImpl(verified.userId, { password: input.newPassword });
+  } catch (error) {
+    return classifyManagementUpdateError(error);
+  }
+
+  await auditImpl(verified.userId, input.email);
+  return { ok: true, userId: verified.userId };
 }
+
+export const changePasswordWithGoTrue = changePasswordWithFerrisKey;
 
 async function accountCenterFeatureFailure(
   getAccountCenterConfig: () => Promise<AccountCenterConfig>,
@@ -388,11 +417,13 @@ function publicPasswordChangeFailure(failure: PasswordChangeFailure) {
 }
 
 export function createPublicAccountPasswordRoutes(options?: {
-  changePassword?: (input: PasswordChangeInput) => Promise<PasswordChangeResult>;
+  changePassword?: (input: PasswordChangeInput, context?: PasswordChangeContext) => Promise<PasswordChangeResult>;
   getAccountCenterConfig?: () => Promise<AccountCenterConfig>;
   getAuthConfig?: () => Promise<unknown>;
 }) {
-  const changePassword = options?.changePassword || changePasswordWithGoTrue;
+  const changePassword = options?.changePassword
+    || ((input: PasswordChangeInput, context?: PasswordChangeContext) =>
+      changePasswordWithFerrisKey(input, { accessToken: context?.accessToken }));
   const getAccountCenterConfig = options?.getAccountCenterConfig || readAccountCenterConfig;
   const getAuthConfig = options?.getAuthConfig || (() => adapter.getAuthConfig());
 
@@ -426,7 +457,11 @@ export function createPublicAccountPasswordRoutes(options?: {
         return publicPasswordChangeFailure(policyFailure);
       }
 
-      const result = await changePassword(readAccountNormalization('password', request, parsed));
+      const accessToken = bearerToken(headers);
+      const result = await changePassword(
+        readAccountNormalization('password', request, parsed),
+        { accessToken, headers },
+      );
       if (!result.ok) {
         set.status = result.status;
         return publicPasswordChangeFailure(result);
@@ -438,7 +473,7 @@ export function createPublicAccountPasswordRoutes(options?: {
 
       return accountOutput('password', { success: true, status: 'password_changed' });
     }, accountContract('password', {
-      detail: { summary: 'Change password with current credentials', tags: ['Public', 'Account Center'] },
+      detail: { summary: 'Change password with an authenticated FerrisKey OIDC session', tags: ['Public', 'Account Center'] },
     })),
   });
 }

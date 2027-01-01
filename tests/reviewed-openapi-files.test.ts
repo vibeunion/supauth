@@ -148,4 +148,17 @@ describe('reviewed tenant-config contract change', () => {
       ).toHaveLength(1);
     }
   });
+
+  test('records single-track ferriskey runtime_mode in reviewed health and capabilities responses', () => {
+    expect(
+      schemaAt(
+        `/paths/${escape('/v1/health')}/get/responses/200/content/${json}/schema/properties/runtime_mode`,
+      ),
+    ).toMatchObject({ type: 'string', enum: ['ferriskey'] });
+    expect(
+      schemaAt(
+        `/paths/${escape('/v1/capabilities')}/get/responses/200/content/${json}/schema/properties/runtime_mode`,
+      ),
+    ).toMatchObject({ type: 'string', enum: ['ferriskey'] });
+  });
 });

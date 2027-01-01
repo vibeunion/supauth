@@ -1,40 +1,28 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  accountResponses, ClaimInputSchema, ClaimResultSchema, ChangePasswordResultSchema,
+  accountResponses, ClaimInputSchema, ClaimResultSchema, ChangePasswordInputSchema, ChangePasswordResultSchema,
   decodeSchema, parsePasswordPolicy, readContract, sdkEndpoints, validateAccountRequest,
-  AuthorizationSchema, SignupResultSchema, RecoverResultSchema,
 } from './contracts.js';
 
 describe('hosted shared contract consumption', () => {
-  test('requires an authorization decision or complete consent details', () => {
-    for (const value of [{}, { redirect_url: '' }, { client: {}, scope: 'openid' }]) {
-      expect(() => decodeSchema(AuthorizationSchema, value)).toThrow();
-    }
-    expect(decodeSchema(AuthorizationSchema, { redirect_url: 'https://app.example.test/callback?code=code' }))
-      .toHaveProperty('redirect_url');
-    expect(decodeSchema(AuthorizationSchema, {
-      authorization_id: 'authorization', redirect_uri: 'https://app.example.test/callback', scope: 'openid email',
-      client: { id: 'client', name: 'App', uri: '', logo_uri: '' }, user: { id: 'user', email: 'user@example.test' },
-    })).toHaveProperty('client.id', 'client');
-    expect(decodeSchema(AuthorizationSchema, {
-      authorization_id: 'authorization', client: { id: 'client' }, user: { id: 'user' },
-    })).toHaveProperty('client.id', 'client');
-  });
-
-  test('checks signup user/session variants and the exact empty recovery acknowledgement', async () => {
-    const user = {
-      id: 'user', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-09-08T00:00:00Z',
-    };
-    expect(decodeSchema(SignupResultSchema, user)).toEqual(user);
-    expect(decodeSchema(SignupResultSchema, {
-      user, access_token: 'access', refresh_token: 'refresh', token_type: 'bearer', expires_in: 3600,
-    })).toHaveProperty('user.id', 'user');
-    for (const value of [{}, { success: true }, { user, access_token: 'access' }]) {
-      expect(() => decodeSchema(SignupResultSchema, value)).toThrow();
-    }
-    await expect(readContract(Response.json({}), RecoverResultSchema)).resolves.toEqual({});
-    for (const value of [null, [], { error: 'rejected' }]) {
-      await expect(readContract(Response.json(value), RecoverResultSchema)).rejects.toThrow();
+  test('validates FerrisKey OIDC password-change input with optional current_password', () => {
+    expect(decodeSchema(ChangePasswordInputSchema, {
+      email: 'user@example.test',
+      new_password: 'ValidPassword12!',
+      confirm_password: 'ValidPassword12!',
+    })).toEqual({
+      email: 'user@example.test',
+      new_password: 'ValidPassword12!',
+      confirm_password: 'ValidPassword12!',
+    });
+    expect(decodeSchema(ChangePasswordInputSchema, {
+      email: 'user@example.test',
+      current_password: 'OldPassword12!',
+      new_password: 'ValidPassword12!',
+      confirm_password: 'ValidPassword12!',
+    })).toHaveProperty('current_password', 'OldPassword12!');
+    for (const value of [{}, { email: '' }, { email: 'user@example.test', new_password: 'ValidPassword12!' }]) {
+      expect(() => decodeSchema(ChangePasswordInputSchema, value)).toThrow();
     }
   });
 

@@ -127,7 +127,7 @@ function mockPlatform() {
         body = { version: expected.version, name: expected.name, statements: expected.statements,
           checksum: expected.checksum, stripped_transaction_statements: 0 };
       }
-    } else if (path === '/database/sql') {
+    } else if (path === '/database/query') {
       body = { rows: [{ ...catalog }], rowCount: 1, command: 'SELECT' };
     } else if (path === '/functions/supauth/secrets') {
       if (request.method === 'POST') {
@@ -199,7 +199,7 @@ describe('API-only install safety with local simulated transport, not live accep
     expect(await installer.catalog()).toMatchObject({ status: 'passed', roleBypassRls: true });
     expect(platform.claims.size).toBe(20);
     expect(platform.requests.filter(row => row.path.endsWith('/database/migrations') && row.method === 'POST')).toHaveLength(20);
-    const catalog = platform.requests.find(row => row.path.endsWith('/database/sql'));
+    const catalog = platform.requests.find(row => row.path.endsWith('/database/query'));
     expect(decodeSchema(Type.Object({ mode: Type.Literal('read') }), catalog?.body).mode).toBe('read');
     expect(JSON.stringify(platform.requests)).not.toContain('/auth/users');
   }));

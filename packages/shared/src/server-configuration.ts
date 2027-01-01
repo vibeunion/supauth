@@ -62,7 +62,7 @@ export const OAuthAuthorizationResultSchema = Type.Union([
 export const PublicOAuthErrorSchema = Type.Object({
   error: Type.String(), error_description: optionalString, message: optionalString,
 });
-const oauthResponses = Object.fromEntries([400, 401, 403, 404, 409, 422, 429, 500, 502, 503, 504]
+const oauthResponses = Object.fromEntries([400, 401, 403, 404, 409, 410, 422, 429, 500, 502, 503, 504]
   .map(status => [status, json(PublicOAuthErrorSchema)]));
 
 export type TenantConfigurationType = keyof typeof tenantConfigurationValues;
@@ -86,7 +86,8 @@ const connectorAuthorizeInput = Type.Object({
     redirect_uri: optionalString, authorization_id: optionalString, state: optionalString,
     client_id: optionalString, response_type: optionalString, scope: optionalString,
     code_challenge: optionalString, code_challenge_method: optionalString,
-    nonce: optionalString, resource: optionalString,
+    nonce: optionalString, resource: optionalString, prompt: optionalString,
+    login_hint: optionalString, kc_idp_hint: optionalString,
   }),
 });
 const authorizationParams = Type.Object({ authorizationId: path });

@@ -19,20 +19,16 @@ import { getConfig } from '../config/index.js';
 import { customUiStatus, deleteCustomUiAssets } from './sign-in-experience-custom-ui.js';
 import { defineHttpOperation, defineHttpOperations } from '../http/operation.js';
 import {
+  RETIRED_GOTRUE_OAUTH_CONSENT_ERROR,
   assertAuthConfigReadBack,
   auditSignInExperience,
   authConfigPatch,
   buildGoTrueApiUrl,
   buildRawGoTrueApiUrl,
-  caughtOAuthFailure,
-  completeGoTrueConsent,
   getAuthConfigRuntimeConsistency,
   getEnabledConnector,
-  getGoTrueAuthorization,
   getSupaCloudSignInSource,
-  goTrueOAuthPayload,
   oauthBearerToken,
-  oauthErrorPayload,
   resolveDesiredSignupEnabled,
   resolvePublicConnectors,
   resolvePublicSignInExperience,
@@ -238,20 +234,35 @@ export const publicConnectorRoutes = defineHttpOperations({ prefix: '/v1/public/
       return { redirect: authorizationUrl };
     }
 
-    const goTrueUrl = new URL(buildGoTrueApiUrl(config.oauthRuntimeUrl, '/authorize'));
-    goTrueUrl.searchParams.set('provider', params.connectorId);
-    goTrueUrl.searchParams.set('redirect_to', redirectTarget);
-    if (state) goTrueUrl.searchParams.set('state', state);
+    const runtimeBase = new URL(config.oauthRuntimeUrl);
+    const oidcAuthorizeUrl = runtimeBase.pathname.includes('/realms/')
+      ? new URL(`${runtimeBase.pathname.replace(/\/+$/, '')}/protocol/openid-connect/auth`, runtimeBase.origin)
+      : new URL(buildGoTrueApiUrl(config.oauthRuntimeUrl, '/oauth/authorize'));
+    oidcAuthorizeUrl.searchParams.set('kc_idp_hint', q.kc_idp_hint || params.connectorId);
+    oidcAuthorizeUrl.searchParams.set('redirect_uri', q.redirect_uri || redirectTarget);
+    oidcAuthorizeUrl.searchParams.set('response_type', q.response_type || 'code');
+    if (state) oidcAuthorizeUrl.searchParams.set('state', state);
 
-    const forwardedParams = ['client_id', 'redirect_uri', 'response_type', 'scope', 'code_challenge', 'code_challenge_method', 'nonce', 'resource'] as const;
+    const forwardedParams = [
+      'client_id',
+      'scope',
+      'code_challenge',
+      'code_challenge_method',
+      'nonce',
+      'resource',
+      'prompt',
+      'login_hint',
+    ] as const;
     for (const parameterName of forwardedParams) {
       const parameterValue = q[parameterName];
-      if (typeof parameterValue === 'string') goTrueUrl.searchParams.set(parameterName, parameterValue);
+      if (typeof parameterValue === 'string' && parameterValue) {
+        oidcAuthorizeUrl.searchParams.set(parameterName, parameterValue);
+      }
     }
 
     set.status = 302;
-    set.headers['location'] = goTrueUrl.toString();
-    return { redirect: goTrueUrl.toString() };
+    set.headers['location'] = oidcAuthorizeUrl.toString();
+    return { redirect: oidcAuthorizeUrl.toString() };
   }, configurationContract('authorizePublicConnector', {
     detail: { summary: 'Redirect to social/SSO connector authorization', tags: ['Public', 'Connectors'] },
   })),
@@ -284,31 +295,19 @@ export const publicCustomUiRoutes = defineHttpOperations({ prefix: '/v1/public/c
 });
 
 export const publicOAuthRoutes = defineHttpOperations({ prefix: '/v1/public/oauth' }, {
-  getAuthorizationsByAuthorizationId: defineHttpOperation('GET', '/authorizations/:authorizationId', async ({ headers, params, set }) => {
+  getAuthorizationsByAuthorizationId: defineHttpOperation('GET', '/authorizations/:authorizationId', ({ headers, params, set }) => {
     const accessToken = oauthBearerToken(headers);
     if (!accessToken) {
       set.status = 401;
       return { error: 'missing_bearer_token' };
     }
     decodeConfigurationInput('getOAuthAuthorization', { params, headers });
-    try {
-      return goTrueOAuthPayload(
-        await getGoTrueAuthorization(params.authorizationId, accessToken),
-        set,
-        {
-          code: 'gotrue_authorization_lookup_failed',
-          message: 'GoTrue authorization lookup failed.',
-        },
-      );
-    } catch (error) {
-      const failure = caughtOAuthFailure(error);
-      set.status = failure.status;
-      return oauthErrorPayload(failure);
-    }
+    set.status = 410;
+    return RETIRED_GOTRUE_OAUTH_CONSENT_ERROR;
   }, configurationContract('getOAuthAuthorization', {
-    detail: { summary: 'Get authoritative GoTrue OAuth authorization details', tags: ['Public', 'Consent'] },
+    detail: { summary: 'Retired GoTrue OAuth authorization details endpoint (use FerrisKey OIDC 2.1)', tags: ['Public', 'Consent'] },
   })),
-  postAuthorizationsByAuthorizationIdConsent: defineHttpOperation('POST', '/authorizations/:authorizationId/consent', async ({ headers, params, body, set }) => {
+  postAuthorizationsByAuthorizationIdConsent: defineHttpOperation('POST', '/authorizations/:authorizationId/consent', ({ headers, params, body, set }) => {
     const accessToken = oauthBearerToken(headers);
     if (!accessToken) {
       set.status = 401;
@@ -319,23 +318,11 @@ export const publicOAuthRoutes = defineHttpOperations({ prefix: '/v1/public/oaut
       set.status = 400;
       return { error: 'validation_failed', message: "action must be 'approve' or 'deny'" };
     }
-    const input = decodeConfigurationInput('submitOAuthConsent', { params, headers, body });
-    try {
-      return goTrueOAuthPayload(
-        await completeGoTrueConsent(params.authorizationId, accessToken, input.body.action),
-        set,
-        {
-          code: 'gotrue_consent_failed',
-          message: 'GoTrue consent approval failed.',
-        },
-      );
-    } catch (error) {
-      const failure = caughtOAuthFailure(error);
-      set.status = failure.status;
-      return oauthErrorPayload(failure);
-    }
+    decodeConfigurationInput('submitOAuthConsent', { params, headers, body });
+    set.status = 410;
+    return RETIRED_GOTRUE_OAUTH_CONSENT_ERROR;
   }, configurationContract('submitOAuthConsent', {
-    detail: { summary: 'Submit an authoritative GoTrue OAuth consent decision', tags: ['Public', 'Consent'] },
+    detail: { summary: 'Retired GoTrue OAuth consent decision endpoint (use FerrisKey OIDC 2.1)', tags: ['Public', 'Consent'] },
   })),
 });
 

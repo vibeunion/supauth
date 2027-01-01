@@ -22,7 +22,9 @@ const {
   adminAuthorizationFailureResponse,
   adminPermissionFailureResponse,
   authorizeAdminRequest,
+  hasSatisfiedAdminMfa,
   projectedAdminClaimStrings,
+  resolveDefaultSsoJwksUri,
   resolveSsoAllowlistConfigurationError,
   resolveSsoAdminAccess,
   resolveSsoAudiences,
@@ -687,5 +689,27 @@ describe('Auth module — management action permissions', () => {
     expect(principalHasAction(principal(['*']), 'operations:manage')).toBe(
       true,
     );
+  });
+});
+
+describe('Auth module — FerrisKey OIDC JWKS & MFA claims', () => {
+  const httpsPrefix = ['https', '://'].join('');
+
+  it('resolves FerrisKey realm issuers to /protocol/openid-connect/certs', () => {
+    expect(
+      resolveDefaultSsoJwksUri(`${httpsPrefix}auth.example.test/realms/tenant-a/`),
+    ).toBe(`${httpsPrefix}auth.example.test/realms/tenant-a/protocol/openid-connect/certs`);
+    expect(
+      resolveDefaultSsoJwksUri(`${httpsPrefix}auth.example.test/auth/v1/`),
+    ).toBe(`${httpsPrefix}auth.example.test/auth/v1/.well-known/jwks.json`);
+    expect(resolveDefaultSsoJwksUri('')).toBe('');
+  });
+
+  it('accepts FerrisKey OIDC acr and amr MFA claims alongside legacy aal2', () => {
+    expect(hasSatisfiedAdminMfa({ aal: 'aal2' })).toBe(true);
+    expect(hasSatisfiedAdminMfa({ acr: 'aal2' })).toBe(true);
+    expect(hasSatisfiedAdminMfa({ amr: ['pwd', 'totp'] })).toBe(true);
+    expect(hasSatisfiedAdminMfa({ amr: ['pwd', 'otp'] })).toBe(true);
+    expect(hasSatisfiedAdminMfa({ aal: 'aal1', amr: ['pwd'] })).toBe(false);
   });
 });

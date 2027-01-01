@@ -268,6 +268,16 @@ async function loadExperience() {
 function errorMessage(response: Response, data: unknown) {
   const code = textValue(errorRecord(errorRecord(data)["error"])["code"]);
   if (response.status === 429) return t('tooManyRequests');
+  if (response.status === 401 || code === 'oidc_bearer_required' || code === 'invalid_token') {
+    return currentLocale === 'zh-CN'
+      ? '当前登录会话已过期或未建立，请先完成单点登录认证后再修改密码。'
+      : 'An active FerrisKey OIDC session is required. Please sign in first.';
+  }
+  if (code === 'account_email_mismatch') {
+    return currentLocale === 'zh-CN'
+      ? '输入的邮箱与当前已登录账号不匹配。'
+      : 'The entered email does not match your signed-in account.';
+  }
   if (code === 'invalid_current_password') return t('invalidCurrentPassword');
   if (code === 'password_mismatch') return t('passwordMismatch');
   if (['password_too_short', 'password_requires_uppercase', 'password_requires_lowercase',
@@ -292,12 +302,16 @@ form.addEventListener('submit', async (event) => {
     return;
   }
 
-  if (!email || !currentPassword || !newPassword || !confirmPassword) {
+  if (!email || !newPassword || !confirmPassword) {
     setMessage('error', t('missingFields'));
     return;
   }
   if (newPassword !== confirmPassword) {
     setMessage('error', t('passwordMismatch'));
+    return;
+  }
+  if (currentPassword && currentPassword === newPassword) {
+    setMessage('error', t('passwordUnchanged'));
     return;
   }
   const policyError = passwordPolicyError(newPassword);
@@ -309,16 +323,20 @@ form.addEventListener('submit', async (event) => {
   submit.disabled = true;
   submit.textContent = t('submittingLabel');
   try {
-    const response = await fetch(`${apiBase}/account-password/change`, {
+    const hostedAuth = window.SupaOAuthHostedAuth;
+    const requestInit: RequestInit = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(decodeSchema(ChangePasswordInputSchema, {
         email,
-        current_password: currentPassword,
+        ...(currentPassword ? { current_password: currentPassword } : {}),
         new_password: newPassword,
         confirm_password: confirmPassword,
       })),
-    });
+    };
+    const response = hostedAuth && typeof hostedAuth.authenticatedFetch === 'function'
+      ? await hostedAuth.authenticatedFetch(`${apiBase}/account-password/change`, requestInit)
+      : await fetch(`${apiBase}/account-password/change`, requestInit);
     if (!response.ok) {
       const data: unknown = await response.json().catch(() => null);
       setMessage('error', errorMessage(response, data));
@@ -329,7 +347,17 @@ form.addEventListener('submit', async (event) => {
     requiredInput(form, "new_password").value = '';
     requiredInput(form, "confirm_password").value = '';
     setMessage('success', t('passwordUpdated'));
-  } catch {
+  } catch (err) {
+    const code = textValue(errorRecord(err)["code"]);
+    if (code === 'session_missing' || code === 'refresh_failed') {
+      setMessage(
+        'error',
+        currentLocale === 'zh-CN'
+          ? '当前登录会话已过期或未建立，请先完成单点登录认证后再修改密码。'
+          : 'An active FerrisKey OIDC session is required. Please sign in first.',
+      );
+      return;
+    }
     setMessage('error', t('updateFailed'));
   } finally {
     submit.disabled = false;

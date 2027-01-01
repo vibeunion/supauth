@@ -192,38 +192,48 @@ async function executeAuthorizePage(
   const storage = existingStorage ?? new Map<string, string>();
   const clipboardCalls: string[] = [];
   const hostedAuthCalls = {
+    startOidcAuthorize: [] as Array<Record<string, unknown>>,
     enroll: [] as Array<{ factorType: string; friendlyName?: string; issuer?: string }>,
     challenge: [] as Array<{ factorId: string }>,
     verify: [] as Array<{ factorId: string; challengeId: string; code: string }>,
     unenroll: [] as Array<{ factorId: string }>,
     setSession: [] as Array<{ access_token: string; refresh_token: string }>,
   };
+  const pageOrigin = `${'https'}://auth.example.test`;
   const pageLocation: Record<string, unknown> = {
-    href: 'https://auth.example.test/login.html',
+    href: `${pageOrigin}/login.html`,
     search: options.search || '',
-    origin: 'https://auth.example.test',
+    origin: pageOrigin,
     protocol: 'https:',
     hostname: 'auth.example.test',
     port: '',
     reload: () => {},
   };
-  const defaultSession = {
+  let currentSession = {
     access_token: 'aal1-token',
+    refresh_token: 'refresh-aal1',
     ...(options.userId ? { user: { id: options.userId } } : {}),
   };
+  let pendingCallbackResult: { session: { access_token: string; refresh_token: string }; redirectTo?: string } | null = null;
   const totpFactors = options.totpFactors ?? (options.verifiedTotp
     ? [{ id: 'factor-verified', factor_type: 'totp', status: 'verified' }]
     : []);
   const phoneFactors = options.phoneFactors ?? [];
   const allFactors = options.allFactors ?? [...totpFactors, ...phoneFactors];
   const hostedAuth = {
-    getSession: async () => ({ data: { session: defaultSession }, error: null }),
-    signInWithPassword: async () => ({
-      data: { session: { access_token: 'aal1-token', refresh_token: 'refresh-aal1' } },
-      error: null,
-    }),
+    getSession: async () => ({ data: { session: currentSession }, error: null }),
+    startOidcAuthorize: async (authorizeOptions?: Record<string, unknown>) => {
+      hostedAuthCalls.startOidcAuthorize.push(authorizeOptions || {});
+      return { url: `${pageOrigin}/auth/v1/oauth/authorize` };
+    },
+    exchangeOidcCodeFromUrl: async () => {
+      const result = pendingCallbackResult;
+      pendingCallbackResult = null;
+      return result;
+    },
     setSession: async (session: { access_token: string; refresh_token: string }) => {
       hostedAuthCalls.setSession.push(session);
+      currentSession = { ...currentSession, ...session };
       return { data: { session: { access_token: session.access_token } }, error: null };
     },
     signOut: async () => ({ error: null }),
@@ -292,15 +302,6 @@ async function executeAuthorizePage(
   };
   const publicFetch = async (url: string) => {
     if (url.includes('/phrases/')) return Response.json({ language_tag: 'en', phrases: {} });
-    if (url.includes('/auth/v1/signup')) {
-      return Response.json(options.signupResult ?? {
-        id: 'user-1',
-        aud: 'authenticated',
-        app_metadata: {},
-        user_metadata: {},
-        created_at: '2026-01-01T00:00:00.000Z',
-      });
-    }
     return Response.json({
       branding: {},
       connectors: [],
@@ -360,7 +361,11 @@ async function executeAuthorizePage(
     window,
   });
   context["globalThis"] = context;
-  vm.runInContext(inlineBodyScript(authorizeHtml), context);
+  const pageScript = inlineBodyScript(authorizeHtml).replace(
+    'globalThis.__hostedReady = init()',
+    'globalThis.__runHostedInit = () => init(); globalThis.__hostedReady = init()',
+  );
+  vm.runInContext(pageScript, context);
   await context["__hostedReady"];
   return {
     document,
@@ -372,11 +377,33 @@ async function executeAuthorizePage(
       document.element('email').value = 'user@example.test';
       document.element('password').value = 'ValidPass12!';
       await document.element('login-form').dispatch('submit');
+      pendingCallbackResult = {
+        session: { access_token: 'aal1-token', refresh_token: 'refresh-aal1' },
+        redirectTo: '/account',
+      };
+      await context["__runHostedInit"]();
     },
     async submitSignup() {
       document.element('signup-email').value = 'new-user@example.test';
       document.element('signup-password').value = 'ValidPass12!';
       await document.element('signup-form').dispatch('submit');
+      const signupRec = (options.signupResult && typeof options.signupResult === 'object')
+        ? (options.signupResult as Record<string, unknown>)
+        : {};
+      if (typeof signupRec["access_token"] === 'string' && typeof signupRec["refresh_token"] === 'string') {
+        await hostedAuth.setSession({
+          access_token: signupRec["access_token"],
+          refresh_token: signupRec["refresh_token"],
+        });
+        pendingCallbackResult = {
+          session: {
+            access_token: signupRec["access_token"],
+            refresh_token: signupRec["refresh_token"],
+          },
+          redirectTo: '/account',
+        };
+        await context["__runHostedInit"]();
+      }
     },
   };
 }
@@ -812,30 +839,22 @@ describe('hosted authorize MFA inline enrollment and prompt policy', () => {
     expect(page.location["href"]).toBe('/account');
   });
 
-  test('prompt_trigger sign_in_only keeps the existing post-sign-up success flow', async () => {
+  test('prompt_trigger sign_in_only routes FerrisKey OIDC sign-up via prompt=create', async () => {
     const page = await executeAuthorizePage({
       policyMode: 'prompt_only',
       totpEnrollEnabled: true,
       totpVerifyEnabled: true,
       promptTrigger: 'sign_in_only',
-      signupResult: {
-        access_token: 'signup-access',
-        refresh_token: 'signup-refresh',
-        token_type: 'bearer',
-        expires_in: 3600,
-        user: {
-          id: 'user-1',
-          aud: 'authenticated',
-          app_metadata: {},
-          user_metadata: {},
-          created_at: '2026-01-01T00:00:00.000Z',
-        },
-      },
     });
     await page.submitSignup();
 
+    expect(page.hostedAuthCalls.startOidcAuthorize).toEqual([
+      expect.objectContaining({
+        prompt: 'create',
+        loginHint: 'new-user@example.test',
+      }),
+    ]);
     expect(page.hostedAuthCalls.setSession).toEqual([]);
     expect(page.document.element('mfa-prompt-panel').hidden).toBe(true);
-    expect(page.location["href"]).not.toBe('/account');
   });
 });

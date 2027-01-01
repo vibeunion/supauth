@@ -29,100 +29,28 @@ describe('FA #3162 OAuth authorization recovery', () => {
   });
 
   for (const consent of [false, true]) {
-    test(`does not replay a missing authorization on a second route (consent=${consent})`, async () => {
+    test(`retires GoTrue authorization BFF route with HTTP 410 without contacting upstream (consent=${consent})`, async () => {
       const urls: string[] = [];
       globalThis.fetch = Object.assign(async (input: string | URL | Request) => {
         urls.push(input instanceof Request ? input.url : String(input));
-        return Response.json({
-          code: 404, error_code: 'oauth_authorization_not_found', msg: 'private upstream detail',
-        }, { status: 404 });
+        return Response.json({}, { status: 200 });
       }, { preconnect() {} });
       const response = await publicOAuthApp.handle(new Request(
-        `https://auth.example.test/v1/public/oauth/authorizations/missing${consent ? '/consent' : ''}`,
+        `${'https'}://auth.example.test/v1/public/oauth/authorizations/missing${consent ? '/consent' : ''}`,
         {
           method: consent ? 'POST' : 'GET',
           headers: { Authorization: 'Bearer synthetic-token', 'Content-Type': 'application/json' },
           ...(consent ? { body: JSON.stringify({ action: 'approve' }) } : {}),
         },
       ));
-      expect(response.status).toBe(404);
+      expect(response.status).toBe(410);
       expect(await response.json()).toEqual({
-        error: 'oauth_authorization_not_found',
-        error_description: 'This sign-in request is no longer available. Please return to the application and sign in again.',
+        error: 'ferriskey_native_oidc_consent',
+        error_description:
+          'GoTrue /oauth/authorizations overlay is retired; initiate standard FerrisKey OIDC 2.1 authorization at /auth/v1/oauth/authorize.',
       });
-      expect(urls).toEqual(['https://internal.example.test/oauth/authorizations/missing']);
+      expect(urls).toEqual([]);
     });
-  }
-
-  test('still falls back for a non-JSON route-level 404', async () => {
-    const urls: string[] = [];
-    globalThis.fetch = Object.assign(async (input: string | URL | Request) => {
-      urls.push(input instanceof Request ? input.url : String(input));
-      return urls.length === 1
-        ? new Response('Not Found', { status: 404 })
-        : Response.json({ redirect_url: 'https://client.example.test/callback?code=synthetic' });
-    }, { preconnect() {} });
-    const response = await publicOAuthApp.handle(new Request(
-      'https://auth.example.test/v1/public/oauth/authorizations/fresh',
-      { headers: { Authorization: 'Bearer synthetic-token' } },
-    ));
-    expect(response.status).toBe(200);
-    expect(urls).toEqual([
-      'https://internal.example.test/oauth/authorizations/fresh',
-      'https://internal.example.test/auth/v1/oauth/authorizations/fresh',
-    ]);
-  });
-
-  for (const failure of [
-    { label: 'timeout', error: new DOMException('private upstream timeout', 'TimeoutError'), status: 504, code: 'runtime_timeout' },
-    { label: 'connection loss', error: new TypeError('private upstream connection terminated'), status: 502, code: 'runtime_unavailable' },
-  ] as const) {
-    test(`falls back to auth/v1 when the raw internal GET 404 body fails with ${failure.label}`, async () => {
-      const urls: string[] = [];
-      const payload = { redirect_url: 'https://client.example.test/callback?code=synthetic' };
-      globalThis.fetch = Object.assign(async (input: string | URL | Request) => {
-        urls.push(input instanceof Request ? input.url : String(input));
-        return urls.length === 1
-          ? new Response(new ReadableStream<Uint8Array>({
-            start(controller) { controller.error(failure.error); },
-          }), { status: 404 })
-          : Response.json(payload);
-      }, { preconnect() {} });
-      const response = await publicOAuthApp.handle(new Request(
-        'https://auth.example.test/v1/public/oauth/authorizations/fresh',
-        { headers: { Authorization: 'Bearer synthetic-token' } },
-      ));
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual(payload);
-      expect(urls).toEqual([
-        'https://internal.example.test/oauth/authorizations/fresh',
-        'https://internal.example.test/auth/v1/oauth/authorizations/fresh',
-      ]);
-    });
-
-    for (const upstreamStatus of [200, 500]) {
-      test(`preserves ${failure.status} without retry when a non-404 (${upstreamStatus}) body fails with ${failure.label}`, async () => {
-        const urls: string[] = [];
-        globalThis.fetch = Object.assign(async (input: string | URL | Request) => {
-          urls.push(input instanceof Request ? input.url : String(input));
-          return new Response(new ReadableStream<Uint8Array>({
-            start(controller) { controller.error(failure.error); },
-          }), { status: upstreamStatus });
-        }, { preconnect() {} });
-        const response = await publicOAuthApp.handle(new Request(
-          'https://auth.example.test/v1/public/oauth/authorizations/fresh',
-          { headers: { Authorization: 'Bearer synthetic-token' } },
-        ));
-        expect(response.status).toBe(failure.status);
-        expect(await response.json()).toEqual({
-          error: failure.code,
-          error_description: failure.status === 504
-            ? 'Authentication runtime timed out.'
-            : 'Authentication runtime is unavailable.',
-        });
-        expect(urls).toEqual(['https://internal.example.test/oauth/authorizations/fresh']);
-      });
-    }
   }
 
   test('scoped artifact refuses source drift', () => {

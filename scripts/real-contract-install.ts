@@ -381,7 +381,7 @@ export function createRealContractInstaller(options: InstallOptions) {
         const result = parse(Type.Object({
           rows: Type.Array(CatalogRowSchema, { minItems: 1, maxItems: 1 }),
           rowCount: Type.Literal(1), command: Type.Literal('SELECT'),
-        }), await request('POST', '/database/sql', { sql: INSTALL_CATALOG_SQL, mode: 'read' }));
+        }), await request('POST', '/database/query', { sql: INSTALL_CATALOG_SQL, mode: 'read' }));
         const row = result.rows[0];
         if (!row || row.database_name !== `supa_${allocation.projectRef}`
           || row.database_role !== `role_${allocation.projectRef}` || row.role_super

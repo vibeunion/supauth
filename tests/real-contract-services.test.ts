@@ -57,7 +57,7 @@ function fixture(hook: Hook = () => undefined, activeTarget: AcceptanceTarget = 
     }
     const path = url.pathname.slice(new URL(activeTarget.baseUrl).pathname.length);
     if (path === '/v1/health') {
-      return Response.json({ status: 'ok', runtime_mode: 'gotrue', project_ref: activeTarget.projectRef });
+      return Response.json({ status: 'ok', runtime_mode: 'ferriskey', project_ref: activeTarget.projectRef });
     }
     if (path === '/v1/project') return Response.json({ id: 'project-id', ref: activeTarget.projectRef, name: 'isolated fixture' });
     if (path === '/v1/webhooks' && call.method === 'GET') {

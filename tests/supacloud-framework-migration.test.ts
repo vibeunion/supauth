@@ -86,7 +86,7 @@ describe('SupAuth compiled application migration', () => {
         }));
         assert.equal(response.status, 200, path);
         assert.deepEqual(await response.json(), {
-          status: 'ok', runtime_mode: 'gotrue', project_ref: 'framework-test',
+          status: 'ok', runtime_mode: 'ferriskey', project_ref: 'framework-test',
         });
         assert.equal(response.headers.get('x-request-id'), 'framework-health');
         assert.equal(response.headers.get('x-content-type-options'), 'nosniff');

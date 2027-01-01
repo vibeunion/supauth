@@ -44,11 +44,11 @@ window.SupaOAuthHostedAuth = {
     window.__SUPAOAUTH_SMOKE_SIGNED_OUT__ = true;
     return { error: null };
   },
-  async signInWithPassword() {
-    return { data: { session: null, user: null }, error: null };
+  async startOidcAuthorize() {
+    return { url: '#oidc-redirect' };
   },
-  async signInWithOAuth() {
-    return { data: { url: '#oauth-redirect' }, error: null };
+  async exchangeOidcCodeFromUrl() {
+    return null;
   },
   async authenticatedFetch(input, init) {
     return fetch(input, init);

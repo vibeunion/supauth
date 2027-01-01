@@ -160,9 +160,9 @@ export function createSupacloudAppManifest(input: {
     // Retained as the control-plane summary for schema-v1 consumers. Runtime
     // authority is normative in the explicit map and domain lists below.
     source_of_truth: 'supacloud-management-api',
-    runtime_mode: 'gotrue',
+    runtime_mode: 'ferriskey',
     authority: {
-      auth_runtime: 'gotrue',
+      auth_runtime: 'ferriskey',
       control_plane: 'supacloud-management-api',
       overlay: 'supaoauth-schema',
     },
@@ -286,7 +286,7 @@ export function createSupacloudAppManifest(input: {
     ],
     migrations: HOSTED_MIGRATION_CATALOG.map((migration) => ({
       name: migration.name,
-      command: 'SupaCloud Management API POST /v1/projects/{projectRef}/database/sql',
+      command: 'SupaCloud Management API POST /v1/projects/{projectRef}/database/query',
       database_env: 'SUPACLOUD_DATABASE_URL',
     })),
   };

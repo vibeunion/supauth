@@ -40,7 +40,7 @@ export async function requestProjectAuthUser(
         'content-type': 'application/json',
         apikey: adminKey,
         authorization: `Bearer ${adminKey}`,
-        'x-project-ref': tenantRef,
+        'x-supacloud-project-ref': tenantRef,
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
@@ -68,7 +68,7 @@ export async function lookupCompatibilityUserId(
           accept: 'application/json',
           apikey: adminKey,
           authorization: `Bearer ${adminKey}`,
-          'x-project-ref': tenantRef,
+          'x-supacloud-project-ref': tenantRef,
         },
       });
       if (response.status === 404) continue;

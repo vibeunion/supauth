@@ -177,7 +177,13 @@ export function resolveConfig(options: InstallSupacloudAppOptions): ResolvedInst
     'SUPACLOUD_FUNCTION_DATABASE_URL',
     'APP_SUPAUTH_DATABASE_URL',
   ]) || databaseUrl;
-  const runtimeMode = (firstValue(sources, ['RUNTIME_MODE']) || 'gotrue').trim();
+  const rawRuntimeMode = firstValue(sources, ['RUNTIME_MODE']).trim();
+  if (rawRuntimeMode === 'gotrue') {
+    console.warn(
+      '[supaoauth-installer][migration] Legacy RUNTIME_MODE="gotrue" detected in project configuration; normalizing installation target to runtimeMode="ferriskey".',
+    );
+  }
+  const runtimeMode = !rawRuntimeMode || rawRuntimeMode === 'gotrue' ? 'ferriskey' : rawRuntimeMode;
   const baseUrl = firstValue(sources, ['SUPAUTH_PUBLIC_URL', 'AUTH_PUBLIC_URL', 'SUPAUTH_INSTALLED_BASE_URL', 'SUPAUTH_BASE_URL']);
   const siteUrl = firstValue(sources, ['SUPAUTH_SITE_URL']);
   const apiUrl = firstValue(sources, ['SUPAUTH_API_URL', 'AUTH_API_URL']);
@@ -287,8 +293,8 @@ export function requireConfig(config: ResolvedInstallConfig) {
   if (config.bffSigningSecret === config.token) {
     throw new Error('SUPAOAUTH_BFF_SIGNING_SECRET must be independent from the SupaCloud token');
   }
-  if (config.runtimeMode !== 'gotrue') {
-    throw new Error('RUNTIME_MODE must be "gotrue"; external OIDC runtimes are not supported');
+  if (config.runtimeMode !== 'ferriskey') {
+    throw new Error('RUNTIME_MODE must be "ferriskey" (legacy "gotrue" is auto-migrated)');
   }
   parseAdminSsoRequireAal2(config.adminSsoRequireAal2);
   requireAdminSsoIssuer(config);
@@ -364,6 +370,7 @@ export function userManagedProjectSecrets(config: ResolvedInstallConfig) {
 
 export function supauthFunctionRuntimeSecrets(config: ResolvedInstallConfig) {
   return [
+    { name: 'RUNTIME_MODE', value: 'ferriskey' },
     { name: 'SUPACLOUD_API_URL', value: config.functionApiUrl },
     { name: 'SUPACLOUD_INTERNAL_API_URL', value: config.functionApiUrl },
     { name: 'SUPACLOUD_MASTER_TOKEN', value: config.token },

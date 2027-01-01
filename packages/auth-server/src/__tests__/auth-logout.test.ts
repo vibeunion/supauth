@@ -103,6 +103,18 @@ describe('admin BFF logout', () => {
     expect(String(request[0])).toBe('https://internal-auth.example.test/auth/v1/logout?scope=global');
   });
 
+  test('accepts FerrisKey OIDC sid claim for local-scope logout', async () => {
+    const logoutDependencies: AdminLogoutDependencies = dependencies(new Response(null, { status: 204 }));
+    logoutDependencies.verifyToken = async () => ({ sub: 'user-one', sid: 'oidc-sid-123' }) as never;
+    const response = await logoutAdminSession(
+      { authorization: 'Bearer valid-oidc-token' },
+      logoutDependencies,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true, scope: 'local' });
+    expect(logoutDependencies.fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   test('falls back to local scope for unknown scope values', async () => {
     const logoutDependencies = dependencies(new Response(null, { status: 204 }));
     const response = await logoutAdminSession(

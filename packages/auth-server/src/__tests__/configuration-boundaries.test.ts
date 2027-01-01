@@ -168,47 +168,21 @@ describe('configuration routes enforce real execution boundaries', () => {
     expect(recordOAuthConsentDecision).not.toHaveBeenCalled();
   });
 
-  test('rejects malformed authorization details before submitting a consent decision', async () => {
-    const fetcher = mock(async () =>
-      Response.json({
-        client: { id: 'client' },
-        user: { id: 'user', email: false },
-        scope: 'openid',
-      }),
-    );
+  test('retires GoTrue OAuth authorization lookup and consent with HTTP 410 without upstream calls', async () => {
+    const fetcher = mock(async () => {
+      throw new Error('Must not invoke upstream GoTrue consent endpoint');
+    });
     globalThis.fetch = Object.assign(fetcher, {
       preconnect: originalFetch.preconnect,
     });
     const response = await app.handle(consentRequest({ action: 'approve' }));
-    expect(response.status).toBe(502);
-    expect(await response.json()).toMatchObject({
-      error: 'invalid_upstream_response',
+    expect(response.status).toBe(410);
+    expect(await response.json()).toEqual({
+      error: 'ferriskey_native_oidc_consent',
+      error_description:
+        'GoTrue /oauth/authorizations overlay is retired; initiate standard FerrisKey OIDC 2.1 authorization at /auth/v1/oauth/authorize.',
     });
-    expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(recordOAuthConsentDecision).not.toHaveBeenCalled();
-    expect(logAudit).not.toHaveBeenCalled();
-  });
-
-  test('never replays a consent write and rejects malformed acknowledgment before local audit', async () => {
-    const methods: string[] = [];
-    const fetcher = mock(
-      async (_url: string | URL | Request, init?: RequestInit) => {
-        methods.push(init?.method || 'GET');
-        return init?.method === 'POST'
-          ? Response.json({ redirect_url: false })
-          : Response.json({
-              client: { id: 'client' },
-              user: { id: 'user' },
-              scope: 'openid',
-            });
-      },
-    );
-    globalThis.fetch = Object.assign(fetcher, {
-      preconnect: originalFetch.preconnect,
-    });
-    const response = await app.handle(consentRequest({ action: 'approve' }));
-    expect(response.status).toBe(502);
-    expect(methods).toEqual(['GET', 'POST']);
+    expect(fetcher).not.toHaveBeenCalled();
     expect(recordOAuthConsentDecision).not.toHaveBeenCalled();
     expect(logAudit).not.toHaveBeenCalled();
   });

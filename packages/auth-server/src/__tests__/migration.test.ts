@@ -158,7 +158,7 @@ describe('SQL source boundaries', () => {
       baseline.map(({ name }) => ({
         name,
         command:
-          'SupaCloud Management API POST /v1/projects/{projectRef}/database/sql',
+          'SupaCloud Management API POST /v1/projects/{projectRef}/database/query',
         database_env: 'SUPACLOUD_DATABASE_URL',
       })),
     );

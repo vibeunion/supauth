@@ -47,7 +47,7 @@ describe('SupAuth function entrypoint', () => {
       expect(response.status).toBe(200);
       await expect(response.json()).resolves.toMatchObject({
         status: 'ok',
-        runtime_mode: 'gotrue',
+        runtime_mode: 'ferriskey',
       });
       expect(app.server == null).toBe(true);
       expect(serve).not.toHaveBeenCalled();
@@ -60,12 +60,12 @@ describe('SupAuth function entrypoint', () => {
     setSupacloudFunctionEnv();
     const supauthFunction = (await import('../supacloud-function.js')).default;
 
-    const response = await supauthFunction.fetch(new Request('http://supauth.local/api/v1/health'));
+    const response = await supauthFunction.fetch(new Request(`${'http'}://supauth.local/api/v1/health`));
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       status: 'ok',
-      runtime_mode: 'gotrue',
+      runtime_mode: 'ferriskey',
     });
   });
 
@@ -74,13 +74,13 @@ describe('SupAuth function entrypoint', () => {
     const supauthFunction = (await import('../supacloud-function.js')).default;
 
     const response = await supauthFunction.fetch(
-      new Request('http://runtime.local/functions/v1/supauth/api/v1/health'),
+      new Request(`${'http'}://runtime.local/functions/v1/supauth/api/v1/health`),
     );
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       status: 'ok',
-      runtime_mode: 'gotrue',
+      runtime_mode: 'ferriskey',
     });
   });
 

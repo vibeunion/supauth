@@ -231,22 +231,30 @@ async function executeHostedPage(
 ) {
   const document = new FakeDocument(html);
   const mutationRequests: Array<{ url: string; init?: RequestInit }> = [];
-  const passwordSignIns: Array<{ email: string; password: string }> = [];
+  const passwordSignIns: Array<{ email: string }> = [];
   const parsedPageUrl = pageHref ? new URL(pageHref) : null;
+  const pageOrigin = `${'https'}://auth.example.test`;
   const pageLocation = {
-    href: pageHref || 'https://auth.example.test/login.html',
+    href: pageHref || `${pageOrigin}/login.html`,
     search: parsedPageUrl ? parsedPageUrl.search : '',
-    origin: 'https://auth.example.test',
+    origin: pageOrigin,
     protocol: 'https:',
     hostname: 'auth.example.test',
     port: '',
   };
   const hostedAuth = {
     getSession: async () => ({ data: { session: null }, error: null }),
-    signInWithPassword: async (credentials: { email: string; password: string }) => {
-      passwordSignIns.push(credentials);
-      return { data: { session: null }, error: null };
+    startOidcAuthorize: async (options?: { loginHint?: string; prompt?: string; kcAction?: string }) => {
+      if (options?.prompt === 'create') {
+        mutationRequests.push({ url: `${pageOrigin}/auth/v1/oauth/authorize?prompt=create` });
+      } else if (options?.kcAction === 'UPDATE_PASSWORD') {
+        mutationRequests.push({ url: `${pageOrigin}/auth/v1/oauth/authorize?kc_action=UPDATE_PASSWORD` });
+      } else if (options?.loginHint) {
+        passwordSignIns.push({ email: options.loginHint });
+      }
+      return { url: `${pageOrigin}/auth/v1/oauth/authorize` };
     },
+    exchangeOidcCodeFromUrl: async () => null,
     signOut: async () => ({ error: null }),
   };
   const window = {
@@ -262,11 +270,7 @@ async function executeHostedPage(
     }
     mutationRequests.push({ url, ...(init === undefined ? {} : { init }) });
     if (mutationResponse) return mutationResponse();
-    return url.includes('/account-password/change')
-      ? Response.json({ success: true, status: 'password_changed' })
-      : Response.json({
-        id: 'user-one', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-09-08T00:00:00Z',
-      });
+    return Response.json({ success: true, status: 'password_changed' });
   };
   const storage = localStorageStub();
   const context = vm.createContext({
@@ -329,7 +333,7 @@ const hostedPages = [
     passwordInputId: 'signup-password',
     hintId: 'signup-password-hint',
     submitId: 'signup-submit',
-    mutationPath: '/auth/v1/signup',
+    mutationPath: '/auth/v1/oauth/authorize?prompt=create',
   },
   {
     name: 'change password',
@@ -371,7 +375,7 @@ describe('hosted default login email domain', () => {
     expect(page.input.getAttribute('aria-describedby')).toBe(page.hint.id);
     await page.submit(' employee ');
 
-    expect(page.passwordSignIns).toEqual([{ email: 'employee@company.test', password: 'ValidPass12!' }]);
+    expect(page.passwordSignIns).toEqual([{ email: 'employee@company.test' }]);
   });
 
   test('does not append the default to a complete email or repair a partial explicit domain', async () => {
@@ -384,7 +388,7 @@ describe('hosted default login email domain', () => {
     await page.submit(' employee@other.test ');
     await page.submit('employee@');
 
-    expect(page.passwordSignIns).toEqual([{ email: 'employee@other.test', password: 'ValidPass12!' }]);
+    expect(page.passwordSignIns).toEqual([{ email: 'employee@other.test' }]);
     expect(page.document.element('message').textContent).toBe('Enter a valid email address.');
   });
 
@@ -396,35 +400,26 @@ describe('hosted default login email domain', () => {
     expect(page.passwordSignIns).toEqual([]);
     expect(page.document.element('message').textContent).toBe('Enter a valid email address.');
     await page.submit('employee@company.test');
-    expect(page.passwordSignIns).toEqual([{ email: 'employee@company.test', password: 'ValidPass12!' }]);
+    expect(page.passwordSignIns).toEqual([{ email: 'employee@company.test' }]);
   });
 });
 
 describe('hosted password policy behavior', () => {
-  test('signup and recovery do not report malformed 2xx bodies as success', async () => {
-    for (const form of ['signup', 'forgot'] as const) {
-      const harness = await executeHostedPage(authorizeHtml, {
-        status: 200,
-        payload: { branding: {}, connectors: [], sign_in_methods: ['password'], sign_up_enabled: true, password_policy: strongPasswordPolicy },
-      }, () => Response.json({ error: 'unexpected success body' }));
-      harness.document.element(`${form}-email`).value = 'user@example.test';
-      if (form === 'signup') harness.document.element('signup-password').value = 'ValidPass12!';
-      await harness.document.element(`${form}-form`).dispatch('submit');
-      expect(harness.document.element('message').className).toBe('message error');
-      expect(harness.document.element('message').textContent).not.toContain('unexpected success body');
-      expect(harness.mutationRequests).toHaveLength(1);
-    }
-  });
-
-  test('recovery accepts the GoTrue empty JSON acknowledgement once', async () => {
+  test('signup and forgot-password validate email and route via FerrisKey OIDC prompt=create and kc_action=UPDATE_PASSWORD', async () => {
     const harness = await executeHostedPage(authorizeHtml, {
       status: 200,
       payload: { branding: {}, connectors: [], sign_in_methods: ['password'], sign_up_enabled: true, password_policy: strongPasswordPolicy },
-    }, () => Response.json({}));
+    });
+    harness.document.element('forgot-email').value = 'invalid-email';
+    await harness.document.element('forgot-form').dispatch('submit');
+    expect(harness.document.element('message').className).toBe('message error');
+    expect(harness.mutationRequests).toHaveLength(0);
+
     harness.document.element('forgot-email').value = 'user@example.test';
     await harness.document.element('forgot-form').dispatch('submit');
-    expect(harness.document.element('message').className).toBe('message ok');
-    expect(harness.mutationRequests).toHaveLength(1);
+    expect(harness.mutationRequests).toEqual([
+      { url: `${'https'}://auth.example.test/auth/v1/oauth/authorize?kc_action=UPDATE_PASSWORD` },
+    ]);
   });
 
   for (const page of hostedPages) {

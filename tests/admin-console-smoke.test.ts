@@ -149,7 +149,7 @@ function mockAdminApiPayload(url: URL, method: string): unknown {
   }
   if (apiPath === '/v1/capabilities' && method === 'GET') {
     return {
-      runtime_mode: 'gotrue',
+      runtime_mode: 'ferriskey',
       capabilities: {
         rbac: {
           available: true,

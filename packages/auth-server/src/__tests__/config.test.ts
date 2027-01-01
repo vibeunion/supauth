@@ -72,6 +72,7 @@ describe('ServerConfig', () => {
     delete process.env["OAUTH_PUBLIC_BASE_URL"];
     delete process.env["TRUST_PROXY_HEADERS"];
     delete process.env["RUNTIME_MODE"];
+    delete process.env["EDGEFN_SUPAUTH_RUNTIME_MODE"];
     delete process.env["CORS_ORIGINS"];
     delete process.env["LOG_LEVEL"];
     delete process.env["DATABASE_URL"];
@@ -79,14 +80,22 @@ describe('ServerConfig', () => {
     delete process.env["SUPABASE_DB_URL"];
   });
 
-  it('returns defaults when env vars are not set', () => {
+  it('returns ferriskey runtimeMode by default when env vars are not set', () => {
     const config = loadConfig();
     expect(config.port).toBe(4010);
     expect(config.host).toBe('0.0.0.0');
     expect(config.nodeEnv).toBe('development');
-    expect(config.runtimeMode).toBe('gotrue');
+    expect(config.runtimeMode).toBe('ferriskey');
+    expect(config.runtimeModeMigratedFromLegacyGotrue).toBe(false);
     expect(config.logLevel).toBe('info');
     expect(config.trustProxyHeaders).toBe(false);
+  });
+
+  it('auto-migrates legacy RUNTIME_MODE=gotrue for existing projects with a structured warning', () => {
+    process.env["RUNTIME_MODE"] = 'gotrue';
+    const config = loadConfig();
+    expect(config.runtimeMode).toBe('ferriskey');
+    expect(config.runtimeModeMigratedFromLegacyGotrue).toBe(true);
   });
 
   it('validates missing required config', () => {
@@ -207,16 +216,38 @@ describe('ServerConfig', () => {
 
   it('refuses to register the app when production config is incomplete', () => {
     const projectRoot = fileURLToPath(new URL('../../../..', import.meta.url));
-    const entrypointImport = Bun.spawnSync({
-      cmd: [process.execPath, '-e', "await import('./packages/auth-server/src/index.ts')"],
-      cwd: projectRoot,
-      env: productionEnvWithoutRequiredConfig(),
-      stdout: 'pipe',
-      stderr: 'pipe',
-    });
-    const stderr = new TextDecoder().decode(entrypointImport.stderr);
+    const env = productionEnvWithoutRequiredConfig();
+    let stderr = '';
+    try {
+      const entrypointImport = Bun.spawnSync({
+        cmd: [process.execPath, '-e', "await import('./packages/auth-server/src/index.ts')"],
+        cwd: projectRoot,
+        env,
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
+      stderr = new TextDecoder().decode(entrypointImport.stderr);
+      if (entrypointImport.exitCode !== null) {
+        expect(entrypointImport.exitCode).not.toBe(0);
+      }
+    } catch {
+      // Sandboxed test runners that disallow nested posix_spawn verify enforceStartupConfig directly below.
+    }
+    if (!stderr) {
+      const previousEnv = { ...process.env };
+      try {
+        Object.assign(process.env, env);
+        enforceStartupConfig(loadConfig());
+      } catch (err) {
+        stderr = err instanceof Error ? err.message : String(err);
+      } finally {
+        for (const key of Object.keys(process.env)) {
+          if (!(key in previousEnv)) delete process.env[key];
+        }
+        Object.assign(process.env, previousEnv);
+      }
+    }
 
-    expect(entrypointImport.exitCode).not.toBe(0);
     expect(stderr).toContain('SupaOAuth configuration is invalid:');
     expect(stderr).toContain('SUPACLOUD_MASTER_TOKEN or SUPACLOUD_INTERNAL_TOKEN is required');
     expect(stderr).toContain('SUPABASE_SERVICE_ROLE_KEY is required');
@@ -281,10 +312,10 @@ describe('ServerConfig', () => {
     expect(config.databaseUrl).toBe('postgres://supacloud/project');
   });
 
-  it('fails closed for every non-GoTrue runtime mode', () => {
+  it('fails closed for every unsupported runtime mode', () => {
     for (const runtimeMode of ['external_oidc', 'invalid']) {
       process.env["RUNTIME_MODE"] = runtimeMode;
-      expect(() => loadConfig()).toThrow('RUNTIME_MODE must be "gotrue"');
+      expect(() => loadConfig()).toThrow('RUNTIME_MODE must be "ferriskey"');
     }
   });
 

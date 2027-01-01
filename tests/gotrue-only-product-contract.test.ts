@@ -58,19 +58,19 @@ const FORBIDDEN_ADVERTISED_SURFACE_FRAGMENTS = [
   'external oidc',
 ];
 
-describe('GoTrue-only product contract', () => {
-  it('exposes GoTrue as the only supported runtime mode', () => {
+describe('FerrisKey single-track product contract', () => {
+  it('exposes FerrisKey as the only supported runtime mode while auto-migrating legacy gotrue env', () => {
     const sharedTypes = source('packages/shared/src/index.ts');
     const serverConfig = source('packages/auth-server/src/config/index.ts');
 
     expect(sharedTypes).toContain("export * from './core.js'");
     expect(sharedTypes).not.toContain("'external_oidc'");
-    expect(decodeSchema(RuntimeModeSchema, 'gotrue')).toBe('gotrue');
-    for (const mode of ['external_oidc', 'external', '', null, {}, true]) {
+    expect(decodeSchema(RuntimeModeSchema, 'ferriskey')).toBe('ferriskey');
+    for (const mode of ['gotrue', 'external_oidc', 'external', '', null, {}, true]) {
       expect(() => decodeSchema(RuntimeModeSchema, mode)).toThrow();
     }
-    expect(serverConfig).toContain("configuredRuntimeMode !== 'gotrue'");
-    expect(serverConfig).toContain("runtimeMode: 'gotrue'");
+    expect(serverConfig).toContain("export function normalizeRuntimeMode");
+    expect(serverConfig).toContain("runtimeMode: 'ferriskey'");
   });
 
   it('does not install a parallel issuer or incompatible credential store', () => {

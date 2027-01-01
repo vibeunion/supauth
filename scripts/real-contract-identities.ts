@@ -185,7 +185,7 @@ export async function createRunIdentityFixture(options: IdentityFixtureOptions) 
     const headers = new Headers({ accept: 'application/json' });
     if (area === 'management') {
       headers.set('authorization', `Bearer ${managementToken}`);
-      headers.set('x-project-ref', TEST_IDENTITY_OWNER_REF);
+      headers.set('x-supacloud-project-ref', TEST_IDENTITY_OWNER_REF);
     } else {
       headers.set('apikey', area === 'inventory' ? ownerKey : publicKey);
       if (area === 'inventory') headers.set('authorization', `Bearer ${ownerKey}`);
