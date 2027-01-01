@@ -1,5 +1,6 @@
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const hostedPageNames = ['authorize', 'claim', 'change-password', 'account', 'logout', 'invite'] as const;
@@ -11,6 +12,15 @@ const staticRoot = new URL('../../static/', import.meta.url);
 
 export function isHostedEntryName(name: string): boolean {
   return entryNames.has(name);
+}
+
+function normalizeBundlePathComments(source: string): string {
+  return source.replace(/^([ \t]*)\/\/ ([^\n]+\.(?:[cm]?[jt]sx?))$/gm, (line, indent: string, sourcePath: string) => {
+    const absolutePath = resolve(process.cwd(), sourcePath);
+    if (!existsSync(absolutePath)) return line;
+    const repoRelative = relative(repoRoot, absolutePath).split(sep).join('/');
+    return `${indent}// ${repoRelative}`;
+  });
 }
 
 interface InProcessBuildOutput {
@@ -62,7 +72,7 @@ function getInProcessBunBuilder(): InProcessBunBuilder {
           const outputs: InProcessBuildOutput[] = rawOutputs.flatMap((entry: unknown) => {
             if (typeof entry === 'object' && entry !== null && 'text' in entry && typeof entry.text === 'function') {
               const textFn = entry.text;
-              return [{ text: () => Promise.resolve(String(Reflect.apply(textFn, entry, []))) }];
+              return [{ text: async () => String(await Reflect.apply(textFn, entry, [])) }];
             }
             return [];
           });
@@ -93,7 +103,7 @@ export async function buildHostedScript(name: string): Promise<string> {
   if (!result.success || result.outputs.length !== 1 || !output) {
     throw new Error(`Failed to compile hosted entry ${name}: ${result.logs.map((log) => log.message).join('\n')}`);
   }
-  return (await output.text()).replace(/<\/script/gi, '<\\/script');
+  return normalizeBundlePathComments((await output.text()).replace(/<\/script/gi, '<\\/script'));
 }
 
 export async function materializeHostedHtml(html: string): Promise<string> {
