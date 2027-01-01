@@ -101,3 +101,15 @@
   `packages/auth-server/src/__tests__/mfa-config.test.ts`，门禁 `bun run check:openapi-additive`。
 - 回滚：还原 `tests/fixtures/openapi-typed-baseline.json.gz` 与
   `tests/fixtures/openapi-document-corrections.json` 的上一版即可。
+
+### FerrisKey OIDC 2.1 单轨 `runtime_mode` 与能力来源枚举收敛
+
+- 变更性质：与主仓 SupaCloud 纯标准 FerrisKey OIDC 2.1 单轨迁移对齐，`RuntimeModeSchema` 与 `HealthSchema.runtime_mode` 收敛为 `'ferriskey'`（已有项目遗留 `RUNTIME_MODE=gotrue` 在启动与安装器侧自动归一化为 `'ferriskey'`），同时 `CapabilityStatusMetadataSchema.source` 与 `ProviderLinkingSchema.source` 补充 `'ferriskey'` 分支。
+- 本次只原位刷新固定完整类型化基线的下列 5 个响应 Schema 节点：
+  - `/paths/~1v1~1health/get/responses/200/content/application~1json/schema/properties/runtime_mode`
+  - `/paths/~1v1~1capabilities/get/responses/200/content/application~1json/schema/properties/runtime_mode`
+  - `/paths/~1v1~1capabilities/get/responses/200/content/application~1json/schema/properties/capabilities/additionalProperties/anyOf/0/properties/source`
+  - `/paths/~1v1~1capabilities/get/responses/200/content/application~1json/schema/properties/capabilities/additionalProperties/anyOf/1/properties/source`
+  - `/paths/~1v1~1public~1account~1config/get/responses/200/content/application~1json/schema/properties/capabilities/properties/provider_linking/properties/source`
+- 更正台账同步：更新 `reviewedSha256`；上述 5 个节点不涉及 `corrections` 账本中的任何既有 JSON Pointer，`before`、`after` 与 `legacySha256` 均保持不变。
+- 证据：`packages/shared/src/sdk-models.ts`、`packages/shared/src/account-self-service.ts`、`packages/auth-server/src/config/index.ts`、`tests/reviewed-openapi-files.test.ts`、`tests/gotrue-only-product-contract.test.ts`，门禁 `bun run check:openapi-additive`。

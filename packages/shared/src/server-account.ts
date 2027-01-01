@@ -34,7 +34,7 @@ export const AccountCenterSchema = Type.Object({
   delete_account: Type.Object({ enabled: flag, url: nullableText }),
 });
 export const ProviderLinkingSchema = Type.Object({
-  available: flag, source: Type.Literal('gotrue'), version: nullableText, reason_code: nullableText,
+  available: flag, source: Type.Union([Type.Literal('ferriskey'), Type.Literal('gotrue')]), version: nullableText, reason_code: nullableText,
   providers: Type.Array(text), redirect_to: nullableText,
 });
 // Account facade projects a subset of GoTrue fields; metadata remains its documented extension point.
@@ -76,7 +76,7 @@ const enrollment = Type.Object({
 const normalizedProfile = Type.Record(StringKeySchema, Type.Union([text, Type.Number(), flag, Type.Null()]), { minProperties: 1, maxProperties: 30 });
 export const AccountNormalizationSchemas = {
   profile: normalizedProfile,
-  password: Type.Object({ email: text, currentPassword: text, newPassword: text }),
+  password: Type.Object({ email: text, currentPassword: optionalText, newPassword: text }),
   enrollment: Type.Object({ friendly_name: text, issuer: optionalText }),
   claim: Type.Object({ external_id: text, new_password: text }),
 };
@@ -158,6 +158,7 @@ const signedHeaders = Type.Object({
 const authorizeQuery = Type.Object(Object.fromEntries([
   'response_type', 'client_id', 'redirect_uri', 'scope', 'state', 'nonce', 'code_challenge',
   'code_challenge_method', 'resource', 'prompt', 'max_age', 'login_hint', 'ui_locales', 'acr_values',
+  'kc_idp_hint', 'kc_action',
 ].map(key => [key, optionalText])));
 const endpoint = <I extends TSchema, R extends TSchema>(method: string, path: string, input: I, result: R, request: ServerRequestKind = 'validated') =>
   ({ method, path, input, result, request });

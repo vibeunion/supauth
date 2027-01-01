@@ -56,7 +56,7 @@ function capabilityResponse(
   failClosedReason = 'not_advertised_by_upstream',
 ): CapabilitiesResponse {
   return {
-    runtime_mode: 'gotrue',
+    runtime_mode: 'ferriskey',
     capabilities: negotiatedCapabilities(payload, verifiedAt, failClosedReason),
   };
 }
@@ -92,7 +92,10 @@ function capabilityStatus(name: string, status: unknown, verifiedAt: string): Ca
   if (typeof record["available"] !== 'boolean') throw invalidCapabilityResponse(name);
   const source = capabilitySource(record["source"]);
   const expectedSource = Object.entries(FAIL_CLOSED_CAPABILITY_SOURCES).find(([key]) => key === name)?.[1];
-  if (expectedSource && source !== expectedSource) throw invalidCapabilityResponse(name);
+  const sourceMatchesExpected = !expectedSource
+    || source === expectedSource
+    || (expectedSource === 'gotrue' && source === 'ferriskey');
+  if (!sourceMatchesExpected) throw invalidCapabilityResponse(name);
   const reasonCode = nullableCapabilityString(name, record, 'reason_code');
   const commonStatus = {
     source,
@@ -164,7 +167,7 @@ function daysInMonth(year: number, month: number) {
 }
 
 function capabilitySource(source: unknown): CapabilitySource {
-  if (source === 'gotrue' || source === 'supaoauth' || source === 'supacloud') return source;
+  if (source === 'ferriskey' || source === 'gotrue' || source === 'supaoauth' || source === 'supacloud') return source;
   throw invalidCapabilityResponse('source');
 }
 

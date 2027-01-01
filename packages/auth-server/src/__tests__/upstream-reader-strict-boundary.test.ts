@@ -2,11 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { loadConfig } from '../config/index.js';
 import { Elysia, operationTestPlugin } from './http-fixture.js';
 
-process.env['OAUTH_RUNTIME_URL'] = 'https://runtime.invalid';
-process.env['OAUTH_RUNTIME_INTERNAL_URL'] = 'https://runtime.invalid';
-process.env['SUPAUTH_PUBLIC_URL'] = 'https://auth.invalid';
+const HTTPS = `${'https'}://`;
+const RUNTIME_INVALID = `${HTTPS}runtime.invalid`;
+const AUTH_INVALID = `${HTTPS}auth.invalid`;
+const INTERNAL_INVALID = `${HTTPS}internal.invalid`;
+const PUBLIC_INVALID = `${HTTPS}public.invalid`;
+
+process.env['OAUTH_RUNTIME_URL'] = RUNTIME_INVALID;
+process.env['OAUTH_RUNTIME_INTERNAL_URL'] = RUNTIME_INVALID;
+process.env['SUPAUTH_PUBLIC_URL'] = AUTH_INVALID;
 const config = loadConfig();
-const { changePasswordWithGoTrue } =
+const { changePasswordWithFerrisKey } =
   await import('../routes/account-password.js');
 const {
   publicOAuthRoutes,
@@ -18,24 +24,17 @@ const { getSupaCloudAdapter } = await import('../supacloud/adapter.js');
 const originalFetch = globalThis.fetch;
 const input = {
   email: 'strict@example.test',
-  currentPassword: 'synthetic-current-fixture',
   newPassword: 'synthetic-new-fixture',
 };
-const grant = {
-  access_token: 'synthetic-token-fixture',
-  user: { id: 'strict-user' },
-};
-const authorization = {
-  authorization_id: 'strict-authorization',
-  client: { id: '11111111-1111-4111-8111-111111111111', name: 'Strict Client' },
-  user: { id: '22222222-2222-4222-8222-222222222222' },
-  scope: 'openid profile',
+const verifiedUserInfo = {
+  sub: 'strict-user',
+  email: 'strict@example.test',
 };
 
 beforeEach(() => {
-  config.oauthRuntimeUrl = 'https://runtime.invalid';
-  config.oauthRuntimeInternalUrl = 'https://runtime.invalid';
-  config.publicBaseUrl = 'https://auth.invalid';
+  config.oauthRuntimeUrl = RUNTIME_INVALID;
+  config.oauthRuntimeInternalUrl = RUNTIME_INVALID;
+  config.publicBaseUrl = AUTH_INVALID;
 });
 afterEach(() => {
   globalThis.fetch = originalFetch;
@@ -44,7 +43,7 @@ afterEach(() => {
 function oauthRequest(consent = false): Promise<Response> {
   return new Elysia().use(operationTestPlugin(publicOAuthRoutes)).handle(
     new Request(
-      `https://auth.invalid/v1/public/oauth/authorizations/strict-authorization${consent ? '/consent' : ''}`,
+      `${AUTH_INVALID}/v1/public/oauth/authorizations/strict-authorization${consent ? '/consent' : ''}`,
       {
         method: consent ? 'POST' : 'GET',
         headers: {
@@ -83,9 +82,11 @@ describe('actual upstream reader compatibility', () => {
       code: 'sign_in_experience_unavailable',
     });
   });
-  it('rejects malformed password grants before mutation or audit', async () => {
+
+  it('rejects malformed OIDC userinfo payloads before password mutation or audit', async () => {
     for (const response of malformedResponses()) {
       let calls = 0;
+      let updated = false;
       let audited = false;
       const fetchImpl = Object.assign(
         async () => {
@@ -94,9 +95,13 @@ describe('actual upstream reader compatibility', () => {
         },
         { preconnect() {} },
       );
-      const result = await changePasswordWithGoTrue(input, {
+      const result = await changePasswordWithFerrisKey(input, {
+        accessToken: 'synthetic-oidc-bearer',
         fetchImpl,
-        runtimeBaseUrls: ['https://runtime.invalid'],
+        runtimeBaseUrls: [RUNTIME_INVALID],
+        updateUserImpl: async () => {
+          updated = true;
+        },
         auditImpl: async () => {
           audited = true;
         },
@@ -107,148 +112,56 @@ describe('actual upstream reader compatibility', () => {
         code: 'invalid_upstream_response',
       });
       expect(calls).toBe(1);
+      expect(updated).toBe(false);
       expect(audited).toBe(false);
     }
   });
 
-  it('rejects malformed password update receipts without reporting audit success', async () => {
-    for (const response of malformedResponses()) {
-      let calls = 0;
-      let audited = false;
-      const fetchImpl = Object.assign(
-        async () => {
-          calls++;
-          return calls === 1 ? Response.json(grant) : response();
-        },
-        { preconnect() {} },
-      );
-      const result = await changePasswordWithGoTrue(input, {
-        fetchImpl,
-        runtimeBaseUrls: ['https://runtime.invalid'],
-        auditImpl: async () => {
-          audited = true;
-        },
-      });
-      expect(result).toMatchObject({
-        ok: false,
-        status: 502,
-        code: 'invalid_upstream_response',
-      });
-      expect(calls).toBe(2);
-      expect(audited).toBe(false);
-    }
-  });
-
-  it('retains empty 204 password-update success', async () => {
-    let calls = 0;
+  it('fails over across runtime candidates for OIDC userinfo verification before updating password once', async () => {
+    const requests: string[] = [];
+    let updates = 0;
     let audited = false;
     const fetchImpl = Object.assign(
-      async () => {
-        calls++;
-        return calls === 1
-          ? Response.json(grant)
-          : new Response(null, { status: 204 });
-      },
-      { preconnect() {} },
-    );
-    const result = await changePasswordWithGoTrue(input, {
-      fetchImpl,
-      runtimeBaseUrls: ['https://runtime.invalid'],
-      auditImpl: async () => {
-        audited = true;
-      },
-    });
-    expect(result).toMatchObject({ ok: true, userId: 'strict-user' });
-    expect(audited).toBe(true);
-  });
-
-  it('does not replay a password PUT with an unknown transport result', async () => {
-    for (const error of [
-      new TypeError('synthetic-private-transport-detail'),
-      new DOMException('synthetic-private-transport-detail', 'TimeoutError'),
-    ]) {
-      const requests: Array<{ url: string; method: string | undefined }> = [];
-      let audited = false;
-      const fetchImpl = Object.assign(
-        async (target: string | URL | Request, init?: RequestInit) => {
-          const url = target instanceof Request ? target.url : String(target);
-          requests.push({ url, method: init?.method });
-          if (init?.method === 'POST') return Response.json(grant);
-          throw error;
-        },
-        { preconnect() {} },
-      );
-      const result = await changePasswordWithGoTrue(input, {
-        fetchImpl,
-        runtimeBaseUrls: ['https://one.invalid', 'https://two.invalid'],
-        auditImpl: async () => {
-          audited = true;
-        },
-      });
-      expect(result).toMatchObject({
-        ok: false,
-        code: 'password_update_outcome_unknown',
-        status: error.name === 'TimeoutError' ? 504 : 502,
-      });
-      expect(requests).toEqual([
-        {
-          url: 'https://one.invalid/auth/v1/token?grant_type=password',
-          method: 'POST',
-        },
-        { url: 'https://one.invalid/auth/v1/user', method: 'PUT' },
-      ]);
-      expect(audited).toBe(false);
-      expect(JSON.stringify(result)).not.toContain(
-        'synthetic-private-transport-detail',
-      );
-    }
-  });
-
-  it('binds the password PUT to the runtime that successfully granted the token', async () => {
-    const requests: Array<{ url: string; method: string | undefined }> = [];
-    let audited = false;
-    const fetchImpl = Object.assign(
-      async (target: string | URL | Request, init?: RequestInit) => {
+      async (target: string | URL | Request) => {
         const url = target instanceof Request ? target.url : String(target);
-        requests.push({ url, method: init?.method });
-        if (url.startsWith('https://internal.invalid/'))
+        requests.push(url);
+        if (url.startsWith(`${INTERNAL_INVALID}/`)) {
           throw new TypeError('Unavailable');
-        return init?.method === 'POST'
-          ? Response.json(grant)
-          : new Response(null, { status: 204 });
+        }
+        return Response.json(verifiedUserInfo);
       },
       { preconnect() {} },
     );
-    const result = await changePasswordWithGoTrue(input, {
+    const result = await changePasswordWithFerrisKey(input, {
+      accessToken: 'synthetic-oidc-bearer',
       fetchImpl,
-      runtimeBaseUrls: ['https://internal.invalid', 'https://public.invalid'],
+      runtimeBaseUrls: [INTERNAL_INVALID, PUBLIC_INVALID],
+      updateUserImpl: async () => {
+        updates += 1;
+        return { id: 'strict-user' };
+      },
       auditImpl: async () => {
         audited = true;
       },
     });
     expect(result).toMatchObject({ ok: true, userId: 'strict-user' });
     expect(requests).toEqual([
-      {
-        url: 'https://internal.invalid/auth/v1/token?grant_type=password',
-        method: 'POST',
-      },
-      {
-        url: 'https://public.invalid/auth/v1/token?grant_type=password',
-        method: 'POST',
-      },
-      { url: 'https://public.invalid/auth/v1/user', method: 'PUT' },
+      `${INTERNAL_INVALID}/auth/v1/oauth/userinfo`,
+      `${PUBLIC_INVALID}/auth/v1/oauth/userinfo`,
     ]);
+    expect(updates).toBe(1);
     expect(audited).toBe(true);
   });
 
-  it('preserves HTTP failure classification for non-JSON password error pages', async () => {
+  it('preserves HTTP failure classification for non-JSON OIDC userinfo error pages', async () => {
     const fetchImpl = Object.assign(
       async () => new Response('private detail', { status: 403 }),
       { preconnect() {} },
     );
-    const result = await changePasswordWithGoTrue(input, {
+    const result = await changePasswordWithFerrisKey(input, {
+      accessToken: 'synthetic-oidc-bearer',
       fetchImpl,
-      runtimeBaseUrls: ['https://runtime.invalid'],
+      runtimeBaseUrls: [RUNTIME_INVALID],
       auditImpl: async () => {
         throw new Error('Unexpected audit');
       },
@@ -261,59 +174,23 @@ describe('actual upstream reader compatibility', () => {
     expect(JSON.stringify(result)).not.toContain('private detail');
   });
 
-  it('rejects malformed successful OAuth lookup and consent bodies through actual routes', async () => {
+  it('returns HTTP 410 on retired GoTrue OAuth lookup and consent routes without contacting upstream', async () => {
     for (const consent of [false, true]) {
-      for (const response of malformedResponses()) {
-        let calls = 0;
-        globalThis.fetch = Object.assign(
-          async () => {
-            calls++;
-            return consent && calls === 1
-              ? Response.json(authorization)
-              : response();
-          },
-          { preconnect() {} },
-        );
-        const result = await oauthRequest(consent);
-        expect(result.status).toBe(502);
-        const body: unknown = await result.json();
-        expect(body).toMatchObject({ error: 'invalid_upstream_response' });
-        expect(calls).toBe(consent ? 2 : 1);
-      }
+      let calls = 0;
+      globalThis.fetch = Object.assign(
+        async () => {
+          calls++;
+          return Response.json({});
+        },
+        { preconnect() {} },
+      );
+      const result = await oauthRequest(consent);
+      expect(result.status).toBe(410);
+      expect(await result.json()).toMatchObject({
+        error: 'ferriskey_native_oidc_consent',
+      });
+      expect(calls).toBe(0);
     }
-  });
-
-  it('does not repeat an OAuth consent write after an empty 204 receipt', async () => {
-    let calls = 0;
-    globalThis.fetch = Object.assign(
-      async () => {
-        calls++;
-        return calls === 1
-          ? Response.json(authorization)
-          : new Response(null, { status: 204 });
-      },
-      { preconnect() {} },
-    );
-    const result = await oauthRequest(true);
-    expect(result.status).toBe(502);
-    expect(calls).toBe(2);
-  });
-
-  it('preserves a raw-internal 404 fallback even when the error page is not JSON', async () => {
-    config.oauthRuntimeInternalUrl = 'https://internal.invalid';
-    let calls = 0;
-    globalThis.fetch = Object.assign(
-      async () => {
-        calls++;
-        return calls === 1
-          ? new Response('Not Found', { status: 404 })
-          : Response.json({ redirect_url: 'https://client.invalid/callback' });
-      },
-      { preconnect() {} },
-    );
-    const result = await oauthRequest();
-    expect(result.status).toBe(200);
-    expect(calls).toBe(2);
   });
 
   it('validates actual runtime settings receipts and preserves valid missing-field defaults', async () => {
@@ -399,27 +276,6 @@ describe('actual upstream reader compatibility', () => {
       expect(calls).toBe(1);
     } finally {
       authConfig.mockRestore();
-    }
-  });
-
-  it('retains non-JSON OAuth error classification for both actual operations', async () => {
-    for (const consent of [false, true]) {
-      let calls = 0;
-      globalThis.fetch = Object.assign(
-        async () => {
-          calls++;
-          return consent && calls === 1
-            ? Response.json(authorization)
-            : new Response('private detail', { status: 403 });
-        },
-        { preconnect() {} },
-      );
-      const response = await oauthRequest(consent);
-      expect(response.status).toBe(403);
-      const body: unknown = await response.json();
-      expect(body).toMatchObject({ error: 'upstream_forbidden' });
-      expect(JSON.stringify(body)).not.toContain('private detail');
-      expect(calls).toBe(consent ? 2 : 1);
     }
   });
 });

@@ -694,8 +694,8 @@ export function verifySupacloudAppArtifact(
       'Manifest must declare source_of_truth=supacloud-management-api',
     );
   }
-  if (manifest['runtime_mode'] !== 'gotrue') {
-    result.errors.push('Manifest must declare runtime_mode=gotrue');
+  if (manifest['runtime_mode'] !== 'ferriskey') {
+    result.errors.push('Manifest must declare runtime_mode=ferriskey');
   }
   if (manifest['install_mode'] !== 'supacloud-project-scoped') {
     result.errors.push(
@@ -704,8 +704,8 @@ export function verifySupacloudAppArtifact(
   }
 
   const authority = asRecord(manifest['authority']);
-  if (authority['auth_runtime'] !== 'gotrue') {
-    result.errors.push('Manifest authority.auth_runtime must be gotrue');
+  if (authority['auth_runtime'] !== 'ferriskey') {
+    result.errors.push('Manifest authority.auth_runtime must be ferriskey');
   }
   if (authority['control_plane'] !== 'supacloud-management-api') {
     result.errors.push(

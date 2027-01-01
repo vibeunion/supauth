@@ -42,8 +42,10 @@ export const ClaimInputSchema = Type.Object({
   external_id: Type.String({ minLength: 1 }), new_password: Type.Optional(Type.String()),
 }, { additionalProperties: false });
 export const ChangePasswordInputSchema = Type.Object({
-  email: Type.String({ minLength: 1 }), current_password: Type.String({ minLength: 1 }),
-  new_password: Type.String({ minLength: 1 }), confirm_password: Type.String({ minLength: 1 }),
+  email: Type.String({ minLength: 1 }),
+  current_password: Type.Optional(Type.String()),
+  new_password: Type.String({ minLength: 1 }),
+  confirm_password: Type.String({ minLength: 1 }),
 }, { additionalProperties: false });
 export const ChangePasswordResultSchema = Type.Object({
   success: Type.Literal(true), status: Type.Literal('password_changed'),
@@ -103,44 +105,6 @@ export const accountResponses = {
     session: Type.Object({ access_token: Type.String({ minLength: 1 }), refresh_token: Type.String({ minLength: 1 }) }),
   }),
 };
-
-export const AuthorizationDetailsSchema = Type.Object({
-  authorization_id: Type.String({ minLength: 1 }),
-  redirect_uri: Type.Optional(Type.String({ minLength: 1 })),
-  scope: Type.Optional(Type.String()),
-  resource: Type.Optional(Type.String()),
-  client: Type.Object({
-    id: Type.String({ minLength: 1 }), name: Type.Optional(Type.String()),
-    uri: Type.Optional(Type.String()), logo_uri: Type.Optional(Type.String()),
-  }),
-  user: Type.Object({ id: Type.String({ minLength: 1 }), email: Type.Optional(Type.String()) }),
-});
-export const AuthorizationSchema = Type.Union([
-  Type.Object({ redirect_url: Type.String({ minLength: 1 }) }),
-  AuthorizationDetailsSchema,
-]);
-export type Authorization = Static<typeof AuthorizationSchema>;
-export type AuthorizationDetails = Static<typeof AuthorizationDetailsSchema>;
-export const ConsentInputSchema = Type.Object({ action: Type.Union([Type.Literal('approve'), Type.Literal('deny')]) });
-export const SignupInputSchema = Type.Object({
-  email: Type.String({ minLength: 1 }),
-  password: Type.String({ minLength: 1 }),
-  data: Type.Optional(Type.Record(StringKeySchema, Type.Union([Type.String(), Type.Number(), Type.Boolean(), Type.Null()]))),
-  gotrue_meta_security: Type.Optional(Type.Object({ captcha_token: Type.String({ minLength: 1 }) })),
-});
-export const RecoverInputSchema = Type.Object({
-  email: Type.String({ minLength: 1 }),
-  gotrue_meta_security: Type.Optional(Type.Object({ captcha_token: Type.String({ minLength: 1 }) })),
-});
-export const SignupResultSchema = Type.Union([
-  sdkEndpoints.getUser.result,
-  Type.Object({
-    access_token: Type.String({ minLength: 1 }), refresh_token: Type.String({ minLength: 1 }),
-    token_type: Type.String({ minLength: 1 }), expires_in: Type.Number(),
-    user: sdkEndpoints.getUser.result,
-  }),
-]);
-export const RecoverResultSchema = Type.Object({}, { additionalProperties: false });
 
 export async function readContract<S extends TSchema>(response: Response, schema: S): Promise<Static<S>> {
   let value: unknown;

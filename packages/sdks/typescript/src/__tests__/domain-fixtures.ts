@@ -3,7 +3,7 @@ import { sdkEndpoints, type SdkEndpointName, type SdkEndpointInput, type SdkEndp
 // Hand-authored protocol examples, independent of schema-driven value generation.
 // Source: auth-server routes/repositories and SupaCloud management-api services.
 const now = '2026-09-08T00:00:00.000Z';
-export const health = { status: 'ok', runtime_mode: 'gotrue', project_ref: 'project-one' } as const;
+export const health = { status: 'ok', runtime_mode: 'ferriskey', project_ref: 'project-one' } as const;
 export const user = {
   id: 'user-one', aud: 'authenticated', role: 'authenticated', email: 'member@example.test',
   app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: { display_name: 'Member' },
@@ -77,7 +77,7 @@ const cursor = <T>(item: T) => ({ ...list(item), next_cursor: null });
 
 export const responses = {
   health, getProject: { id: 'project-id', ref: 'project-one', name: 'Project' },
-  getCapabilities: { runtime_mode: 'gotrue', capabilities: { rbac: { available: true, reason_code: null, source: 'supacloud', version: null, last_verified_at: now } } },
+  getCapabilities: { runtime_mode: 'ferriskey', capabilities: { rbac: { available: true, reason_code: null, source: 'supacloud', version: null, last_verified_at: now } } },
   getRuntimeHealth: { discovery: true, jwks: true, authorize: true, token: true, userinfo: true, issuer: 'https://auth.example.test', signing_alg: 'RS256' },
   getOAuthServerStatus: { enabled: true, signing_alg: 'RS256', allow_dynamic_registration: false },
   getDiscovery: { issuer: 'https://auth.example.test', authorization_endpoint: 'https://auth.example.test/authorize', token_endpoint: 'https://auth.example.test/token', userinfo_endpoint: 'https://auth.example.test/userinfo', jwks_uri: 'https://auth.example.test/jwks', scopes_supported: ['openid'] },

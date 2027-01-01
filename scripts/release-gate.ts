@@ -165,7 +165,7 @@ writeFileSync(`${artifactDir}/release-manifest.json`, JSON.stringify({
   supacloud_installed_app_verification: supacloudInstalledAppVerification,
   dirty: isDirty,
   live_gate: runLive,
-  runtime_mode: 'gotrue',
+  runtime_mode: 'ferriskey',
   created_at: new Date().toISOString(),
 }, null, 2));
 

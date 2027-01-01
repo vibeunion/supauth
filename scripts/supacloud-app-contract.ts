@@ -160,9 +160,9 @@ export function createSupacloudAppManifest(input: {
     // Retained as the control-plane summary for schema-v1 consumers. Runtime
     // authority is normative in the explicit map and domain lists below.
     source_of_truth: 'supacloud-management-api',
-    runtime_mode: 'gotrue',
+    runtime_mode: 'ferriskey',
     authority: {
-      auth_runtime: 'gotrue',
+      auth_runtime: 'ferriskey',
       control_plane: 'supacloud-management-api',
       overlay: 'supaoauth-schema',
     },

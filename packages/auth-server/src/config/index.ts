@@ -16,8 +16,10 @@ export interface ServerConfig {
   oauthRuntimeInternalUrl: string;
   publicBaseUrl: string;
   trustProxyHeaders: boolean;
-  /** The only supported auth runtime. GoTrue owns users, sessions and tokens. */
-  runtimeMode: 'gotrue';
+  /** The only supported auth runtime. FerrisKey OIDC 2.1 owns users, sessions and tokens. */
+  runtimeMode: 'ferriskey';
+  /** True when an existing project still supplied legacy RUNTIME_MODE=gotrue and was auto-migrated. */
+  runtimeModeMigratedFromLegacyGotrue: boolean;
   databaseUrl: string;
   corsOrigins: string[];
   logLevel: 'debug' | 'info' | 'warn' | 'error';
@@ -106,13 +108,28 @@ function logLevelEnv(): ServerConfig['logLevel'] {
   throw new Error('LOG_LEVEL must be debug, info, warn, or error');
 }
 
+export function normalizeRuntimeMode(raw: string | undefined): {
+  runtimeMode: 'ferriskey';
+  migratedFromLegacyGotrue: boolean;
+} {
+  const configured = raw?.trim();
+  if (!configured || configured === 'ferriskey') {
+    return { runtimeMode: 'ferriskey', migratedFromLegacyGotrue: false };
+  }
+  if (configured === 'gotrue') {
+    console.warn(
+      '[supaoauth][migration] Legacy RUNTIME_MODE="gotrue" detected; auto-migrated to single-track runtimeMode="ferriskey". Update project env/secrets to RUNTIME_MODE=ferriskey.',
+    );
+    return { runtimeMode: 'ferriskey', migratedFromLegacyGotrue: true };
+  }
+  throw new Error(
+    'RUNTIME_MODE must be "ferriskey" (legacy "gotrue" is auto-migrated)',
+  );
+}
+
 export function loadConfig(): ServerConfig {
   const runtimeUrl = env('OAUTH_RUNTIME_URL', 'SUPACLOUD_RUNTIME_URL', 'SUPABASE_URL');
-
-  const configuredRuntimeMode = runtimeEnv('RUNTIME_MODE')?.trim();
-  if (configuredRuntimeMode && configuredRuntimeMode !== 'gotrue') {
-    throw new Error('RUNTIME_MODE must be "gotrue"; external OIDC runtimes are not supported');
-  }
+  const normalizedMode = normalizeRuntimeMode(runtimeEnv('RUNTIME_MODE'));
 
   _config = {
     port: parseInt(runtimeEnv('PORT') || '4010', 10),
@@ -134,7 +151,8 @@ export function loadConfig(): ServerConfig {
     oauthRuntimeInternalUrl: env('OAUTH_RUNTIME_INTERNAL_URL', 'SUPACLOUD_RUNTIME_INTERNAL_URL', 'GOTRUE_INTERNAL_URL') || runtimeUrl,
     publicBaseUrl: env('SUPAUTH_PUBLIC_URL', 'AUTH_PUBLIC_URL', 'SUPAUTH_INSTALLED_BASE_URL', 'SUPAUTH_BASE_URL', 'OAUTH_PUBLIC_BASE_URL'),
     trustProxyHeaders: booleanEnv('TRUST_PROXY_HEADERS'),
-    runtimeMode: 'gotrue',
+    runtimeMode: normalizedMode.runtimeMode,
+    runtimeModeMigratedFromLegacyGotrue: normalizedMode.migratedFromLegacyGotrue,
     databaseUrl: env('SUPACLOUD_DATABASE_URL', 'SUPABASE_DB_URL', 'DATABASE_URL'),
     corsOrigins: (runtimeEnv('CORS_ORIGINS') || 'http://localhost:5173')
       .split(',')
@@ -181,8 +199,8 @@ export function validateConfig(config: ServerConfig): string[] {
   if (!config.databaseUrl) errors.push('DATABASE_URL or SUPACLOUD_DATABASE_URL is required');
   const bffSigningSecretError = validateBffSigningSecret(config);
   if (bffSigningSecretError) errors.push(bffSigningSecretError);
-  if (config.runtimeMode !== 'gotrue') {
-    errors.push('RUNTIME_MODE must be "gotrue"; external OIDC runtimes are not supported');
+  if (config.runtimeMode !== 'ferriskey') {
+    errors.push('RUNTIME_MODE must be "ferriskey" (legacy "gotrue" is auto-migrated)');
   }
   return errors;
 }

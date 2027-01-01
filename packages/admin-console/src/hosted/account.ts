@@ -5,7 +5,7 @@ import {
   type Branding, type AccountUser, type Enrollment,
 } from './contracts.js';
 import type { Static, TSchema } from '@supauth/shared';
-import type { AuthChangeEvent, Session } from '@supabase/auth-js';
+import type { HostedAuthChangeEvent as AuthChangeEvent, HostedSession as Session } from './session-client.js';
 import {
   AccountRequestError,
   accountBffErrorCode,

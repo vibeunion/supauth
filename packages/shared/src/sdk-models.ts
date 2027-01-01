@@ -237,7 +237,7 @@ const optionalString = Type.Optional(Type.String());
 const optionalNullableString = Type.Optional(nullableString);
 const strings = Type.Array(Type.String());
 
-export const HealthSchema = Type.Object({ status: Type.String(), runtime_mode: Type.Literal('gotrue'), project_ref: Type.String() });
+export const HealthSchema = Type.Object({ status: Type.String(), runtime_mode: Type.Literal('ferriskey'), project_ref: Type.String() });
 export const RuntimeHealthSchema = Type.Object({
   discovery: Type.Boolean(), jwks: Type.Boolean(), authorize: Type.Boolean(),
   token: Type.Boolean(), userinfo: Type.Boolean(), issuer: nullableString, signing_alg: nullableString,

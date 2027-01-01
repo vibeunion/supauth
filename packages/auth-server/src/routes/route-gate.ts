@@ -334,14 +334,14 @@ export async function runIntegrationGate(
     probeRoute(normalizedSupauthUrl, 'claim_page', '/claim', 'GET', [200], {}, lookup),
   ]);
 
-  // 2. Probe Supabase runtime routes (must not be broken)
+  // 2. Probe Supabase & FerrisKey OIDC 2.1 runtime routes (must not be broken)
   const runtimeRoutes: RouteProbe[] = await Promise.all([
     probeRoute(normalizedRuntimeUrl, 'gotrue_health', '/auth/v1/health', 'GET', [200], {}, lookup),
     probeRoute(normalizedRuntimeUrl, 'postgrest_root', '/rest/v1/', 'GET', [200, 401, 406], {}, lookup),
     probeRoute(normalizedRuntimeUrl, 'storage_buckets', '/storage/v1/bucket', 'GET', [200, 401], {}, lookup),
     probeRoute(normalizedRuntimeUrl, 'realtime_ws', '/realtime/v1/websocket', 'GET', [200, 400, 403, 426], {}, lookup),
     probeRoute(normalizedRuntimeUrl, 'functions_root', '/functions/v1/', 'GET', [200, 401, 404], {}, lookup),
-    probeRoute(normalizedRuntimeUrl, 'auth_v1_signup', '/auth/v1/signup', 'POST', [200, 400, 401, 422], {}, lookup),
+    probeRoute(normalizedRuntimeUrl, 'oidc_discovery', '/auth/v1/.well-known/openid-configuration', 'GET', [200], {}, lookup),
   ]);
 
   // 3. Check for route conflicts

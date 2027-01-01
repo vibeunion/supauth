@@ -14,13 +14,13 @@ function respond(value: unknown, status = 200) {
 
 describe('SDK response contracts', () => {
   it('infers health fields from the decoder and rejects a changed runtime enum', async () => {
-    respond({ status: 'ok', runtime_mode: 'gotrue', project_ref: 'project', internal: 'not public' });
-    expect(await client.health()).toEqual({ status: 'ok', runtime_mode: 'gotrue', project_ref: 'project' });
+    respond({ status: 'ok', runtime_mode: 'ferriskey', project_ref: 'project', internal: 'not public' });
+    expect(await client.health()).toEqual({ status: 'ok', runtime_mode: 'ferriskey', project_ref: 'project' });
     respond({ status: 'ok', runtime_mode: 'unknown', project_ref: 'project' });
     await expect(client.health()).rejects.toMatchObject({ reason: 'invalid_payload' });
   });
 
-  it.each([{}, [], null, { status: 2 }, { status: 'ok', runtime_mode: 'gotrue' }].map(value => [value]))(
+  it.each([{}, [], null, { status: 2 }, { status: 'ok', runtime_mode: 'ferriskey' }].map(value => [value]))(
     'rejects malformed health payload %j', async (value) => {
       respond(value);
       await expect(client.health()).rejects.toBeInstanceOf(SupaOAuthResponseContractError);

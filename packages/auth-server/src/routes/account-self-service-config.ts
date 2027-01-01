@@ -241,8 +241,20 @@ export function forbidden(code: string, message: string): AccountFailure {
 }
 
 export function sanitizeUser(user: Record<string, unknown>) {
+  const resolvedId =
+    typeof user["id"] === 'string' && user["id"]
+      ? user["id"]
+      : typeof user["sub"] === 'string' && user["sub"]
+        ? user["sub"]
+        : user["id"];
+  const oidcDerivedMetadata: Record<string, unknown> = {
+    ...(typeof user["name"] === 'string' && user["name"] ? { name: user["name"] } : {}),
+    ...(typeof user["preferred_username"] === 'string' && user["preferred_username"]
+      ? { preferred_username: user["preferred_username"] }
+      : {}),
+  };
   return {
-    id: user["id"],
+    id: resolvedId,
     aud: user["aud"],
     role: user["role"],
     email: user["email"],
@@ -252,7 +264,7 @@ export function sanitizeUser(user: Record<string, unknown>) {
     last_sign_in_at: user["last_sign_in_at"],
     created_at: user["created_at"],
     updated_at: user["updated_at"],
-    user_metadata: isRecord(user["user_metadata"]) ? user["user_metadata"] : {},
+    user_metadata: isRecord(user["user_metadata"]) ? user["user_metadata"] : oidcDerivedMetadata,
     app_metadata: isRecord(user["app_metadata"]) ? user["app_metadata"] : {},
     identities: Array.isArray(user["identities"]) ? user["identities"] : [],
   };

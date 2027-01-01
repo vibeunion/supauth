@@ -217,8 +217,35 @@ describe('SupaCloud app installer', () => {
           return new Response('{}');
         },
       }),
-    ).rejects.toThrow('RUNTIME_MODE must be "gotrue"');
+    ).rejects.toThrow('RUNTIME_MODE must be "ferriskey"');
     expect(requested).toBe(false);
+  });
+
+  it('auto-normalizes legacy RUNTIME_MODE=gotrue from existing projects to RUNTIME_MODE=ferriskey on reinstall', async () => {
+    const { root, artifactDir } = createFixture();
+    const seenFunctionSecrets: Array<{ name: string; value: string }> = [];
+
+    const result = await installSupacloudApp({
+      root,
+      artifactDir,
+      ...requiredOptions,
+      runtimeMode: 'gotrue',
+      skipMigration: true,
+      skipFunctionDeploy: true,
+      skipDirectVerify: true,
+      fetchImpl: async (input, init) => {
+        if (new URL(String(input)).pathname.endsWith('/functions/supauth/secrets')) {
+          seenFunctionSecrets.push(...decodeSecretEntries(parseJson(String(init?.body))));
+        }
+        return new Response('{}', { status: 200 });
+      },
+    });
+
+    expect(result.ok).toBe(true);
+    expect(seenFunctionSecrets).toContainEqual({
+      name: 'RUNTIME_MODE',
+      value: 'ferriskey',
+    });
   });
 
   it('keeps migration as an explicit install step in dry-run mode', async () => {

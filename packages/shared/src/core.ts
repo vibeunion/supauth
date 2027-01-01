@@ -281,12 +281,17 @@ export const WebhookSchema = Type.Object({
 export type Webhook = Static<typeof WebhookSchema>;
 
 // Runtime mode
-/** SupaOAuth delegates the authentication runtime to stock Supabase GoTrue. */
-export const RuntimeModeSchema = Type.Literal('gotrue');
+/** SupaOAuth delegates the authentication runtime to FerrisKey OIDC 2.1. */
+export const RuntimeModeSchema = Type.Literal('ferriskey');
 export type RuntimeMode = Static<typeof RuntimeModeSchema>;
 
 const CapabilityStatusMetadataSchema = Type.Object({
-  source: Type.Union([Type.Literal('gotrue'), Type.Literal('supacloud'), Type.Literal('supaoauth')]),
+  source: Type.Union([
+    Type.Literal('ferriskey'),
+    Type.Literal('gotrue'),
+    Type.Literal('supacloud'),
+    Type.Literal('supaoauth'),
+  ]),
   version: Type.Union([Type.String(), Type.Null()]),
   last_verified_at: Type.String(),
 });

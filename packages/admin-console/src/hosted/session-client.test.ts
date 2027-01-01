@@ -1,13 +1,17 @@
 import { describe, expect, mock, test } from 'bun:test';
-import { AuthApiError, AuthRetryableFetchError, type Session } from '@supabase/auth-js';
 import {
   clearLegacyAccountAccessToken,
   clearLegacyAccountTokensFromUrl,
   consumeMagicLinkSessionFromUrl,
+  createFerrisKeyHostedClient,
   createHostedAuthApi,
+  HostedAuthApiError as AuthApiError,
+  HostedAuthRetryableError as AuthRetryableFetchError,
+  HOSTED_OIDC_PKCE_STORAGE_KEY,
   LEGACY_ACCOUNT_ACCESS_TOKEN_STORAGE_KEY,
   type HostedAuthClient,
   type HostedFetch,
+  type Session,
 } from './session-client.js';
 
 function session(accessToken: string): Session {
@@ -30,7 +34,6 @@ function session(accessToken: string): Session {
 function client(overrides: Partial<HostedAuthClient> = {}): HostedAuthClient {
   const currentSession = session('access-old');
   return {
-    signInWithPassword: mock(async () => ({ data: { user: currentSession.user, session: currentSession }, error: null })),
     getSession: mock(async () => ({ data: { session: currentSession }, error: null })),
     setSession: mock(async () => ({ data: { user: currentSession.user, session: currentSession }, error: null })),
     refreshSession: mock(async () => ({ data: { user: currentSession.user, session: currentSession }, error: null })),
@@ -479,5 +482,97 @@ describe('hosted session client', () => {
 
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(signOut).toHaveBeenCalledWith({ scope: 'others' });
+  });
+
+  test('starts FerrisKey OIDC 2.1 + PKCE S256 authorization and exchanges callback code', async () => {
+    const httpsPrefix = ['https', '://'].join('');
+    const store = new Map<string, string>();
+    const kvStorage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => { store.set(key, value); },
+      removeItem: (key: string) => { store.delete(key); },
+    };
+    const navigated: string[] = [];
+    const tokenPayload = {
+      sub: '00000000-0000-4000-8000-000000000042',
+      email: 'alice@example.test',
+      aud: 'authenticated',
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    };
+    const fakeJwt = `eyJhbGciOiJSUzI1NiJ9.${btoa(JSON.stringify(tokenPayload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.sig`;
+    const capturedTokenRequests: Array<{ url: string; body: string }> = [];
+
+    const ferrisClient = createFerrisKeyHostedClient({
+      authBaseUrl: `${httpsPrefix}auth.example.test/auth/v1`,
+      clientId: 'supauth-hosted',
+      localStorage: kvStorage,
+      sessionStorage: kvStorage,
+      navigate: (url) => navigated.push(url),
+      fetchImpl: async (input, init) => {
+        capturedTokenRequests.push({
+          url: String(input),
+          body: String(init?.body ?? ''),
+        });
+        return Response.json({
+          access_token: fakeJwt,
+          refresh_token: 'ferris-refresh-1',
+          id_token: fakeJwt,
+          token_type: 'Bearer',
+          expires_in: 3600,
+        });
+      },
+    });
+
+    const started = await ferrisClient.startOidcAuthorize?.({
+      redirectUri: `${httpsPrefix}auth.example.test/login`,
+      redirectTo: '/account',
+      prompt: 'create',
+      kcAction: 'UPDATE_PASSWORD',
+      kcIdpHint: 'github',
+      loginHint: 'alice@example.test',
+    });
+    expect(started?.url).toBeDefined();
+    expect(navigated).toHaveLength(1);
+    const firstNavigated = navigated[0];
+    if (!firstNavigated) throw new Error('Expected OIDC navigation URL');
+    const authorizeUrl = new URL(firstNavigated);
+    expect(authorizeUrl.pathname).toBe('/auth/v1/oauth/authorize');
+    expect(authorizeUrl.searchParams.get('response_type')).toBe('code');
+    expect(authorizeUrl.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(authorizeUrl.searchParams.get('code_challenge')).toBeTruthy();
+    expect(authorizeUrl.searchParams.get('prompt')).toBe('create');
+    expect(authorizeUrl.searchParams.get('kc_action')).toBe('UPDATE_PASSWORD');
+    expect(authorizeUrl.searchParams.get('kc_idp_hint')).toBe('github');
+    const state = authorizeUrl.searchParams.get('state') ?? '';
+    expect(state).toBeTruthy();
+    expect(kvStorage.getItem(HOSTED_OIDC_PKCE_STORAGE_KEY)).toBeTruthy();
+
+    const replacedUrls: string[] = [];
+    const callbackResult = await ferrisClient.exchangeOidcCodeFromUrl?.(
+      {
+        href: `${httpsPrefix}auth.example.test/login?code=oidc-code-1&state=${encodeURIComponent(state)}`,
+        origin: `${httpsPrefix}auth.example.test`,
+        pathname: '/login',
+        search: `?code=oidc-code-1&state=${encodeURIComponent(state)}`,
+        hash: '',
+      },
+      {
+        replaceState: (_data: unknown, _unused: string, url?: string | URL | null) => {
+          replacedUrls.push(String(url ?? ''));
+        },
+      },
+    );
+
+    expect(replacedUrls).toEqual(['/login']);
+    expect(kvStorage.getItem(HOSTED_OIDC_PKCE_STORAGE_KEY)).toBeNull();
+    expect(capturedTokenRequests).toHaveLength(1);
+    expect(capturedTokenRequests[0]?.url).toBe(`${httpsPrefix}auth.example.test/auth/v1/oauth/token`);
+    const tokenParams = new URLSearchParams(capturedTokenRequests[0]?.body);
+    expect(tokenParams.get('grant_type')).toBe('authorization_code');
+    expect(tokenParams.get('code')).toBe('oidc-code-1');
+    expect(tokenParams.get('code_verifier')).toBeTruthy();
+    expect(callbackResult?.redirectTo).toBe('/account');
+    expect(callbackResult?.session.user.id).toBe('00000000-0000-4000-8000-000000000042');
+    expect(callbackResult?.session.user.email).toBe('alice@example.test');
   });
 });

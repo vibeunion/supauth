@@ -6,10 +6,9 @@ import { ApiContractError, isRecord } from '../utils/api-contract.js';
 import { readUpstreamObject, decodeProviderReadback, decodeAuthConfigReadback } from '../utils/upstream-contract.js';
 import { containsSecret } from '../utils/secrets.js';
 import * as auditRepo from '../repositories/audit.js';
-import * as consentRepo from '../repositories/consents.js';
 import * as tenantConfigRepo from '../repositories/tenant-config.js';
 import { decodeConfigurationResponse } from '../utils/configuration-contract.js';
-import { OAuthAuthorizationResultSchema, OAuthRedirectResultSchema, BuiltinOAuthProvidersSchema } from '../../../shared/src/server-configuration.js';
+import { BuiltinOAuthProvidersSchema } from '../../../shared/src/server-configuration.js';
 import { LOGIN_EMAIL_DOMAIN_CONFIG, readLoginEmailDomain } from '../../../shared/src/login-email-domain.js';
 import { LEGAL_CONFIG, readLegalConfig } from '../../../shared/src/legal-config.js';
 import { ORG_MFA_POLICY_CONFIG_TYPE, readOrganizationMfaPolicy } from '../../../shared/src/org-mfa-policy.js';
@@ -31,11 +30,9 @@ import {
   passwordPolicyFromAuthConfig,
 } from '../utils/password-policy.js';
 import {
-  preferredUpstreamNetworkFailure,
+   preferredUpstreamNetworkFailure,
   upstreamNetworkFailure,
-  upstreamResponseFailure,
   type PublicUpstreamFailure,
-  type UpstreamBadRequestContext,
 } from '../utils/upstream-failure.js';
 
 function adapter() {
@@ -639,121 +636,11 @@ export function oauthBearerToken(headers: Record<string, string | undefined>) {
   return headers["authorization"]?.match(/^Bearer\s+(.+)$/i)?.[1] || null;
 }
 
-export async function getGoTrueAuthorization(authorizationId: string, accessToken: string) {
-  const result = await fetchGoTrueJson(`/oauth/authorizations/${authorizationId}`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  if (result.response.ok) decodeConfigurationResponse(OAuthAuthorizationResultSchema, result.payload);
-  return result;
-}
-
-async function submitGoTrueConsent(
-  authorizationId: string,
-  accessToken: string,
-  action: 'approve' | 'deny',
-) {
-  const result = await fetchGoTrueJson(`/oauth/authorizations/${authorizationId}/consent`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ action }),
-  });
-  if (result.response.ok) decodeConfigurationResponse(OAuthRedirectResultSchema, result.payload);
-  return result;
-}
-
-export function oauthErrorPayload(failure: PublicUpstreamFailure) {
-  return { error: failure.code, error_description: failure.message };
-}
-
-export function goTrueOAuthPayload(
-  result: Awaited<ReturnType<typeof fetchGoTrueJson>>,
-  set: { status?: number | string },
-  badRequest: UpstreamBadRequestContext,
-) {
-  if (result.response.ok) return result.payload || {};
-  if (isOAuthAuthorizationNotFound(result.response.status, result.payload)) {
-    set.status = 404;
-    return {
-      error: 'oauth_authorization_not_found',
-      error_description: 'This sign-in request is no longer available. Please return to the application and sign in again.',
-    };
-  }
-  const failure = upstreamResponseFailure(result.response.status, badRequest);
-  set.status = failure.status;
-  return oauthErrorPayload(failure);
-}
-
-export function caughtOAuthFailure(error: unknown): PublicUpstreamFailure {
-  if (error instanceof ApiContractError) {
-    return { ok: false, status: error.status, code: error.code, message: error.message };
-  }
-  return upstreamNetworkFailure(error);
-}
-
-function consentDecisionContext(payload: Record<string, unknown> | null) {
-  const client = payload?.["client"];
-  const user = payload?.["user"];
-  if (!isRecord(client) || !isRecord(user) || typeof client["id"] !== 'string' || typeof user["id"] !== 'string') {
-    throw new ApiContractError(
-      502,
-      'invalid_upstream_response',
-      'GoTrue authorization details omitted the client or user identifier',
-    );
-  }
-  return {
-    applicationId: client["id"],
-    userId: user["id"],
-    requestedScopes: typeof payload?.["scope"] === 'string'
-      ? payload["scope"].split(/\s+/).filter(Boolean)
-      : [],
-  };
-}
-
-export async function completeGoTrueConsent(
-  authorizationId: string,
-  accessToken: string,
-  action: 'approve' | 'deny',
-) {
-  const authorization = await getGoTrueAuthorization(authorizationId, accessToken);
-  if (!authorization.response.ok || typeof authorization.payload?.["redirect_url"] === 'string') {
-    return authorization;
-  }
-  const decisionContext = consentDecisionContext(authorization.payload);
-  const consent = await submitGoTrueConsent(authorizationId, accessToken, action);
-  if (consent.response.ok) {
-    // GoTrue 已作出权威授权决定；overlay/审计写入失败不能阻断回跳，
-    // 否则用户会看到「服务不可用」，重试时授权请求已不可再处理。
-    try {
-      await recordConsentDecision(authorizationId, action, decisionContext);
-    } catch (error: unknown) {
-      const detail = error instanceof Error
-        ? { name: error.name, message: error.message.slice(0, 300) }
-        : { name: typeof error };
-      console.error(`[oauth-consent] decision recording failed ${JSON.stringify({ authorization_id: authorizationId, action, ...detail })}`);
-    }
-  }
-  return consent;
-}
-
-async function recordConsentDecision(
-  authorizationId: string,
-  action: 'approve' | 'deny',
-  context: ReturnType<typeof consentDecisionContext>,
-) {
-  const decision = action === 'approve' ? 'approved' : 'denied';
-  await consentRepo.recordOAuthConsentDecision({ authorizationId, ...context, decision });
-  await auditRepo.logAudit({
-    eventType: `oauth_consent.${decision}`,
-    actorId: context.userId,
-    actorType: 'user',
-    resourceType: 'application',
-    resourceId: context.applicationId,
-    details: { authorization_id: authorizationId, requested_scopes: context.requestedScopes },
-  });
-}
+export const RETIRED_GOTRUE_OAUTH_CONSENT_ERROR = {
+  error: 'ferriskey_native_oidc_consent',
+  error_description:
+    'GoTrue /oauth/authorizations overlay is retired; initiate standard FerrisKey OIDC 2.1 authorization at /auth/v1/oauth/authorize.',
+} as const;
 
 export function authConfigPatch(body: unknown): Record<string, unknown> {
   if (!isRecord(body)) {

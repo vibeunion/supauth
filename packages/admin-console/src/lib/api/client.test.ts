@@ -136,7 +136,7 @@ describe("admin schema-first API", () => {
     setAdminAuthenticatedFetch(mock<AdminFetch>(async (input) => {
       const url = String(input);
       urls.push(url);
-      if (url.includes("/capabilities")) return Response.json({ runtime_mode: "gotrue", capabilities: {} });
+      if (url.includes("/capabilities")) return Response.json({ runtime_mode: "ferriskey", capabilities: {} });
       if (url.includes("/permissions")) return Response.json({ roles: [], permissions: [], scopes: [] });
       if (url.includes("/deliveries")) return Response.json({ items: [], total: 0, limit: 10, next_cursor: null });
       return Response.json({ items: [], total: 0 });

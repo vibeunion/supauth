@@ -85,9 +85,9 @@ const domainCases: Array<{ name: string; schema: TSchema; valid: unknown; invali
   { name: 'PublicPhraseBundle', schema: Core.PublicPhraseBundleSchema, valid: { language_tag: 'en', phrases: { login: { title: 'Login' } } }, invalid: { language_tag: 'en', phrases: { login: undefined } } },
   { name: 'AuditLogEntry', schema: Core.AuditLogEntrySchema, valid: { id: 'a', event_type: 'created', actor_type: 'system', resource_type: 'role', resource_id: 'r', details: {}, created_at: '' }, invalid: { id: 'a', actor_type: 'bot' } },
   { name: 'Webhook', schema: Core.WebhookSchema, valid: { id: 'w', url: 'https://example.test', events: [], secret_configured: true, enabled: true, ...timestamps }, invalid: { id: 'w', secret: 'not-the-public-contract' } },
-  { name: 'RuntimeMode', schema: Core.RuntimeModeSchema, valid: 'gotrue', invalid: 'embedded' },
+  { name: 'RuntimeMode', schema: Core.RuntimeModeSchema, valid: 'ferriskey', invalid: 'embedded' },
   { name: 'CapabilityStatus', schema: Core.CapabilityStatusSchema, valid: capability, invalid: { ...capability, reason_code: 'not_supported' } },
-  { name: 'CapabilitiesResponse', schema: Core.CapabilitiesResponseSchema, valid: { runtime_mode: 'gotrue', capabilities: { oauth: capability } }, invalid: { runtime_mode: 'gotrue', capabilities: { oauth: {} } } },
+  { name: 'CapabilitiesResponse', schema: Core.CapabilitiesResponseSchema, valid: { runtime_mode: 'ferriskey', capabilities: { oauth: capability } }, invalid: { runtime_mode: 'ferriskey', capabilities: { oauth: {} } } },
   { name: 'ApiErrorResponse', schema: Core.ApiErrorResponseSchema, valid: { success: false, error: { code: 'FAILED', message: 'Failed', correlation_id: 'id' } }, invalid: { success: true, error: { code: 'FAILED', message: 'Failed', correlation_id: 'id' } } },
   { name: 'CompatibilityCheckResult', schema: Core.CompatibilityCheckResultSchema, valid: { check_id: 'c', status: 'warn', message: 'Warning' }, invalid: { check_id: 'c', status: 'ok', message: 'Wrong' } },
 ];

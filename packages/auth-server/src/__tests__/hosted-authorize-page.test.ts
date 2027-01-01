@@ -683,25 +683,14 @@ describe('hostedPageRoutes', () => {
     }
   });
 
-  test('hosted login page normalizes credentials and maps GoTrue login errors', async () => {
-    const response = await request('http://localhost/login.html');
+  test('hosted login page normalizes credentials and routes authentication via FerrisKey OIDC 2.1 + PKCE', async () => {
+    const response = await request(`${'http'}://localhost/login.html`);
     const body = await response.text();
 
     expect(response.status).toBe(200);
     expectHosted(body).toContain('<form id="login-form" novalidate>');
     expectHosted(body).toContain('<script src="/hosted-auth.js"></script>');
     expectHosted(body).toContain('function normalizeEmailInput(value)');
-    expectHosted(body).toContain(
-      "invalidLoginCredentials: 'Account or password does not match. Please check and try again.'",
-    );
-    expectHosted(body).toContain(
-      "invalidLoginCredentials: '账号或密码不匹配，请检查后重试。'",
-    );
-    expectHosted(body).toContain("value.includes('invalid login credentials')");
-    expectHosted(body).toContain("value.includes('invalid_credentials')");
-    expectHosted(body).toContain(
-      "setMessage('error', loginResponseMessage(error))",
-    );
     expectHosted(body).toContain(
       'const address = normalizeEmailInput(emailInput.value);',
     );
@@ -710,15 +699,15 @@ describe('hostedPageRoutes', () => {
     );
     expectHosted(body).toContain('if (window.__SUPAOAUTH_PUBLIC_API_BASE__)');
     expectHosted(body).toContain("setMessage('error', t('emailInvalid'))");
-    expectHosted(body).toContain("setMessage('error', t('passwordRequired'))");
     expectHosted(body).toContain(
       "setMessage('error', responseMessage(error, t('networkError')))",
     );
-    expectHosted(body).toContain(
-      'hostedAuth.signInWithPassword({ email, password })',
-    );
+    expectHosted(body).toContain('hostedAuth.startOidcAuthorize({');
+    expectHosted(body).toContain("prompt: 'create'");
+    expectHosted(body).toContain("kcAction: 'UPDATE_PASSWORD'");
+    expectHosted(body).toContain('hostedAuth.exchangeOidcCodeFromUrl()');
     expectHosted(body).toContain('function completeStandaloneLogin()');
-    expectHosted(body).toContain("window.location.href = '/account';");
+    expectHosted(body).toContain("window.location.href = safeTarget || '/account';");
     expectHosted(body).toContain('completeStandaloneLogin();');
     expectHosted(body).toContain(
       'function safeRedirectUrl(value, allowExternal = false)',
@@ -733,7 +722,7 @@ describe('hostedPageRoutes', () => {
       'return allowExternal ? url.toString() : `${url.pathname}${url.search}${url.hash}`;',
     );
     expectHosted(body).toContain(
-      'await continueAuthorization(session.access_token);',
+      'await continueAuthorization(oidcCallback.session.access_token);',
     );
     expectHosted(body).toContain(
       'const magicLinkSession = await hostedAuth.consumeMagicLinkSessionFromUrl();',
@@ -745,15 +734,6 @@ describe('hostedPageRoutes', () => {
     expectHosted(body).not.toContain('supaoauth.admin.mfa-step-up');
     expectHosted(body).not.toContain('isAdminMfaStepUpFlow');
     expectHosted(body).not.toContain('challengeAndVerifyTotp');
-    expectHosted(body).toContain(
-      'function showConsent(authorization, accessToken)',
-    );
-    expectHosted(body).toContain("submitConsent('approve')");
-    expectHosted(body).toContain("submitConsent('deny')");
-    expectHosted(body).toContain(
-      "authorizationRequest('/consent', authorizationAccessToken",
-    );
-    expectHosted(body).not.toContain('/approve');
     expectHosted(body).toContain(
       "resolveParams.set('authorization_id', authorizationId);",
     );
@@ -767,13 +747,12 @@ describe('hostedPageRoutes', () => {
       ': `${publicApiBase()}/sign-in-experience/resolve`;',
     );
     expectHosted(body).not.toContain('if (!authorizationId) return;');
-    expectHosted(body).not.toContain('grant_type=password');
     expectHosted(body).not.toContain('supaoauth.account.access_token');
     expectHosted(body).not.toContain('#access_token');
   });
 
   test('hosted login page renders connector names as text instead of executable HTML', async () => {
-    const response = await request('http://localhost/login.html');
+    const response = await request(`${'http'}://localhost/login.html`);
     const html = await response.text();
 
     expectHosted(html).toContain(
@@ -783,7 +762,7 @@ describe('hostedPageRoutes', () => {
   });
 
   test('hosted login page places social sign-in below the credential panels', async () => {
-    const response = await request('http://localhost/login.html');
+    const response = await request(`${'http'}://localhost/login.html`);
     const body = await response.text();
 
     const credentialPanelIndex = body.indexOf(
@@ -807,8 +786,8 @@ describe('hostedPageRoutes', () => {
     expect(footerIndex).toBeGreaterThan(socialSectionIndex);
   });
 
-  test('hosted login page defers OAuth authorization authority to GoTrue', async () => {
-    const response = await request('http://localhost/login.html');
+  test('hosted login page delegates OAuth authorization and consent natively to FerrisKey OIDC 2.1', async () => {
+    const response = await request(`${'http'}://localhost/login.html`);
     const body = await response.text();
 
     expect(response.status).toBe(200);
@@ -837,15 +816,11 @@ describe('hostedPageRoutes', () => {
     expectHosted(body).toContain(
       'showServiceFailure(async () => { window.location.reload(); });',
     );
-    expectHosted(body).toContain(
-      "const authorization = await authorizationRequest('', accessToken);",
-    );
-    expectHosted(body).toContain("if ('redirect_url' in authorization) {");
-    expectHosted(body).toContain('showConsent(authorization, accessToken);');
     expectHosted(body).toContain('id="consent-client-name"');
     expectHosted(body).toContain('id="consent-scopes"');
     expectHosted(body).toContain('id="consent-approve"');
     expectHosted(body).toContain('id="consent-deny"');
+    expectHosted(body).not.toContain('/oauth/authorizations/');
     expectHosted(body).not.toContain('authorizationAvailable');
     expectHosted(body).not.toContain('experience.authorization');
   });

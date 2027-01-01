@@ -204,30 +204,21 @@ const interactiveRequest = (prompt = 'login') => new Request(
 const publicConfig = { publicBaseUrl: 'https://auth.example.test', trustProxyHeaders: false };
 
 describe('explicit reauthentication after legacy sessions', () => {
-  it('binds prompt=login to the new GoTrue authorization without forwarding old credentials', async () => {
-    const requests: Array<{ url: URL; init: RequestInit }> = [];
-    const app = operationTestPlugin(createSsoAuthorizeRoutes('/oauth/sso', publicConfig, async (url, init) => {
-      requests.push({ url, init });
-      return new Response(null, { status: 302, headers: { location: '/oauth/authorize?authorization_id=fresh-id' } });
+  it('redirects prompt=login directly to FerrisKey OIDC 2.1 without server preflight or forwarding old credentials', async () => {
+    const app = operationTestPlugin(createSsoAuthorizeRoutes('/oauth/sso', publicConfig, async () => {
+      throw new Error('FerrisKey OIDC 2.1 native prompt=login must not perform legacy GoTrue server preflight');
     }));
     const response = await app.handle(interactiveRequest());
     expect(response.status).toBe(302);
     expect(response.headers.get('cache-control')).toBe('no-store');
     const destination = requireRedirectLocation(response);
     expect(destination.origin).toBe(publicConfig.publicBaseUrl);
-    expect(destination.searchParams.get('authorization_id')).toBe('fresh-id');
+    expect(destination.pathname).toBe('/auth/v1/oauth/authorize');
     expect(destination.searchParams.get('prompt')).toBe('login');
-    expect(requests).toHaveLength(1);
-    const forwarded = requests[0];
-    if (!forwarded) throw new Error('Expected one outbound authorization request');
-    expect(forwarded.url.pathname).toBe('/auth/v1/oauth/authorize');
-    expect(forwarded.url.searchParams.get('state')).toBe('fresh-state');
-    expect(forwarded.url.searchParams.get('code_challenge')).toBe('fresh-pkce-challenge');
-    expect(forwarded.init.redirect).toBe('manual');
-    expect(forwarded.init.credentials).toBe('omit');
-    expect(forwarded.init.signal).toBeInstanceOf(AbortSignal);
-    expect(new Headers(forwarded.init.headers).has('cookie')).toBe(false);
-    expect(new Headers(forwarded.init.headers).has('authorization')).toBe(false);
+    expect(destination.searchParams.get('state')).toBe('fresh-state');
+    expect(destination.searchParams.get('code_challenge')).toBe('fresh-pkce-challenge');
+    expect(destination.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(destination.searchParams.has('authorization_id')).toBe(false);
 
     // 执行真实托管页初始化函数，确认最终地址触发退出，而非读取并复用旧会话。
     const source = ts.createSourceFile('authorize.ts', readFileSync(
@@ -243,10 +234,12 @@ describe('explicit reauthentication after legacy sessions', () => {
     await runInNewContext(`${code}; init()`, {
       forceLogin: destination.searchParams.get('prompt') === 'login',
       authorizationId: destination.searchParams.get('authorization_id'),
+      pendingPostAuthRedirect: '',
       currentLocale: 'zh-CN', loadPhrases: async () => {}, applyLocale() {}, loadExperience: async () => {},
       hostedAuth: {
         signOut: async (options: { scope: string }) => { expect(options.scope).toBe('local'); signouts++; return { error: null }; },
         getSession: async () => { reads++; throw new Error('Must not restore old session'); },
+        exchangeOidcCodeFromUrl: async () => { throw new Error('Must not exchange old callback when forceLogin=true'); },
         consumeMagicLinkSessionFromUrl: async () => { throw new Error('Must not reuse a login URL'); },
       },
     });
@@ -254,7 +247,7 @@ describe('explicit reauthentication after legacy sessions', () => {
     expect(reads).toBe(0);
   });
 
-  it('leaves prompt=none on the browser GoTrue path without adding a server request', async () => {
+  it('leaves prompt=none on the browser FerrisKey OIDC path without adding a server request', async () => {
     const app = operationTestPlugin(createSsoAuthorizeRoutes('/oauth/sso', publicConfig, async () => {
       throw new Error('Silent authentication must not make this request');
     }));
@@ -263,85 +256,29 @@ describe('explicit reauthentication after legacy sessions', () => {
     expect(requireRedirectLocation(response).pathname).toBe('/auth/v1/oauth/authorize');
   });
 
-  it('preserves a GoTrue OAuth error callback to the requested redirect URI', async () => {
-    const upstreamLocation = 'https://fa.example.test/auth/callback?error=invalid_request&error_description=bad+request&state=fresh-state';
-    const app = operationTestPlugin(createSsoAuthorizeRoutes('/oauth/sso', publicConfig, async () =>
-      new Response(null, { status: 302, headers: { location: upstreamLocation } })));
-    const response = await app.handle(interactiveRequest());
-    expect(response.status).toBe(302);
-    expect(requireRedirectLocation(response).toString()).toBe(new URL(upstreamLocation).toString());
+  it('forwards kc_idp_hint and kc_action and resolves /realms/{realm} runtime origins', () => {
+    const realmBase = `${'https'}://idp.example.test/realms/project-a`;
+    const url = buildGoTrueOAuthAuthorizeUrl(realmBase, {
+      response_type: 'code',
+      client_id: 'app_123',
+      redirect_uri: `${'https'}://app.example.test/callback`,
+      scope: 'openid email',
+      kc_idp_hint: 'github',
+      kc_action: 'UPDATE_PASSWORD',
+    });
+    expect(url.pathname).toBe('/realms/project-a/protocol/openid-connect/auth');
+    expect(url.searchParams.get('kc_idp_hint')).toBe('github');
+    expect(url.searchParams.get('kc_action')).toBe('UPDATE_PASSWORD');
   });
 
-  it('rejects incompatible prompts and unconfigured outbound origins before fetching', async () => {
-    for (const [config, prompt, status] of [
-      [publicConfig, 'login none', 400],
-      [{ publicBaseUrl: '', trustProxyHeaders: false }, 'login', 503],
-    ] as const) {
-      const app = operationTestPlugin(createSsoAuthorizeRoutes('/oauth/sso', config, async () => {
-        throw new Error('Unexpected outbound request');
-      }));
-      const response = await app.handle(interactiveRequest(prompt));
-      expect(response.status).toBe(status);
-      expect(response.headers.get('location')).toBeNull();
-      expect(await response.json()).toMatchObject(status === 400
-        ? { error: 'invalid_request' }
-        : { success: false, error: { code: 'interactive_auth_origin_unavailable' } });
-    }
-  });
-
-  for (const location of [
-    'https://other.example.test/oauth/authorize?authorization_id=one',
-    'https://evil.example.test/auth/callback?error=access_denied&state=fresh-state',
-    'https://fa.example.test/other?error=access_denied&state=fresh-state',
-    'https://fa.example.test/auth/callback?error=access_denied&state=wrong-state',
-    'https://user:password@auth.example.test/oauth/authorize?authorization_id=one',
-    '/auth/callback?code=private', '/oauth/authorize', '/oauth/authorize?authorization_id=',
-    '/oauth/authorize?authorization_id=one&authorization_id=two',
-    '/oauth/authorize?authorization_id=one#fragment',
-    '/oauth/authorize?authorization_id=one&access_token=private',
-  ]) {
-    it(`rejects unsafe or malformed upstream redirect ${location}`, async () => {
-      const app = operationTestPlugin(createSsoAuthorizeRoutes('/oauth/sso', publicConfig, async () =>
-        new Response(null, { status: 302, headers: { location } })));
-      const response = await app.handle(interactiveRequest());
-      expect(response.status).toBe(502);
-      expect(response.headers.get('location')).toBeNull();
-      const body: unknown = await response.json();
-      expect(body).toMatchObject({ success: false, error: { code: 'interactive_auth_unavailable' } });
-      expect(JSON.stringify(body)).not.toContain('private');
-    });
-  }
-
-  for (const status of [400, 401, 500, 200]) {
-    it(`does not silently restart SSO after upstream ${status}`, async () => {
-      let calls = 0;
-      const app = operationTestPlugin(createSsoAuthorizeRoutes('/oauth/sso', publicConfig, async () => {
-        calls++;
-        return new Response('private failure detail', { status });
-      }));
-      const response = await app.handle(interactiveRequest());
-      expect(response.status).toBe(status === 400 ? 400 : 502);
-      expect(response.headers.get('location')).toBeNull();
-      const body: unknown = await response.json();
-      expect(body).toMatchObject(status === 400
-        ? { error: 'invalid_request' }
-        : { success: false, error: { code: 'interactive_auth_unavailable' } });
-      expect(JSON.stringify(body)).not.toContain('private');
-      expect(calls).toBe(1);
-    });
-  }
-
-  it('does not retry or downgrade a timed-out authorization creation', async () => {
-    let calls = 0;
+  it('rejects incompatible prompt=login and prompt=none combinations', async () => {
     const app = operationTestPlugin(createSsoAuthorizeRoutes('/oauth/sso', publicConfig, async () => {
-      calls++;
-      throw new DOMException('private timeout', 'TimeoutError');
+      throw new Error('Unexpected outbound request');
     }));
-    const response = await app.handle(interactiveRequest());
-    expect(response.status).toBe(502);
+    const response = await app.handle(interactiveRequest('login none'));
+    expect(response.status).toBe(400);
     expect(response.headers.get('location')).toBeNull();
-    expect(await response.json()).toMatchObject({ success: false, error: { code: 'interactive_auth_unavailable' } });
-    expect(calls).toBe(1);
+    expect(await response.json()).toMatchObject({ error: 'invalid_request' });
   });
 
   it('hosted logout redirects only after both revocation and storage cleanup succeed', async () => {

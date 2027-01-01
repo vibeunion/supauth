@@ -269,19 +269,162 @@ export class AdminMfaStepUp {
   }
 }
 
+function createFerrisKeyAdminMfaClient(issuer: string): GoTrueMfaClient {
+  const baseUrl = issuer.replace(/\/+$/, '');
+  let activeAccessToken = '';
+  let activeRefreshToken = '';
+
+  async function readJsonRecord(res: Response): Promise<Record<string, unknown> | null> {
+    const text = await res.text();
+    if (!text.trim()) return null;
+    try {
+      const parsed: unknown = JSON.parse(text);
+      return isUnknownRecord(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function factorEndpoint(suffix: string): string {
+    return `${baseUrl}${suffix}`;
+  }
+
+  return {
+    async setSession(input) {
+      if (!input.access_token || !input.refresh_token) {
+        return { data: { session: null }, error: new Error('缺少有效的管理员 OAuth 会话令牌。') };
+      }
+      activeAccessToken = input.access_token;
+      activeRefreshToken = input.refresh_token;
+      return {
+        data: {
+          session: {
+            access_token: activeAccessToken,
+            refresh_token: activeRefreshToken,
+          },
+        },
+        error: null,
+      };
+    },
+    mfa: {
+      async listFactors() {
+        try {
+          const res = await fetch(factorEndpoint('/user'), {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${activeAccessToken}` },
+          });
+          const payload = await readJsonRecord(res);
+          if (!res.ok || !payload) {
+            return {
+              data: null,
+              error: new Error(String(payload?.['message'] || payload?.['msg'] || `HTTP ${res.status}`)),
+            };
+          }
+          const rawFactors: unknown[] = Array.isArray(payload['factors']) ? payload['factors'] : [];
+          const totp = rawFactors.flatMap((entry: unknown) => {
+            if (!isUnknownRecord(entry)) return [];
+            const kind = entry['factor_type'] ?? entry['type'];
+            if (kind !== 'totp') return [];
+            return [{
+              ...(typeof entry['id'] === 'string' ? { id: entry['id'] } : {}),
+              ...(typeof entry['status'] === 'string' ? { status: entry['status'] } : {}),
+              ...(typeof entry['friendly_name'] === 'string' || entry['friendly_name'] === null
+                ? { friendly_name: entry['friendly_name'] }
+                : {}),
+            }];
+          });
+          return { data: { totp }, error: null };
+        } catch (err) {
+          return { data: null, error: err instanceof Error ? err : new Error(String(err)) };
+        }
+      },
+      async enroll(input) {
+        try {
+          const res = await fetch(factorEndpoint('/factors'), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${activeAccessToken}`,
+            },
+            body: JSON.stringify({
+              factor_type: input.factorType,
+              friendly_name: input.friendlyName,
+              issuer: input.issuer,
+            }),
+          });
+          const payload = await readJsonRecord(res);
+          if (!res.ok || !payload) {
+            return {
+              data: null,
+              error: new Error(String(payload?.['message'] || payload?.['msg'] || `HTTP ${res.status}`)),
+            };
+          }
+          const totp = isUnknownRecord(payload['totp']) ? payload['totp'] : undefined;
+          return {
+            data: {
+              id: payload['id'],
+              type: payload['type'] ?? payload['factor_type'] ?? 'totp',
+              ...(totp ? { totp: { qr_code: totp['qr_code'] } } : {}),
+            },
+            error: null,
+          };
+        } catch (err) {
+          return { data: null, error: err instanceof Error ? err : new Error(String(err)) };
+        }
+      },
+      async challengeAndVerify(input) {
+        try {
+          const encodedId = encodeURIComponent(input.factorId);
+          const challengeRes = await fetch(factorEndpoint(`/factors/${encodedId}/challenge`), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${activeAccessToken}`,
+            },
+            body: JSON.stringify({}),
+          });
+          const challengePayload = await readJsonRecord(challengeRes);
+          const challengeId = challengePayload?.['id'] ?? challengePayload?.['challenge_id'];
+          if (!challengeRes.ok || typeof challengeId !== 'string' || !challengeId) {
+            return {
+              data: null,
+              error: new Error(String(challengePayload?.['message'] || challengePayload?.['msg'] || `HTTP ${challengeRes.status}`)),
+            };
+          }
+          const verifyRes = await fetch(factorEndpoint(`/factors/${encodedId}/verify`), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${activeAccessToken}`,
+            },
+            body: JSON.stringify({
+              challenge_id: challengeId,
+              code: input.code,
+            }),
+          });
+          const verifyPayload = await readJsonRecord(verifyRes);
+          if (!verifyRes.ok || !verifyPayload) {
+            return {
+              data: null,
+              error: new Error(String(verifyPayload?.['message'] || verifyPayload?.['msg'] || `HTTP ${verifyRes.status}`)),
+            };
+          }
+          return { data: verifyPayload as GoTrueMfaSession, error: null };
+        } catch (err) {
+          return { data: null, error: err instanceof Error ? err : new Error(String(err)) };
+        }
+      },
+    },
+  };
+}
+
 export function createAdminMfaStepUp(
   issuer: string,
   provider: AdminMfaSessionProvider,
   storage: ObservedAdminSsoStorage,
 ): AdminMfaStepUp {
-  return new AdminMfaStepUp(provider, storage, undefined, async () => {
-    const { GoTrueClient } = await import('@supabase/auth-js');
-    return new GoTrueClient({
-      url: issuer.replace(/\/+$/, ''),
-      storageKey: `${SESSION_STORAGE_PREFIX}ceremony`,
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    });
-  });
+  void SESSION_STORAGE_PREFIX;
+  return new AdminMfaStepUp(provider, storage, undefined, async () =>
+    createFerrisKeyAdminMfaClient(issuer),
+  );
 }

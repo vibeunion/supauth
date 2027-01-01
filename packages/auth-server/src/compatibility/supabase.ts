@@ -56,11 +56,11 @@ function checkGoTrueAuthority(discovery: Record<string, unknown>): Compatibility
   return {
     check_id: 'sc-5-gotrue-authority',
     status: 'pass',
-    message: 'GoTrue remains the Supabase auth authority; SupAuth is not used as the issuer or protocol endpoint',
+    message: 'FerrisKey OIDC 2.1 remains the Supabase auth authority; SupAuth is not used as the issuer or protocol endpoint',
     details: {
       issuer,
       jwks_uri: discovery['jwks_uri'],
-      runtime_mode: 'gotrue',
+      runtime_mode: 'ferriskey',
     },
   };
 }
