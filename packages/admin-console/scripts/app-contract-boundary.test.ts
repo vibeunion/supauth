@@ -20,7 +20,7 @@ const expectedSharedEntry = realpathSync(
 const expectedEntries = new Set([expectedEntry, expectedSharedEntry]);
 const transpiler = new Transpiler({ loader: 'js', target: 'browser' });
 
-// 来自已核验的 npm 0.20.0 发布包；升级必须重新审核发布物和依赖边界。
+// Verified against the published @supacloud/contracts@0.20.0 npm artifact; upgrades require re-auditing published artifacts and dependency boundaries.
 const artifactHashes = {
   'dist/client.mjs':
     'dc1184f753706c3003a54bed1e850ad7f13c479d4691d33776d80ad730510c8a',

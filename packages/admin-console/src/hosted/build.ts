@@ -1,7 +1,9 @@
+import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { relative, resolve, sep } from 'node:path';
+import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 export const hostedPageNames = ['authorize', 'claim', 'change-password', 'account', 'logout', 'invite'] as const;
 export type HostedPageName = typeof hostedPageNames[number];
@@ -14,12 +16,14 @@ export function isHostedEntryName(name: string): boolean {
   return entryNames.has(name);
 }
 
-function normalizeBundlePathComments(source: string): string {
-  return source.replace(/^([ \t]*)\/\/ ([^\n]+\.(?:[cm]?[jt]sx?))$/gm, (line, indent: string, sourcePath: string) => {
-    const absolutePath = resolve(process.cwd(), sourcePath);
-    if (!existsSync(absolutePath)) return line;
-    const repoRelative = relative(repoRoot, absolutePath).split(sep).join('/');
-    return `${indent}// ${repoRelative}`;
+function normalizeBundleModuleComments(script: string, callerCwd: string): string {
+  const normalizedRoot = resolve(repoRoot);
+  if (resolve(callerCwd) === normalizedRoot) return script;
+  return script.replace(/^(  \/\/ )([^\r\n]+)$/gm, (full, prefix: string, rawPath: string) => {
+    const candidate = resolve(callerCwd, rawPath);
+    const rel = relative(normalizedRoot, candidate);
+    if (!rel || rel.startsWith('..') || !existsSync(candidate)) return full;
+    return `${prefix}${rel.replaceAll('\\', '/')}`;
   });
 }
 
@@ -44,7 +48,7 @@ interface InProcessBunBuilder {
   }): Promise<InProcessBuildResult>;
 }
 
-function getInProcessBunBuilder(): InProcessBunBuilder {
+function getInProcessBunBuilder(): InProcessBunBuilder | null {
   const candidate: unknown = Reflect.get(globalThis, 'Bun');
   if (
     typeof candidate === 'object'
@@ -72,7 +76,9 @@ function getInProcessBunBuilder(): InProcessBunBuilder {
           const outputs: InProcessBuildOutput[] = rawOutputs.flatMap((entry: unknown) => {
             if (typeof entry === 'object' && entry !== null && 'text' in entry && typeof entry.text === 'function') {
               const textFn = entry.text;
-              return [{ text: async () => String(await Reflect.apply(textFn, entry, [])) }];
+              return [{
+                text: async () => String(await Promise.resolve(Reflect.apply(textFn, entry, []))),
+              }];
             }
             return [];
           });
@@ -85,13 +91,23 @@ function getInProcessBunBuilder(): InProcessBunBuilder {
       },
     };
   }
-  throw new Error('Bun.build runtime is required to compile hosted entries');
+  return null;
 }
 
 export async function buildHostedScript(name: string): Promise<string> {
   if (!isHostedEntryName(name)) throw new Error(`Unknown hosted entry: ${name}`);
-  // 固定以仓库根目录为 root 编译，确保跨包目录调用生成一致的打包路径注释且无需嵌套子进程。
-  const result = await getInProcessBunBuilder().build({
+  const inProcessBuilder = getInProcessBunBuilder();
+  if (!inProcessBuilder) {
+    const { stdout } = await promisify(execFile)(
+      'bun',
+      ['--no-env-file', '--no-install', fileURLToPath(new URL('build-runtime.ts', sourceRoot)), name],
+      { cwd: repoRoot, maxBuffer: 16 * 1024 * 1024 },
+    );
+    return stdout;
+  }
+  const callerCwd = process.cwd();
+  // Normalize emitted module path comments relative to repoRoot so output stays deterministic across caller working directories without spawning nested subprocesses.
+  const result = await inProcessBuilder.build({
     entrypoints: [fileURLToPath(new URL(`${name}.ts`, sourceRoot))],
     root: repoRoot,
     target: 'browser',
@@ -103,7 +119,8 @@ export async function buildHostedScript(name: string): Promise<string> {
   if (!result.success || result.outputs.length !== 1 || !output) {
     throw new Error(`Failed to compile hosted entry ${name}: ${result.logs.map((log) => log.message).join('\n')}`);
   }
-  return normalizeBundlePathComments((await output.text()).replace(/<\/script/gi, '<\\/script'));
+  const normalized = normalizeBundleModuleComments(await output.text(), callerCwd);
+  return normalized.replace(/<\/script/gi, '<\\/script');
 }
 
 export async function materializeHostedHtml(html: string): Promise<string> {

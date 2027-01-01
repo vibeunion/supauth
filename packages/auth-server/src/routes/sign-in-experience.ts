@@ -234,7 +234,10 @@ export const publicConnectorRoutes = defineHttpOperations({ prefix: '/v1/public/
       return { redirect: authorizationUrl };
     }
 
-    const oidcAuthorizeUrl = new URL(buildGoTrueApiUrl(config.oauthRuntimeUrl, '/oauth/authorize'));
+    const runtimeBase = new URL(config.oauthRuntimeUrl);
+    const oidcAuthorizeUrl = runtimeBase.pathname.includes('/realms/')
+      ? new URL(`${runtimeBase.pathname.replace(/\/+$/, '')}/protocol/openid-connect/auth`, runtimeBase.origin)
+      : new URL(buildGoTrueApiUrl(config.oauthRuntimeUrl, '/oauth/authorize'));
     oidcAuthorizeUrl.searchParams.set('kc_idp_hint', q.kc_idp_hint || params.connectorId);
     oidcAuthorizeUrl.searchParams.set('redirect_uri', q.redirect_uri || redirectTarget);
     oidcAuthorizeUrl.searchParams.set('response_type', q.response_type || 'code');
