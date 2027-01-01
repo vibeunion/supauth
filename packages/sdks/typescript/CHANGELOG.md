@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0](https://github.com/vibeunion/supauth/compare/sdk-typescript-v0.11.1...sdk-typescript-v0.12.0) (2027-01-01)
+
+
+### Features
+
+* **auth:** pure FerrisKey OIDC 2.1 single-track cutover and legacy project migration ([#161](https://github.com/vibeunion/supauth/issues/161)) ([7287f97](https://github.com/vibeunion/supauth/commit/7287f9711f708cdf7341775ffe571792a689f1d5))
+* **mfa:** add Logto-aligned MFA control plane, policy contracts, SDK and /mfa console ([b1e124e](https://github.com/vibeunion/supauth/commit/b1e124e1755a6e8f891f993754db84894d9915f1))
+
 ## [0.11.1](https://github.com/vibeunion/supauth/compare/sdk-typescript-v0.11.0...sdk-typescript-v0.11.1) (2026-12-20)
 
 

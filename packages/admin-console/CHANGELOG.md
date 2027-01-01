@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.18.0](https://github.com/vibeunion/supauth/compare/admin-console-v0.17.0...admin-console-v0.18.0) (2027-01-01)
+
+
+### Features
+
+* **auth:** pure FerrisKey OIDC 2.1 single-track cutover and legacy project migration ([#161](https://github.com/vibeunion/supauth/issues/161)) ([7287f97](https://github.com/vibeunion/supauth/commit/7287f9711f708cdf7341775ffe571792a689f1d5))
+* **deps:** migrate to latest SupaCloud and SVAdmin contracts ([07d9040](https://github.com/vibeunion/supauth/commit/07d904003f37ff5be9b909b29315138e0256d62e))
+* **hosted-mfa:** add inline TOTP enrollment, prompt cooldown, multi-factor challenge and /account MFA hardening ([d9ca475](https://github.com/vibeunion/supauth/commit/d9ca475d34eeeac53a80cec2c637be783a898542))
+* **mfa:** add Logto-aligned MFA control plane, policy contracts, SDK and /mfa console ([b1e124e](https://github.com/vibeunion/supauth/commit/b1e124e1755a6e8f891f993754db84894d9915f1))
+
+
+### Miscellaneous Chores
+
+* **deps:** upgrade supacloud 0.155.3/0.92.2/0.42.2 and svadmin 0.94.0/0.154.0 ([87192f1](https://github.com/vibeunion/supauth/commit/87192f15b6816063389460f0ecda34e0f367af87))
+* **deps:** 升级 SVAdmin 与 SupaCloud 至最新版并完成兼容迁移 ([d16aa13](https://github.com/vibeunion/supauth/commit/d16aa13ebaa63e57a2fd97ed916e2881f6803eb1))
+
 ## [0.17.0](https://github.com/vibeunion/supauth/compare/admin-console-v0.16.0...admin-console-v0.17.0) (2026-12-20)
 
 
